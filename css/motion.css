@@ -1,0 +1,387 @@
+/* ==========================================================================
+   MOTION LAYER: Adaptasi bahasa gerak prompt-motion.com (Calm-Sharp)
+   Prinsip: Critically damped (bounce: 0), blur-to-sharp reveal, FLIP morph,
+   sliding tab indicator, dan kontrol penuh prefers-reduced-motion / reduce-motion.
+   ========================================================================== */
+
+/* ---- 1. Blur-to-Sharp View Entrance (hanya saat pindah view) ---- */
+@keyframes pm-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+.is-view-entering .pm-stagger {
+  animation: pm-enter var(--dur-ui) var(--ease-out-quart) both;
+  animation-delay: calc(var(--stagger-i, 0) * 45ms);
+}
+
+/* ---- 2. Canvas QR Blur-to-Sharp Reveal ---- */
+@keyframes pm-canvas-reveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.985);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+.qr-card-canvas.is-revealing {
+  animation: pm-canvas-reveal 360ms var(--ease-out-quart) both;
+}
+
+/* ---- 3. One-shot Settle Feedback untuk Metric ---- */
+@keyframes pm-settle {
+  0% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.is-metric-updated {
+  animation: pm-settle 220ms var(--ease-out-quart) both;
+}
+
+/* ---- 4. Theme Toggle Dual-Icon Crossfade (adaptasi Pause/Play toggle) ---- */
+.theme-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.theme-icon-moon,
+.theme-icon-sun {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity var(--dur-micro) var(--ease-micro),
+    transform var(--dur-ui) var(--ease-morph);
+}
+
+.theme-icon-moon {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.theme-icon-sun {
+  opacity: 0;
+  transform: scale(0.75) rotate(-30deg);
+}
+
+html.dark .theme-icon-moon {
+  opacity: 0;
+  transform: scale(0.75) rotate(30deg);
+}
+
+html.dark .theme-icon-sun {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+/* ---- 5. Micro-Interactions Taktil & Hover Ring ---- */
+.btn,
+.btn-icon-label,
+.btn-icon-only,
+.seg-btn,
+.kat-btn,
+.check-student-btn {
+  transition:
+    background-color var(--dur-micro) var(--ease-micro),
+    border-color var(--dur-micro) var(--ease-micro),
+    color var(--dur-micro) var(--ease-micro),
+    transform var(--dur-micro) var(--ease-micro);
+}
+
+.btn:active:not(:disabled),
+.btn-icon-label:active:not(:disabled),
+.btn-icon-only:active:not(:disabled),
+.seg-btn:active:not(:disabled),
+.kat-btn:active:not(:disabled),
+.check-student-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+.btn svg,
+.drawer-link svg,
+.feature-card-arrow {
+  transition:
+    transform var(--dur-micro) var(--ease-micro),
+    color var(--dur-micro) var(--ease-micro);
+}
+
+.feature-card {
+  transition:
+    background-color var(--dur-micro) var(--ease-micro),
+    border-color var(--dur-micro) var(--ease-micro),
+    transform var(--dur-micro) var(--ease-out-quart);
+}
+
+.feature-card:active {
+  transform: translateY(1px) scale(0.988);
+}
+
+@media (hover: hover) {
+  .btn-wa:hover:not(:disabled) svg,
+  .quick-actions-grid .btn:hover:not(:disabled) svg,
+  .drawer-link:hover svg {
+    transform: translateX(2px);
+  }
+
+  .btn-primary:hover:not(:disabled) .cta-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  .feature-card:hover {
+    background-color: var(--card-hover-bg);
+    border-color: var(--card-hover-border);
+    transform: translateY(-2px);
+  }
+
+  .feature-card:hover .feature-card-arrow {
+    color: var(--text-primary);
+    transform: translate(2px, -2px);
+  }
+
+  .queue-item,
+  .check-item-card,
+  .timeline-card,
+  .metric-tile {
+    transition:
+      border-color var(--dur-micro) var(--ease-micro),
+      background-color var(--dur-micro) var(--ease-micro),
+      transform var(--dur-micro) var(--ease-out-quart);
+  }
+
+  .queue-item:hover,
+  .check-item-card:hover,
+  .timeline-card:hover {
+    border-color: var(--border-control);
+    transform: translateY(-1px);
+  }
+}
+
+.progress-fill {
+  transition: width var(--dur-morph) var(--ease-out-quart);
+}
+
+/* ---- 6. Sliding Active Tab Indicator ---- */
+.tab-list {
+  position: relative;
+}
+
+.tab-list.has-indicator .tab-btn {
+  position: relative;
+  z-index: 1;
+}
+
+.tab-list.has-indicator .tab-btn[aria-selected="true"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-btn);
+  background-color: var(--brand-primary);
+  pointer-events: none;
+  transition:
+    transform var(--dur-ui) var(--ease-morph),
+    width var(--dur-ui) var(--ease-morph),
+    height var(--dur-ui) var(--ease-morph);
+}
+
+/* ---- 7. Slide-Out Drawer & Backdrop Smoothness ---- */
+.drawer-backdrop {
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out-quart);
+}
+
+.drawer-backdrop.is-open {
+  opacity: 1;
+}
+
+.app-drawer {
+  transition: transform 260ms var(--ease-morph);
+}
+
+.app-drawer[data-open="true"] .drawer-link {
+  animation: pm-enter 220ms var(--ease-out-quart) both;
+  animation-delay: calc(var(--nav-i, 0) * 28ms);
+}
+
+/* ---- 8. Modal & Bottom Sheet Enter/Exit ---- */
+.modal-overlay {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out-quart);
+}
+
+.modal-overlay.is-open {
+  opacity: 1;
+}
+
+.modal-overlay.is-closing {
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-exit);
+}
+
+.modal-dialog {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.98);
+  transition:
+    opacity 220ms var(--ease-out-quart),
+    transform 260ms var(--ease-morph);
+}
+
+.modal-dialog.is-flipping {
+  transition: none !important;
+  opacity: 1;
+}
+
+.modal-overlay.is-open .modal-dialog {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.modal-overlay.is-closing .modal-dialog {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.985);
+  transition:
+    opacity var(--dur-exit) var(--ease-exit),
+    transform var(--dur-exit) var(--ease-exit);
+}
+
+/* Custom Select Dropdown & Mobile Bottom Sheet */
+.cselect-backdrop {
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out-quart);
+}
+
+.cselect-backdrop.is-open {
+  opacity: 1;
+}
+
+.cselect-backdrop.is-closing {
+  opacity: 0;
+  transition: opacity 150ms var(--ease-exit);
+}
+
+.cselect-popover {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.985);
+  transition:
+    opacity 180ms var(--ease-out-quart),
+    transform 220ms var(--ease-morph);
+}
+
+.cselect-popover.is-open {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.cselect-popover.is-closing {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.985);
+  transition:
+    opacity 140ms var(--ease-exit),
+    transform 140ms var(--ease-exit);
+}
+
+/* Toast Notification */
+@keyframes pm-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.toast {
+  animation: pm-toast-in 240ms var(--ease-morph) both;
+}
+
+.toast.is-closing {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.98);
+  transition:
+    opacity var(--dur-exit) var(--ease-exit),
+    transform var(--dur-exit) var(--ease-exit);
+}
+
+@media (max-width: 768px) {
+  .modal-dialog {
+    transform: translate3d(0, 28px, 0);
+  }
+
+  .modal-overlay.is-open .modal-dialog {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .modal-overlay.is-closing .modal-dialog {
+    transform: translate3d(0, 28px, 0);
+  }
+
+  .cselect-popover {
+    transform: translate3d(0, 100%, 0);
+    transition:
+      opacity 180ms var(--ease-out-quart),
+      transform 260ms var(--ease-morph);
+  }
+
+  .cselect-popover.is-open {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .cselect-popover.is-closing {
+    transform: translate3d(0, 100%, 0);
+    transition:
+      opacity 150ms var(--ease-exit),
+      transform 150ms var(--ease-exit);
+  }
+}
+
+/* ---- 9. Aksesibilitas Reduced Motion (Preferensi OS) ---- */
+@media (prefers-reduced-motion: reduce) {
+  html *,
+  html *::before,
+  html *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    filter: none !important;
+  }
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  filter: none !important;
+}

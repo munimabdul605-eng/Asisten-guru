@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id" class="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asisten Guru Mapel</title>
+  <meta name="description" content="Aplikasi administrasi Guru Mata Pelajaran: absensi QR lintas kelas ajar, rekap kehadiran S/I/A, input nilai Tugas-UTS-UAS, sorot remidi KKM, catatan perkembangan, dan ekspor laporan siap e-Rapor.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <script>
+    window.AWK_EDITION = 'mapel';
+    (function () {
+      try {
+        var saved = localStorage.getItem('awk_theme');
+        var theme = saved === 'dark' ? 'dark' : 'light';
+        var reduce = localStorage.getItem('awk_reduce_motion') === '1';
+        document.documentElement.className = theme + (reduce ? ' reduce-motion' : '');
+      } catch (e) {
+        document.documentElement.className = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/motion.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <div class="app-shell">
+    <aside class="sidebar-rail no-print" aria-label="Navigasi utama">
+      <a href="#beranda" class="rail-logo" aria-label="Asisten Guru Mapel - Beranda" title="Beranda">
+        <i data-lucide="chevrons-up" aria-hidden="true"></i>
+      </a>
+
+      <nav aria-label="Menu Modul">
+        <ul class="rail-nav-list" id="rail-nav-list">
+          <li><a href="#beranda" class="rail-btn" data-view="beranda" aria-label="Ringkasan Mapel" title="Ringkasan Mapel"><i data-lucide="layout-grid" aria-hidden="true"></i></a></li>
+          <li><a href="#absensi" class="rail-btn" data-view="absensi" aria-label="Absensi &amp; Rekap S/I/A" title="Absensi &amp; Rekap S/I/A"><i data-lucide="check-square" aria-hidden="true"></i></a></li>
+          <li><a href="#nilai" class="rail-btn" data-view="nilai" aria-label="Nilai Mapel &amp; Remidi" title="Nilai Mapel &amp; Remidi"><i data-lucide="bar-chart-2" aria-hidden="true"></i></a></li>
+          <li><a href="#jurnal" class="rail-btn" data-view="jurnal" aria-label="Catatan Perkembangan" title="Catatan Perkembangan"><i data-lucide="book-open" aria-hidden="true"></i></a></li>
+          <li data-nav-item="kas" hidden><a href="#kas" class="rail-btn" data-view="kas" aria-label="Kas" title="Kas"><i data-lucide="wallet" aria-hidden="true"></i></a></li>
+          <li><a href="#siswa" class="rail-btn" data-view="siswa" aria-label="Data Siswa &amp; Kartu QR" title="Data Siswa &amp; Kartu QR"><i data-lucide="user" aria-hidden="true"></i></a></li>
+        </ul>
+      </nav>
+
+      <div class="rail-bottom">
+        <a href="#pengaturan" class="rail-btn" data-view="pengaturan" aria-label="Pengaturan Mapel" title="Pengaturan Mapel">
+          <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-sheet">
+      <header class="top-header no-print">
+        <div class="top-header-left">
+          <a href="#beranda" class="mobile-brand-sq" aria-label="Kembali ke Beranda"><i data-lucide="chevrons-up" aria-hidden="true"></i></a>
+          <div class="page-title-block">
+            <h1 id="header-page-title" class="page-title">Ringkasan Mapel</h1>
+            <button type="button" id="mobile-header-sub" class="mobile-sub">10A &#9662; &bull; Demo Lokal</button>
+          </div>
+          <div id="header-context-mount" class="context-mount"></div>
+        </div>
+
+        <div class="top-header-right">
+          <button type="button" id="btn-sync-status" class="sync-pill" data-status="demo" aria-label="Status sinkronisasi data">
+            <span id="sync-status-icon" class="sync-dot" aria-hidden="true"></span>
+            <span id="sync-status-text">Memuat</span>
+          </button>
+          <button type="button" id="btn-settings-quick" class="gear-btn" aria-label="Pengaturan Mapel" title="Pengaturan">
+            <i data-lucide="settings" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="btn-user-profile" class="user-pill" aria-label="Profil guru aktif">
+            <span id="header-user-initials" class="user-avatar" aria-hidden="true">GM</span>
+            <span id="header-user-name">Ibu Nadia</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="app-main" tabindex="-1">
+        <div class="state-box" role="status">
+          <p class="state-title">Memuat buku kerja guru mapel</p>
+          <p class="state-desc">Menyiapkan data siswa lintas kelas ajar, presensi, nilai, dan catatan.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav no-print" aria-label="Navigasi Mobile">
+    <a href="#beranda" class="mob-nav-item" data-view="beranda"><i data-lucide="layout-grid" aria-hidden="true"></i><span>Beranda</span></a>
+    <a href="#absensi" class="mob-nav-item" data-view="absensi"><i data-lucide="check-square" aria-hidden="true"></i><span>Absen</span></a>
+    <a href="#nilai" class="mob-nav-item" data-view="nilai"><i data-lucide="bar-chart-2" aria-hidden="true"></i><span>Nilai</span></a>
+    <a href="#jurnal" class="mob-nav-item" data-view="jurnal"><i data-lucide="book-open" aria-hidden="true"></i><span>Catatan</span></a>
+    <a href="#kas" class="mob-nav-item" data-view="kas" data-nav-item="kas" hidden><i data-lucide="wallet" aria-hidden="true"></i><span>Kas</span></a>
+    <a href="#siswa" class="mob-nav-item" data-view="siswa"><i data-lucide="user" aria-hidden="true"></i><span>Siswa</span></a>
+  </nav>
+
+  <div id="modal-root"></div>
+  <div id="select-portal"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+  <div id="aria-live-polite" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="aria-live-assertive" class="sr-only" role="alert" aria-live="assertive"></div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/motion.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/views/setup.js" defer></script>
+  <script src="js/views/beranda.js" defer></script>
+  <script src="js/views/absensi.js" defer></script>
+  <script src="js/views/nilai.js" defer></script>
+  <script src="js/views/jurnal.js" defer></script>
+  <script src="js/views/kas_checklist.js" defer></script>
+  <script src="js/views/siswa.js" defer></script>
+  <script src="js/views/pengaturan.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

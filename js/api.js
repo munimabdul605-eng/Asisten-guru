@@ -1138,6 +1138,170 @@
     }
   }
 
+  let syncPollTimer = null;
+  let localSyncTs = '0';
+  let isSyncInFlight = false;
+
+  function updateLiveSyncUi(statusKey) {
+    const syncBtn = document.getElementById('btn-sync-status');
+    const syncText = document.getElementById('sync-status-text');
+    if (!syncBtn || !syncText) return;
+
+    syncBtn.setAttribute('data-status', statusKey);
+    if (statusKey === 'syncing') {
+      syncText.textContent = 'Menyinkronkan...';
+    } else if (statusKey === 'synced' || statusKey === 'active') {
+      syncText.textContent = 'Live Sync Aktif';
+    } else if (statusKey === 'paused') {
+      syncText.textContent = 'Live Sync Dijeda';
+    } else {
+      syncText.textContent = 'Tersimpan Lokal';
+    }
+  }
+
+  function startLiveSyncPolling(onRemoteUpdate, intervalMs) {
+    if (syncPollTimer) clearInterval(syncPollTimer);
+    const ms = intervalMs || 5000;
+    syncPollTimer = setInterval(async function () {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const gasUrl = AWK.Store && AWK.Store.getGasUrl ? AWK.Store.getGasUrl() : '';
+      if (!gasUrl) {
+        updateLiveSyncUi('demo');
+        return;
+      }
+      if (isSyncInFlight) return;
+      isSyncInFlight = true;
+      try {
+        const res = await postGAS(gasUrl, 'getSyncVersion', {}, 8000);
+        if (res && res.data && res.data.ts) {
+          const remoteTs = String(res.data.ts);
+          if (localSyncTs === '0') {
+            localSyncTs = remoteTs;
+            updateLiveSyncUi('active');
+          } else if (remoteTs !== localSyncTs) {
+            localSyncTs = remoteTs;
+            updateLiveSyncUi('syncing');
+            if (typeof onRemoteUpdate === 'function') {
+              await onRemoteUpdate();
+            }
+            updateLiveSyncUi('active');
+          } else {
+            updateLiveSyncUi('active');
+          }
+        }
+      } catch (err) {
+        updateLiveSyncUi('paused');
+      } finally {
+        isSyncInFlight = false;
+      }
+    }, ms);
+  }
+
+  function stopLiveSyncPolling() {
+    if (syncPollTimer) {
+      clearInterval(syncPollTimer);
+      syncPollTimer = null;
+    }
+  }
+
+  async function openDriveArchiveModal() {
+    const UI = root.AWK && root.AWK.UI;
+    if (!UI) return;
+
+    let docs = [];
+    try {
+      const res = await request('getDokumenArsip', {});
+      docs = (res && res.data) || [];
+    } catch (e) {
+      docs = JSON.parse(localStorage.getItem('AWK_DOKUMEN_ARSIP') || '[]');
+    }
+
+    let activeCat = 'Semua';
+    let searchQuery = '';
+
+    function renderList(container) {
+      const filtered = docs.filter(function (d) {
+        if (activeCat !== 'Semua' && d.kategori !== activeCat) return false;
+        if (searchQuery) {
+          const q = searchQuery.toLowerCase();
+          const matchJudul = String(d.judul || '').toLowerCase().includes(q);
+          const matchKat = String(d.kategori || '').toLowerCase().includes(q);
+          if (!matchJudul && !matchKat) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.84rem;">Tidak ada dokumen arsip yang sesuai.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(function (d) {
+        const isPdf = String(d.judul || '').toLowerCase().endsWith('.pdf') || d.kategori === 'Ekspor Laporan PDF';
+        const iconName = isPdf ? 'file-text' : (d.kategori === 'Upload Nilai AI' ? 'file-spreadsheet' : 'file');
+        const driveUrl = d.drive_url && d.drive_url !== '#' ? d.drive_url : null;
+        return (
+          '<div class="drive-item-card">' +
+            '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
+              '<div style="width:36px;height:36px;border-radius:10px;background:var(--sky-bg);color:var(--sky-cta-fg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+                '<i data-lucide="' + iconName + '" style="width:18px;height:18px;"></i>' +
+              '</div>' +
+              '<div style="min-width:0;">' +
+                '<p style="font-size:0.86rem;font-weight:700;color:var(--text-primary);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + U.esc(d.judul || 'Dokumen') + '</p>' +
+                '<p style="font-size:0.72rem;color:var(--text-muted);margin:2px 0 0;">' + U.esc(d.kategori) + ' &bull; ' + U.esc(d.tanggal || '-') + ' &bull; Oleh: ' + U.esc(d.diunggah_oleh || 'Guru') + '</p>' +
+              '</div>' +
+            '</div>' +
+            (driveUrl
+              ? '<a href="' + U.esc(driveUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-sky" style="flex-shrink:0;">Buka di Drive</a>'
+              : '<span class="status-pill status-izin" style="font-size:0.68rem;">Tersimpan Lokal</span>'
+            ) +
+          '</div>'
+        );
+      }).join('');
+      UI.refreshIcons(container);
+    }
+
+    const categories = ['Semua', 'Arsip Resmi', 'Upload Nilai AI', 'Ekspor Laporan PDF'];
+    const tabsHtml = categories.map(function (c) {
+      return '<button type="button" class="drive-cat-btn' + (c === 'Semua' ? ' is-active' : '') + '" data-cat="' + U.esc(c) + '">' + U.esc(c) + '</button>';
+    }).join('');
+
+    const bodyHtml =
+      '<div class="drive-category-tabs" id="drive-cat-tabs">' + tabsHtml + '</div>' +
+      '<div style="margin-bottom:12px;">' +
+        '<input type="search" id="drive-search-inp" class="input" placeholder="Cari nama dokumen atau arsip..." style="font-size:0.84rem;min-height:36px;" />' +
+      '</div>' +
+      '<div id="drive-items-list" style="max-height:360px;overflow-y:auto;padding-right:4px;"></div>';
+
+    const dialog = UI.showModal({
+      title: 'Arsip Dokumen Google Drive',
+      subtitle: '3 Folder Otomatis: Arsip_Resmi, Upload_Nilai_AI, Ekspor_Laporan_PDF',
+      bodyHtml: bodyHtml,
+      widthClass: 'modal-lg',
+      footerHtml: '<button type="button" class="btn btn-soft" data-close-modal="1">Tutup</button>'
+    });
+
+    const listEl = dialog.querySelector('#drive-items-list');
+    renderList(listEl);
+
+    dialog.querySelectorAll('.drive-cat-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        dialog.querySelectorAll('.drive-cat-btn').forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        activeCat = btn.getAttribute('data-cat');
+        renderList(listEl);
+      });
+    });
+
+    const searchInp = dialog.querySelector('#drive-search-inp');
+    if (searchInp) {
+      searchInp.addEventListener('input', function () {
+        searchQuery = searchInp.value.trim();
+        renderList(listEl);
+      });
+    }
+  }
+
   AWK.API = {
     postGAS: postGAS,
     fetchBootstrapFromGas: fetchBootstrapFromGas,
@@ -1145,6 +1309,10 @@
     syncSnapshotToGas: syncSnapshotToGas,
     request: request,
     parseCsvLocally: parseCsvLocally,
-    composeLocalRaportNote: composeLocalRaportNote
+    composeLocalRaportNote: composeLocalRaportNote,
+    startLiveSyncPolling: startLiveSyncPolling,
+    stopLiveSyncPolling: stopLiveSyncPolling,
+    updateLiveSyncUi: updateLiveSyncUi,
+    openDriveArchiveModal: openDriveArchiveModal
   };
 })(window);

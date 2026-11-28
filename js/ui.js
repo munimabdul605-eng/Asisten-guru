@@ -80,6 +80,13 @@
    */
   function playBeep(kind) {
     try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        if (kind === 'success') {
+          navigator.vibrate([80, 50, 80]);
+        } else {
+          navigator.vibrate([200]);
+        }
+      }
       const Ctx = root.AudioContext || root.webkitAudioContext;
       if (!Ctx) return;
       if (!audioCtx) audioCtx = new Ctx();
@@ -93,17 +100,17 @@
 
       if (kind === 'success') {
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, now);
-        osc.frequency.setValueAtTime(1318.5, now + 0.08);
-        gain.gain.setValueAtTime(0.14, now);
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.16, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.start(now);
         osc.stop(now + 0.23);
       } else {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(280, now);
-        osc.frequency.setValueAtTime(200, now + 0.11);
-        gain.gain.setValueAtTime(0.18, now);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.setValueAtTime(160, now + 0.1);
+        gain.gain.setValueAtTime(0.2, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
         osc.start(now);
         osc.stop(now + 0.27);

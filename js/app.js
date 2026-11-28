@@ -350,14 +350,27 @@
       root.scrollTo({ top: 0, behavior: 'auto' });
     });
 
+    let prevRoleProfile = '';
+    let prevActiveKelas = '';
+
     AWK.Store.subscribe(function (state) {
       updateChrome(state);
-      renderActiveView(false, !hasInitialViewRendered);
+      const roleChanged = state.roleProfile !== prevRoleProfile || state.activeKelas !== prevActiveKelas;
+      prevRoleProfile = state.roleProfile;
+      prevActiveKelas = state.activeKelas;
+      renderActiveView(roleChanged, !hasInitialViewRendered);
     });
 
     const initialView = parseHashView();
     AWK.Store.setActiveView(initialView);
     AWK.Store.init();
+
+    if (AWK.API && typeof AWK.API.startLiveSyncPolling === 'function') {
+      AWK.API.startLiveSyncPolling(async function () {
+        await AWK.Store.revalidate(true);
+        renderActiveView(true);
+      }, 5000);
+    }
   }
 
   AWK.App = {

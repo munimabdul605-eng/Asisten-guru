@@ -128,8 +128,45 @@ const SHEET_SCHEMAS = {
     'sudah_kumpul',
     'tanggal_kumpul',
     'catatan'
+  ],
+  Dokumen_Arsip: [
+    'id_dokumen',
+    'judul',
+    'kategori',
+    'drive_id',
+    'drive_url',
+    'diunggah_oleh',
+    'tanggal'
   ]
 };
+
+const SYNC_TS_KEY = 'AWK_SYNC_VERSION_TS';
+let _lastBumpTs = 0;
+
+function getSyncVersionValue_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    return String((cache && cache.get(SYNC_TS_KEY)) || '0');
+  } catch (err) {
+    return '0';
+  }
+}
+
+function bumpSyncVersion_() {
+  const cache = CacheService.getScriptCache();
+  const prevStored = cache ? Number(getSyncVersionValue_() || 0) : 0;
+  const baseMs = Math.max(_lastBumpTs, isFinite(prevStored) ? prevStored : 0);
+  const nowMs = Date.now();
+  const nextMs = nowMs <= baseMs ? baseMs + 1 : nowMs;
+  _lastBumpTs = nextMs;
+  const ts = String(nextMs);
+  if (cache) {
+    try {
+      cache.put(SYNC_TS_KEY, ts, 21600);
+    } catch (err) {}
+  }
+  return ts;
+}
 
 const TEXT_FORMAT_COLUMNS = {
   nis: true,
@@ -167,6 +204,21 @@ function doGet(e) {
       return jsonResponse(true, data, 'Data awal berhasil dimuat.');
     }
 
+    if (action === 'getSyncVersion') {
+      const ts = getSyncVersionValue_();
+      return jsonResponse(true, { ts: ts, last_sync_ts: ts }, 'OK');
+    }
+
+    if (action === 'getDokumenArsip') {
+      const data = handleGetDokumenArsip_();
+      return jsonResponse(true, data, 'Dokumen arsip berhasil dimuat.');
+    }
+
+    if (action === 'loadAll') {
+      const data = handleLoadAll_(params);
+      return jsonResponse(true, data, 'Data berhasil dimuat.');
+    }
+
     return jsonResponse(false, null, 'Aksi GET tidak dikenal: ' + action);
   } catch (err) {
     return jsonResponse(false, null, 'Kesalahan server (GET): ' + err.message);
@@ -183,10 +235,19 @@ function doPost(e) {
   }
 
   const action = String(req.action || '').trim();
-  const payload = req.payload || {};
+  const payload = req.payload || req || {};
 
   if (!action) {
     return jsonResponse(false, null, 'Parameter action wajib diisi.');
+  }
+
+  if (action === 'loadAll') {
+    try {
+      const data = handleLoadAll_(payload);
+      return jsonResponse(true, data, 'Data berhasil dimuat.');
+    } catch (err) {
+      return jsonResponse(false, null, 'Gagal memuat data: ' + err.message);
+    }
   }
 
   // Aksi baca cepat tanpa lock
@@ -210,6 +271,20 @@ function doPost(e) {
       return jsonResponse(true, data, 'Data berhasil dimuat.');
     } catch (err) {
       return jsonResponse(false, null, 'Gagal memuat bootstrap data: ' + err.message);
+    }
+  }
+
+  if (action === 'getSyncVersion') {
+    const ts = getSyncVersionValue_();
+    return jsonResponse(true, { ts: ts, last_sync_ts: ts }, 'OK');
+  }
+
+  if (action === 'getDokumenArsip') {
+    try {
+      const data = handleGetDokumenArsip_();
+      return jsonResponse(true, data, 'Dokumen arsip berhasil dimuat.');
+    } catch (err) {
+      return jsonResponse(false, null, 'Gagal memuat dokumen arsip: ' + err.message);
     }
   }
 
@@ -337,12 +412,41 @@ function doPost(e) {
         result = handleUploadToDrive_(payload);
         message = 'Berkas berhasil diarsipkan ke Google Drive.';
         break;
+      case 'uploadDokumenDrive':
+        result = handleUploadDokumenDrive_(payload);
+        message = 'Dokumen berhasil diunggah ke Google Drive dan dicatat di Arsip.';
+        break;
+      case 'loadAll':
+        result = handleLoadAll_(payload);
+        message = 'Data berhasil dimuat.';
+        break;
+      case 'replaceTable':
+        result = handleReplaceTable_(payload);
+        message = 'Tabel ' + (payload.sheet || req.sheet || '') + ' berhasil diperbarui.';
+        break;
+      case 'appendRows':
+        result = handleAppendRows_(payload);
+        message = 'Data baris berhasil ditambahkan ke ' + (payload.sheet || req.sheet || '') + '.';
+        break;
+      case 'savePengaturan':
+        result = handleSavePengaturanV2_(payload);
+        message = 'Pengaturan kelas berhasil disimpan.';
+        break;
+      case 'uploadPhoto':
+        result = handleUploadPhotoV2_(payload);
+        message = 'Foto profil guru berhasil diunggah ke Google Drive.';
+        break;
+      case 'saveDriveReport':
+        result = handleSaveDriveReportV2_(payload);
+        message = 'Laporan berhasil disimpan ke Google Drive.';
+        break;
       default:
         return jsonResponse(false, null, 'Aksi POST tidak dikenal: ' + action);
     }
 
     invalidateBootstrapCache_();
-    return jsonResponse(true, result, message);
+    const syncTs = bumpSyncVersion_();
+    return jsonResponse(true, Object.assign({}, result || {}, { sync_version: syncTs }), message);
   } catch (err) {
     return jsonResponse(false, null, 'Kesalahan memproses ' + action + ': ' + err.message);
   } finally {
@@ -1667,7 +1771,7 @@ function handleToggleChecklistStatus_(payload) {
 }
 
 // ============================================================================
-// GOOGLE DRIVE UPLOAD (ARSIP PDF & FOTO)
+// GOOGLE DRIVE UPLOAD (3 SUBFOLDER: Arsip_Resmi, Upload_Nilai_AI, Ekspor_Laporan_PDF)
 // ============================================================================
 
 function getOrCreateFolder_(parent, name) {
@@ -1676,16 +1780,29 @@ function getOrCreateFolder_(parent, name) {
   return parent.createFolder(name);
 }
 
-function handleUploadToDrive_(payload) {
-  const fileName = sanitizeString_(String(payload.fileName || ('Laporan_' + Date.now() + '.pdf')).trim());
-  const mimeType = String(payload.mimeType || 'application/pdf').trim();
-  const subFolderName = String(payload.folder || 'Laporan_PDF').trim();
+function resolveDriveTargetFolder_(kategori) {
   const rootFolder = getOrCreateFolder_(DriveApp.getRootFolder(), CONFIG.DRIVE_FOLDER_NAME);
-  const targetFolder = getOrCreateFolder_(rootFolder, subFolderName);
+  const kat = String(kategori || '').trim().toLowerCase();
+  let subFolderName = 'Arsip_Resmi';
+  if (kat.includes('ai') || kat.includes('impor') || kat.includes('upload')) {
+    subFolderName = 'Upload_Nilai_AI';
+  } else if (kat.includes('pdf') || kat.includes('ekspor') || kat.includes('laporan')) {
+    subFolderName = 'Ekspor_Laporan_PDF';
+  }
+  return getOrCreateFolder_(rootFolder, subFolderName);
+}
+
+function handleUploadDokumenDrive_(payload) {
+  const fileName = sanitizeString_(String(payload.fileName || payload.filename || ('Dokumen_' + Date.now() + '.pdf')).trim());
+  const mimeType = String(payload.mimeType || 'application/pdf').trim();
+  const kategori = String(payload.kategori || 'Arsip Resmi').trim();
+  const judul = sanitizeString_(String(payload.judul || fileName).trim());
+  const diunggahOleh = sanitizeString_(String(payload.diunggah_oleh || 'Wali Kelas').trim());
+  const targetFolder = resolveDriveTargetFolder_(kategori);
 
   let blob;
-  if (payload.base64Data) {
-    const cleanB64 = String(payload.base64Data).replace(/^data:[^;]+;base64,/, '');
+  if (payload.base64Data || payload.base64Content) {
+    const cleanB64 = String(payload.base64Data || payload.base64Content).replace(/^data:[^;]+;base64,/, '');
     const bytes = Utilities.base64Decode(cleanB64);
     blob = Utilities.newBlob(bytes, mimeType, fileName);
   } else if (payload.htmlContent && mimeType === 'application/pdf') {
@@ -1695,16 +1812,45 @@ function handleUploadToDrive_(payload) {
   } else if (payload.textContent) {
     blob = Utilities.newBlob(String(payload.textContent), mimeType, fileName);
   } else {
-    throw new Error('Tidak ada data berkas (base64Data, htmlContent, atau textContent) untuk diunggah.');
+    throw new Error('Tidak ada data berkas untuk diunggah.');
   }
 
   const file = targetFolder.createFile(blob);
+  const ss = getSpreadsheet_();
+  const rows = readSheetObjects_(ss, 'Dokumen_Arsip') || [];
+  const newId = generateId_('DOK');
+  const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+
+  const docRecord = {
+    id_dokumen: newId,
+    judul: judul,
+    kategori: kategori,
+    drive_id: file.getId(),
+    drive_url: file.getUrl(),
+    diunggah_oleh: diunggahOleh,
+    tanggal: today
+  };
+  rows.unshift(docRecord);
+  writeSheetObjects_(ss, 'Dokumen_Arsip', rows);
+
   return {
+    id_dokumen: newId,
+    drive_id: file.getId(),
+    drive_url: file.getUrl(),
     fileId: file.getId(),
     fileName: file.getName(),
     folderName: targetFolder.getName(),
     url: file.getUrl()
   };
+}
+
+function handleGetDokumenArsip_() {
+  const ss = getSpreadsheet_();
+  return readSheetObjects_(ss, 'Dokumen_Arsip') || [];
+}
+
+function handleUploadToDrive_(payload) {
+  return handleUploadDokumenDrive_(payload);
 }
 
 // ============================================================================
@@ -1794,12 +1940,14 @@ function handleAiParseNilai_(payload) {
   const mapelKode = String(payload.mapelKode || (jenjang === 'sd' ? 'MTK' : 'AUTO')).trim();
 
   let driveArchive = null;
-  if (payload.archiveToDrive && payload.base64Data) {
-    driveArchive = handleUploadToDrive_({
-      fileName: payload.fileName || ('Daftar_Nilai_' + Date.now() + '.bin'),
+  if (payload.base64Data) {
+    driveArchive = handleUploadDokumenDrive_({
+      fileName: payload.fileName || ('Upload_Nilai_' + Date.now() + '.jpg'),
       mimeType: payload.mimeType || 'image/jpeg',
       base64Data: payload.base64Data,
-      folder: 'Upload_Nilai'
+      kategori: 'Upload Nilai AI',
+      judul: 'Sumber Impor Nilai AI - ' + (payload.fileName || 'Berkas Nilai'),
+      diunggah_oleh: 'Guru (AI)'
     });
   }
 
@@ -2024,4 +2172,325 @@ function generateId_(prefix) {
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
   const stamp = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyMMddHHmmss');
   return prefix + '-' + stamp + '-' + rand;
+}
+
+// ============================================================================
+// ASISTEN GURU v2 - API COMPATIBILITY HANDLERS (loadAll, replaceTable, etc.)
+// ============================================================================
+
+function handleLoadAll_(params) {
+  const ss = getSpreadsheet_();
+  ensureAllSchemas_(ss);
+
+  // Settings
+  let settings = null;
+  const pengRows = readSheetObjects_(ss, 'Pengaturan');
+  if (pengRows && pengRows.length > 0) {
+    const p = pengRows[0];
+    let extraMapel = [];
+    try {
+      extraMapel = JSON.parse(p.extra_mapel_json || '[]');
+    } catch (e) {}
+    settings = {
+      role: p.jenjang === 'sd' ? 'sd' : 'smp',
+      schoolName: p.nama_sekolah || 'SDN Harapan Bangsa',
+      teacherName: p.nama_wali_kelas || 'Ibu Siti Rahmawati, S.Pd.SD.',
+      className: p.nama_kelas || 'Kelas 5A',
+      semester: p.semester || 'Ganjil',
+      tahunAjaran: p.tahun_ajaran || '2026/2027',
+      kktp: Number(p.kkm) || 75,
+      weights: {
+        tugas: Number(p.bobot_tugas || p.bobot_formatif) || 30,
+        sikap: 15,
+        keterampilan: 15,
+        uts: Number(p.bobot_uts || p.bobot_sts) || 20,
+        uas: Number(p.bobot_uas || p.bobot_sas) || 20
+      },
+      mapel: extraMapel.length > 0 ? extraMapel : (p.jenjang === 'smp' ? ['Matematika', 'IPA', 'IPS', 'Bahasa Indonesia', 'Bahasa Inggris', 'Informatika', 'PJOK', 'PAI'] : ['Matematika', 'IPAS', 'Bahasa Indonesia', 'Pendidikan Pancasila', 'Seni Budaya', 'Bahasa Inggris'])
+    };
+  }
+
+  // Students
+  let students = [];
+  const rawSiswa = readSheetObjects_(ss, 'Siswa');
+  if (rawSiswa && rawSiswa.length > 0) {
+    students = rawSiswa.map(s => {
+      let customFields = [];
+      let berkas = { b1: false, b2: false };
+      try {
+        if (s.custom_fields_json) customFields = JSON.parse(s.custom_fields_json);
+      } catch (e) {}
+      try {
+        if (s.berkas_json) berkas = JSON.parse(s.berkas_json);
+      } catch (e) {}
+      return {
+        id: s.id_siswa || s.id || ('SW-' + s.nis),
+        nisn: s.nis || s.nisn || '',
+        nama: s.nama_lengkap || s.nama || '',
+        ortu: s.nama_ortu || s.ortu || '',
+        wa: s.no_wa_ortu || s.wa || '',
+        customFields: customFields,
+        tabungan: Number(s.tabungan || s.saldo_tabungan) || 0,
+        tabunganTx: Number(s.tabungan_tx || s.tabunganTx) || 0,
+        kasLunas: s.kas_lunas === true || s.kas_lunas === 'true' || s.kas_lunas === 1 || s.kasLunas === true,
+        kasNominal: Number(s.kas_nominal || s.kasNominal) || 15000,
+        kasDate: s.kas_date || s.kasDate || 'Belum bayar',
+        berkas: berkas
+      };
+    });
+  }
+
+  // Rekap Absensi
+  let rekapAbsensi = [];
+  const rawPresensi = readSheetObjects_(ss, 'Presensi');
+  if (rawPresensi && rawPresensi.length > 0) {
+    rekapAbsensi = rawPresensi.map(p => ({
+      tanggal: normalizeDateStr_(p.tanggal),
+      bulan: p.bulan || 'November',
+      semester: p.semester || 'Ganjil',
+      mapel: p.sesi || p.mapel || 'Seluruh Mapel',
+      studentId: p.id_siswa || p.studentId,
+      status: p.status === 'Hadir' ? 'H' : (p.status === 'Sakit' ? 'S' : (p.status === 'Izin' ? 'I' : (p.status === 'Alpa' ? 'A' : p.status))),
+      ket: p.catatan || p.ket || '-'
+    }));
+  }
+
+  // Rekap Nilai
+  let rekapNilai = [];
+  const rawNilai = readSheetObjects_(ss, 'Nilai_Leger');
+  if (rawNilai && rawNilai.length > 0) {
+    rekapNilai = rawNilai.map(n => ({
+      tanggal: normalizeDateStr_(n.tanggal || new Date()),
+      bulan: n.bulan || 'November',
+      semester: n.semester || 'Ganjil',
+      mapel: n.mapel || 'Matematika',
+      metode: n.metode || 'Problem Based Learning',
+      studentId: n.id_siswa || n.studentId,
+      sikap: Number(n.sikap || n.n_sikap) || 85,
+      keterampilan: Number(n.keterampilan || n.n_keterampilan) || 85,
+      tugas: Number(n.tugas || n.n_tugas) || 85
+    }));
+  }
+
+  // Rapor Rows
+  let raporRows = {};
+  if (rawNilai && rawNilai.length > 0) {
+    rawNilai.forEach(n => {
+      const sid = n.id_siswa || n.studentId;
+      if (sid) {
+        raporRows[sid] = {
+          sikap: Number(n.n_sikap || n.sikap) || 85,
+          keterampilan: Number(n.n_keterampilan || n.keterampilan) || 85,
+          tugas: Number(n.n_tugas || n.tugas) || 85,
+          uts: Number(n.n_uts || n.uts) || 85,
+          uas: Number(n.n_uas || n.uas) || 85,
+          hadir: Number(n.n_kehadiran || n.hadir) || 95,
+          externalNote: n.catatan_raport || n.externalNote || ''
+        };
+      }
+    });
+  }
+
+  // Kas Expenses
+  let kasExpenses = [];
+  const rawKas = readSheetObjects_(ss, 'Kas_Kelas');
+  if (rawKas && rawKas.length > 0) {
+    kasExpenses = rawKas.filter(k => String(k.jenis || '').toLowerCase().includes('keluar')).map(k => ({
+      id: k.id_kas || ('EXP-' + k.id_siswa),
+      ket: k.keterangan || k.ket || '',
+      nominal: Number(k.nominal) || 0,
+      tanggal: normalizeDateStr_(k.tanggal)
+    }));
+  }
+
+  // Berkas Categories
+  let berkasCategories = [];
+  const rawChecklist = readSheetObjects_(ss, 'Checklist_Item');
+  if (rawChecklist && rawChecklist.length > 0) {
+    berkasCategories = rawChecklist.map(c => ({
+      id: c.id_item || c.id,
+      name: c.judul || c.name,
+      kategori: c.kategori || 'Berkas Administrasi',
+      tenggat: normalizeDateStr_(c.tenggat)
+    }));
+  }
+
+  return {
+    settings: settings,
+    students: students,
+    rekapAbsensi: rekapAbsensi,
+    rekapNilai: rekapNilai,
+    raporRows: raporRows,
+    kasExpenses: kasExpenses,
+    berkasCategories: berkasCategories
+  };
+}
+
+function handleReplaceTable_(payload) {
+  const sheetName = String(payload.sheet || payload.tableName || '').trim();
+  const rows = payload.rows || [];
+  if (!sheetName) throw new Error('Nama sheet wajib diisi untuk replaceTable.');
+
+  const ss = getSpreadsheet_();
+  let sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+  }
+
+  if (!Array.isArray(rows) || rows.length === 0) {
+    sheet.clearContents();
+    return { success: true, count: 0 };
+  }
+
+  let headers = [];
+  let matrix = [];
+
+  if (typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
+    headers = Object.keys(rows[0]);
+    matrix.push(headers);
+    rows.forEach(r => {
+      const rowArr = headers.map(k => {
+        const val = r[k];
+        if (typeof val === 'object' && val !== null) return JSON.stringify(val);
+        return val === undefined ? '' : val;
+      });
+      matrix.push(rowArr);
+    });
+  } else if (Array.isArray(rows[0])) {
+    matrix = rows;
+  }
+
+  sheet.clearContents();
+  if (matrix.length > 0 && matrix[0].length > 0) {
+    sheet.getRange(1, 1, matrix.length, matrix[0].length).setValues(matrix);
+  }
+
+  return { success: true, count: rows.length };
+}
+
+function handleAppendRows_(payload) {
+  const sheetName = String(payload.sheet || payload.tableName || '').trim();
+  const rows = payload.rows || [];
+  if (!sheetName) throw new Error('Nama sheet wajib diisi.');
+  if (!Array.isArray(rows) || rows.length === 0) return { success: true, count: 0 };
+
+  const ss = getSpreadsheet_();
+  let sheet = ss.getSheetByName(sheetName);
+  if (!sheet) sheet = ss.insertSheet(sheetName);
+
+  const lastRow = sheet.getLastRow();
+  let matrix = [];
+
+  if (lastRow === 0) {
+    if (typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
+      const headers = Object.keys(rows[0]);
+      matrix.push(headers);
+    }
+  }
+
+  if (typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
+    const headers = lastRow > 0 ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : Object.keys(rows[0]);
+    rows.forEach(r => {
+      matrix.push(headers.map(k => {
+        const val = r[k];
+        if (typeof val === 'object' && val !== null) return JSON.stringify(val);
+        return val === undefined ? '' : val;
+      }));
+    });
+  } else if (Array.isArray(rows[0])) {
+    matrix = rows;
+  }
+
+  if (matrix.length > 0 && matrix[0].length > 0) {
+    sheet.getRange(lastRow + 1, 1, matrix.length, matrix[0].length).setValues(matrix);
+  }
+
+  return { success: true, count: rows.length };
+}
+
+function handleSavePengaturanV2_(payload) {
+  const st = payload.settings || payload || {};
+  const ss = getSpreadsheet_();
+  let sheet = ss.getSheetByName('Pengaturan');
+  if (!sheet) sheet = ss.insertSheet('Pengaturan');
+
+  const headers = [
+    'jenjang', 'nama_mapel', 'nama_sekolah', 'nama_wali_kelas', 'nama_kelas',
+    'semester', 'tahun_ajaran', 'kkm', 'bobot_formatif', 'bobot_sts', 'bobot_sas',
+    'bobot_tugas', 'bobot_uts', 'bobot_uas', 'bobot_kehadiran', 'extra_mapel_json'
+  ];
+
+  const w = st.weights || {};
+  const rowData = [
+    st.role || 'sd',
+    (st.mapel && st.mapel[0]) || 'Matematika',
+    st.schoolName || '',
+    st.teacherName || '',
+    st.className || '',
+    st.semester || 'Ganjil',
+    st.tahunAjaran || '2026/2027',
+    st.kktp || 75,
+    w.tugas || 30,
+    w.uts || 20,
+    w.uas || 20,
+    w.tugas || 30,
+    w.uts || 20,
+    w.uas || 20,
+    10,
+    JSON.stringify(st.mapel || [])
+  ];
+
+  sheet.clearContents();
+  sheet.getRange(1, 1, 2, headers.length).setValues([headers, rowData]);
+  return { success: true, settings: st };
+}
+
+function handleUploadPhotoV2_(payload) {
+  const dataUrl = payload.dataUrl || payload.photoDataUrl || '';
+  if (!dataUrl) throw new Error('dataUrl foto wajib disertakan.');
+
+  const folder = resolveDriveTargetFolder_('Arsip_Resmi');
+  const base64Data = dataUrl.split(',')[1] || dataUrl;
+  const mimeMatch = dataUrl.match(/^data:([^;]+);/);
+  const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+  const ext = mimeType.includes('png') ? 'png' : 'jpg';
+  const fileName = 'Foto_Profil_Guru_' + Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyyMMdd_HHmmss') + '.' + ext;
+
+  const blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, fileName);
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  return {
+    success: true,
+    fileId: file.getId(),
+    url: file.getUrl(),
+    downloadUrl: file.getDownloadUrl()
+  };
+}
+
+function handleSaveDriveReportV2_(payload) {
+  const folderCategory = payload.folder || 'Ekspor_Laporan_PDF';
+  const folder = resolveDriveTargetFolder_(folderCategory);
+  const fileName = payload.fileName || ('Laporan_' + Date.now() + '.txt');
+  const rawContent = payload.content || '';
+
+  let blob;
+  if (String(rawContent).startsWith('data:')) {
+    const base64Data = rawContent.split(',')[1];
+    const mimeMatch = rawContent.match(/^data:([^;]+);/);
+    const mimeType = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, fileName);
+  } else {
+    blob = Utilities.newBlob(rawContent, 'text/plain;charset=utf-8', fileName);
+  }
+
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  return {
+    success: true,
+    fileId: file.getId(),
+    fileName: fileName,
+    url: file.getUrl()
+  };
 }

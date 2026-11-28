@@ -429,6 +429,93 @@
     return 'https://wa.me/' + wa + '?text=' + encoded;
   }
 
+  function cleanParentSalutation(namaOrtu) {
+    const raw = String(namaOrtu || '').trim();
+    if (!raw || raw === '-') return 'Orang Tua / Wali';
+    const lower = raw.toLowerCase();
+    const honorifics = ['bapak', 'ibu', 'pak', 'bu', 'ayah', 'bunda', 'abi', 'ummi', 'umi', 'mama', 'papa'];
+    const hasHonorific = honorifics.some(function (h) {
+      return lower === h || lower.indexOf(h + ' ') === 0;
+    });
+    if (hasHonorific) {
+      return raw;
+    }
+    return 'Bapak/Ibu ' + raw;
+  }
+
+  const UAS_SCHEMES = [
+    {
+      id: '25-10',
+      label: '25 PG & 10 Essay (Standar 70%/30%)',
+      maxPg: 25,
+      maxEssay: 10,
+      bobotPg: 70,
+      bobotEssay: 30
+    },
+    {
+      id: '30-5',
+      label: '30 PG & 5 Essay',
+      maxPg: 30,
+      maxEssay: 5,
+      bobotPg: 70,
+      bobotEssay: 30
+    },
+    {
+      id: '35-5',
+      label: '35 PG & 5 Essay',
+      maxPg: 35,
+      maxEssay: 5,
+      bobotPg: 70,
+      bobotEssay: 30
+    },
+    {
+      id: '40-5',
+      label: '40 PG & 5 Essay',
+      maxPg: 40,
+      maxEssay: 5,
+      bobotPg: 70,
+      bobotEssay: 30
+    },
+    {
+      id: 'custom',
+      label: 'Skema Kustom (Atur Jumlah & Bobot PG/Essay)',
+      maxPg: 25,
+      maxEssay: 10,
+      bobotPg: 70,
+      bobotEssay: 30
+    }
+  ];
+
+  function computeUasScore(pgBenar, essayBenar, setengahBenar, scheme, kkm) {
+    const s = scheme || UAS_SCHEMES[0];
+    const maxPg = Math.max(1, parseNum(s.maxPg, 25));
+    const maxEssay = Math.max(1, parseNum(s.maxEssay, 10));
+    const bobotPg = Math.max(0, parseNum(s.bobotPg, 70));
+    const bobotEssay = Math.max(0, parseNum(s.bobotEssay, 30));
+
+    const pgVal = Math.min(maxPg, Math.max(0, parseNum(pgBenar, 0)));
+    const essayVal = Math.max(0, parseNum(essayBenar, 0));
+    const halfVal = Math.max(0, parseNum(setengahBenar, 0));
+
+    const essayTotal = Math.min(maxEssay, essayVal + halfVal * 0.5);
+
+    const scorePg = maxPg > 0 ? (pgVal / maxPg) * bobotPg : 0;
+    const scoreEssay = maxEssay > 0 ? (essayTotal / maxEssay) * bobotEssay : 0;
+    const nilaiAkhir = Math.round((scorePg + scoreEssay) * 10) / 10;
+    const pred = calcPredikat(nilaiAkhir, kkm || 75);
+
+    return {
+      pgVal: pgVal,
+      essayVal: essayVal,
+      halfVal: halfVal,
+      scorePg: Math.round(scorePg * 10) / 10,
+      scoreEssay: Math.round(scoreEssay * 10) / 10,
+      nilaiAkhir: nilaiAkhir,
+      predikat: pred,
+      isTuntas: nilaiAkhir >= (kkm || 75)
+    };
+  }
+
   function getInitials(name) {
     const parts = String(name || '')
       .trim()
@@ -524,22 +611,43 @@
     const effSettings = settings || (AWK.Store && AWK.Store.getSettings ? AWK.Store.getSettings() : cfg.defaultSettings);
     const k = parseNum(kkm, effSettings.kkm !== undefined ? effSettings.kkm : cfg.defaultSettings.kkm);
     const scores = (nilaiRow && nilaiRow.mapel_scores) || {};
+    const details = (nilaiRow && nilaiRow.mapel_detail) || {};
     const mapelList = getEffectiveMapelList(jenjang, effSettings);
     const entries = mapelList.map(function (m) {
-      const hasVal = scores[m.kode] !== undefined && scores[m.kode] !== null && scores[m.kode] !== '';
-      const val = hasVal ? parseNum(scores[m.kode], 0) : parseNum(nilaiRow && nilaiRow.n_akhir, 0);
-      return { kode: m.kode, nama: m.nama, singkat: m.singkat, nilai: val };
+      let val = null;
+      if (details[m.kode] && details[m.kode].akhir !== undefined && details[m.kode].akhir !== null && details[m.kode].akhir !== '') {
+        val = parseNum(details[m.kode].akhir, 0);
+      } else if (scores[m.kode] !== undefined && scores[m.kode] !== null && scores[m.kode] !== '') {
+        val = parseNum(scores[m.kode], 0);
+      }
+      return { kode: m.kode, nama: m.nama, singkat: m.singkat, rawVal: val };
     });
-    const sum = entries.reduce(function (acc, item) { return acc + item.nilai; }, 0);
-    const rataRata = entries.length > 0 ? Math.round((sum / entries.length) * 10) / 10 : 0;
-    const remidiList = entries.filter(function (item) { return item.nilai < k; });
-    const highestList = entries.slice().sort(function (a, b) { return b.nilai - a.nilai; }).slice(0, 2);
+
+    const filled = entries.filter(function (item) { return item.rawVal !== null; });
+    const sum = filled.reduce(function (acc, item) { return acc + item.rawVal; }, 0);
+    const rataRata = filled.length > 0
+      ? Math.round((sum / filled.length) * 10) / 10
+      : (nilaiRow && nilaiRow.n_akhir !== undefined && !isNaN(Number(nilaiRow.n_akhir)) ? parseNum(nilaiRow.n_akhir, 0) : 0);
+
+    const finalEntries = entries.map(function (item) {
+      const v = item.rawVal !== null ? item.rawVal : 0;
+      return {
+        kode: item.kode,
+        nama: item.nama,
+        singkat: item.singkat,
+        nilai: v,
+        hasScore: item.rawVal !== null
+      };
+    });
+
+    const remidiList = finalEntries.filter(function (item) { return item.hasScore && item.nilai < k; });
+    const highestList = finalEntries.slice().filter(function (i) { return i.hasScore; }).sort(function (a, b) { return b.nilai - a.nilai; }).slice(0, 2);
     return {
       rataRata: rataRata,
       predikat: calcPredikat(rataRata, k),
       remidiList: remidiList,
       highestList: highestList,
-      entries: entries
+      entries: finalEntries
     };
   }
 
@@ -1392,6 +1500,9 @@
     formatRupiah: formatRupiah,
     normalizeWa: normalizeWa,
     buildWaUrl: buildWaUrl,
+    cleanParentSalutation: cleanParentSalutation,
+    UAS_SCHEMES: UAS_SCHEMES,
+    computeUasScore: computeUasScore,
     getInitials: getInitials,
     getClassMonogram: getClassMonogram,
     generateId: generateId,

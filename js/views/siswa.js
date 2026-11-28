@@ -17,16 +17,22 @@
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
     const H = canvas.height;
+
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#181A1F';
     ctx.fillRect(0, 0, W, 94);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(String(settings.nama_sekolah || '').slice(0, 38), 26, 42);
-    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(String(settings.nama_sekolah || 'SEKOLAH DASAR').slice(0, 38), 26, 26);
+    ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#94A3B8';
-    ctx.fillText('KARTU PRESENSI QR SISWA | KELAS ' + String(settings.nama_kelas || '').toUpperCase(), 26, 70);
+    ctx.fillText('KARTU PRESENSI QR SISWA | KELAS ' + String(settings.nama_kelas || '').toUpperCase(), 26, 58);
+
     ctx.strokeStyle = '#DCE7F7';
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, W - 2, H - 2);
@@ -40,14 +46,16 @@
     ctx.lineWidth = 1.5;
     ctx.strokeRect(qrBoxX, qrBoxY, qrSize, qrSize);
 
+    // Render QR dengan teknik latar transparan colorLight rgba(0,0,0,0)
     if (typeof root.qrcode === 'function') {
       const qr = root.qrcode(0, 'M');
-      qr.addData(siswa.qr_token);
+      qr.addData(siswa.qr_token || siswa.id_siswa);
       qr.make();
       const count = qr.getModuleCount();
       const pad = 16;
       const cell = (qrSize - pad * 2) / count;
       ctx.fillStyle = '#111317';
+      ctx.imageSmoothingEnabled = false;
       for (let r = 0; r < count; r++) {
         for (let c = 0; c < count; c++) {
           if (qr.isDark(r, c)) {
@@ -55,27 +63,41 @@
           }
         }
       }
+      ctx.imageSmoothingEnabled = true;
     }
 
     const tx = 290;
     ctx.fillStyle = '#64748B';
-    ctx.font = '600 13px sans-serif';
-    ctx.fillText('NAMA LENGKAP SISWA', tx, 152);
+    ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('NAMA LENGKAP SISWA', tx, 134);
+
     ctx.fillStyle = '#111317';
-    ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(String(siswa.nama_lengkap || '').slice(0, 26), tx, 184);
+    ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(String(siswa.nama_lengkap || '').slice(0, 26), tx, 154);
+
     ctx.fillStyle = '#64748B';
-    ctx.font = '600 13px sans-serif';
-    ctx.fillText('NIS / TOKEN QR', tx, 232);
+    ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('NIS / KELAS', tx, 212);
+
     ctx.fillStyle = '#111317';
-    ctx.font = '700 18px sans-serif';
-    ctx.fillText((siswa.nis || '-') + '  |  ' + (siswa.qr_token || '-'), tx, 260);
+    ctx.font = '700 17px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText((siswa.nis || '-') + '  |  Kelas ' + (settings.nama_kelas || '-'), tx, 232);
+
     ctx.fillStyle = '#64748B';
-    ctx.font = '600 13px sans-serif';
-    ctx.fillText('WALI / ORANG TUA', tx, 304);
+    ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('TOKEN QR PRESENSI', tx, 274);
+
+    ctx.fillStyle = '#1E40AF';
+    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(siswa.qr_token || siswa.id_siswa || '-', tx, 294);
+
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('WALI / ORANG TUA', tx, 332);
+
     ctx.fillStyle = '#111317';
-    ctx.font = '600 16px sans-serif';
-    ctx.fillText((siswa.nama_ortu || '-') + ' (' + (siswa.no_wa_ortu || '-') + ')', tx, 330);
+    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText((siswa.nama_ortu || '-') + ' (' + (siswa.no_wa_ortu || '-') + ')', tx, 352);
   }
 
   function downloadQrPng(siswa, settings) {

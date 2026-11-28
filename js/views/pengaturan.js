@@ -130,6 +130,7 @@
 
       '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
       '<button type="button" id="btn-set-save-all" class="btn btn-primary" style="min-height:36px;padding:0 18px;">Simpan Pengaturan</button>' +
+      '<button type="button" id="btn-set-bobot-4020" class="btn btn-sky" style="min-height:36px;padding:0 14px;">Reset 40/40/20</button>' +
       '<button type="button" id="btn-set-reset" class="btn btn-soft" style="min-height:36px;padding:0 16px;">Reset Default</button>' +
       '</div>' +
       '</div>' +
@@ -139,7 +140,7 @@
       '<div class="stack-md">' +
       '<div class="settings-card-dark stack-md">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-      '<h2 class="settings-card-title">Koneksi Google Sheets</h2>' +
+      '<h2 class="settings-card-title">Koneksi Google Sheets &amp; Drive</h2>' +
       '<span class="badge ' + (gasUrl ? 'badge-hadir' : 'badge-amber') + '">' + (gasUrl ? 'Terhubung' : 'Mode Lokal') + '</span>' +
       '</div>' +
 
@@ -149,14 +150,15 @@
       '</div>' +
 
       '<div style="font-size:0.75rem;color:var(--dark-card-muted);display:flex;flex-direction:column;gap:4px;">' +
-      '<p>Sinkron terakhir: Hari ini (' + (data.siswa || []).length + ' siswa aktif)</p>' +
-      '<p>Folder Drive: Asisten_Guru_Kelas_' + U.esc(settings.nama_kelas) + ' (PDF &amp; XLS)</p>' +
+      '<p>Sinkronisasi: Google Sheets (Database) + Live Sync 5 Detik</p>' +
+      '<p>3 Folder Drive: Arsip_Resmi &bull; Upload_Nilai_AI &bull; Ekspor_Laporan_PDF</p>' +
       '</div>' +
 
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       '<button type="button" id="btn-gas-test" class="btn btn-sky" style="flex:1 1 120px;">Tes Koneksi</button>' +
       '<button type="button" id="btn-gas-save-url" class="btn" style="flex:1 1 120px;background:var(--dark-card-sub);border-color:var(--dark-card-border);color:#FFFFFF;">Simpan URL</button>' +
       '</div>' +
+      '<button type="button" id="btn-open-drive-modal" class="btn btn-sm btn-sky" style="width:100%;margin-top:2px;"><i data-lucide="archive"></i> Buka Arsip Dokumen Drive</button>' +
       '</div>' +
 
       '<div class="settings-card-soft stack-sm">' +
@@ -305,6 +307,31 @@
         UI.showToast('Server tidak merespons; data tetap aman secara lokal.', 'info');
       }
     });
+
+    const btn4020 = container.querySelector('#btn-set-bobot-4020');
+    if (btn4020) {
+      btn4020.addEventListener('click', function () {
+        container.querySelector('#set-bf').value = '40';
+        container.querySelector('#set-bsts').value = '0';
+        container.querySelector('#set-bsas').value = '40';
+        container.querySelector('#set-bhadir').value = '20';
+        const bEl = container.querySelector('#badge-bobot-tot');
+        if (bEl) {
+          bEl.textContent = 'Total: 100%';
+          bEl.className = 'badge badge-hadir';
+        }
+        UI.showToast('Bobot diatur ke 40% Formatif + 40% SAS + 20% Kehadiran.', 'info');
+      });
+    }
+
+    const btnDriveModal = container.querySelector('#btn-open-drive-modal');
+    if (btnDriveModal) {
+      btnDriveModal.addEventListener('click', function () {
+        if (AWK.API && typeof AWK.API.openDriveArchiveModal === 'function') {
+          AWK.API.openDriveArchiveModal();
+        }
+      });
+    }
 
     container.querySelectorAll('[data-theme-pick]').forEach(function (btn) {
       btn.addEventListener('click', function () {

@@ -797,6 +797,8 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -937,6 +939,7 @@
         routerUrl: '',
         apiUrl: '',
         licenseCode: '',
+        geminiKey: '',
         connected: false,
         lastSync: ''
       },
@@ -950,19 +953,26 @@
         photoDataUrl: '',
         kktp: 75,
         weights: { tugas: 30, sikap: 15, keterampilan: 15, uts: 20, uas: 20 },
-        mapel: [...ROLE_PRESETS.sd.mapel]
+        mapel: [...ROLE_PRESETS.sd.mapel],
+        teachingAssignments: [
+          { kelas: 'Kelas 5A', mapel: 'Matematika', isWali: true },
+          { kelas: 'Kelas 5A', mapel: 'IPAS', isWali: true },
+          { kelas: 'Kelas 5B', mapel: 'Matematika', isWali: false }
+        ]
       },
       students: [
-        { id: 'SW-01', nisn: '0148291001', nama: 'Ananda Raka Pratama', ortu: 'Bpk. Hendra Wijaya', wa: '0812-3456-7890', customFields: [{ label: 'Gol. Darah', val: 'O' }], tabungan: 185000, tabunganTx: 4, kasLunas: true, kasNominal: 15000, kasDate: '16 Nov 2026', berkas: { b1: true, b2: true } },
-        { id: 'SW-02', nisn: '0148291002', nama: 'Nayla Putri Azzahra', ortu: 'Ibu Sari Kusuma', wa: '0813-2211-9088', customFields: [], tabungan: 140000, tabunganTx: 3, kasLunas: true, kasNominal: 15000, kasDate: '16 Nov 2026', berkas: { b1: true, b2: false } },
-        { id: 'SW-03', nisn: '0148291003', nama: 'Bima Sakti Nugroho', ortu: 'Bpk. Agung Nugroho', wa: '0857-8899-1122', customFields: [], tabungan: 95000, tabunganTx: 2, kasLunas: false, kasNominal: 15000, kasDate: 'Belum bayar', berkas: { b1: true, b2: false } },
-        { id: 'SW-04', nisn: '0148291004', nama: 'Siti Aisyah Rahma', ortu: 'Ibu Dewi Rahmawati', wa: '0812-9900-4455', customFields: [], tabungan: 210000, tabunganTx: 5, kasLunas: true, kasNominal: 15000, kasDate: '20 Nov 2026', berkas: { b1: true, b2: true } },
-        { id: 'SW-05', nisn: '0148291005', nama: 'Dimas Arya Saputra', ortu: 'Bpk. Budi Santoso', wa: '0815-7744-2211', customFields: [], tabungan: 0, tabunganTx: 0, kasLunas: false, kasNominal: 15000, kasDate: 'Belum bayar', berkas: { b1: false, b2: true } }
+        { id: 'SW-01', kelas: 'Kelas 5A', nisn: '0148291001', nama: 'Ananda Raka Pratama', ortu: 'Bpk. Hendra Wijaya', wa: '0812-3456-7890', customFields: [{ label: 'Gol. Darah', val: 'O' }], tabungan: 185000, tabunganTx: 4, kasLunas: true, kasNominal: 15000, kasDate: '16 Nov 2026', berkas: { b1: true, b2: true } },
+        { id: 'SW-02', kelas: 'Kelas 5A', nisn: '0148291002', nama: 'Nayla Putri Azzahra', ortu: 'Ibu Sari Kusuma', wa: '0813-2211-9088', customFields: [], tabungan: 140000, tabunganTx: 3, kasLunas: true, kasNominal: 15000, kasDate: '16 Nov 2026', berkas: { b1: true, b2: false } },
+        { id: 'SW-03', kelas: 'Kelas 5A', nisn: '0148291003', nama: 'Bima Sakti Nugroho', ortu: 'Bpk. Agung Nugroho', wa: '0857-8899-1122', customFields: [], tabungan: 95000, tabunganTx: 2, kasLunas: false, kasNominal: 15000, kasDate: 'Belum bayar', berkas: { b1: true, b2: false } },
+        { id: 'SW-04', kelas: 'Kelas 5A', nisn: '0148291004', nama: 'Siti Aisyah Rahma', ortu: 'Ibu Dewi Rahmawati', wa: '0812-9900-4455', customFields: [], tabungan: 210000, tabunganTx: 5, kasLunas: true, kasNominal: 15000, kasDate: '20 Nov 2026', berkas: { b1: true, b2: true } },
+        { id: 'SW-05', kelas: 'Kelas 5A', nisn: '0148291005', nama: 'Dimas Arya Saputra', ortu: 'Bpk. Budi Santoso', wa: '0815-7744-2211', customFields: [], tabungan: 0, tabunganTx: 0, kasLunas: false, kasNominal: 15000, kasDate: 'Belum bayar', berkas: { b1: false, b2: true } },
+        { id: 'SW-06', kelas: 'Kelas 5B', nisn: '0148292001', nama: 'Fajar Ramadhan', ortu: 'Bpk. Ahmad', wa: '0812-1111-2222', customFields: [], tabungan: 0, tabunganTx: 0, kasLunas: true, kasNominal: 0, kasDate: '-', berkas: { b1: true, b2: true } },
+        { id: 'SW-07', kelas: 'Kelas 5B', nisn: '0148292002', nama: 'Zahra Khairunnisa', ortu: 'Ibu Rina', wa: '0813-3333-4444', customFields: [], tabungan: 0, tabunganTx: 0, kasLunas: true, kasNominal: 0, kasDate: '-', berkas: { b1: true, b2: false } }
       ],
-      absenFilter: { search: '', mapel: 'Seluruh Mapel' },
+      absenFilter: { search: '', kelas: 'Kelas 5A', mapel: 'Seluruh Mapel' },
       todayAttendance: [],
       manualDraft: {},
-      nilaiFilter: { mapel: 'Matematika', metode: 'Diskusi & Praktik Kelompok' },
+      nilaiFilter: { kelas: 'Kelas 5A', mapel: 'Matematika', metode: 'Diskusi & Praktik Kelompok' },
       rubrics: {
         sikap: { mode: 'likert', indicators: ['Disiplin & Tepat Waktu', 'Kerja Sama Tim', 'Tanggung Jawab'] },
         keterampilan: { mode: 'likert', indicators: ['Ketepatan Langkah Praktik', 'Kreativitas & Presentasi'] },
@@ -975,7 +985,7 @@
         'SW-04': { sikap: 4, keterampilan: 4, tugas: 92 },
         'SW-05': { sikap: 2, keterampilan: 3, tugas: 68 }
       },
-      rekapFilter: { mapel: 'Seluruh Mapel', bulan: 'November', semester: 'Ganjil', mode: 'nilai', search: '' },
+      rekapFilter: { kelas: 'Kelas 5A', mapel: 'Seluruh Mapel', bulan: 'Semua Bulan', semester: 'Ganjil', mode: 'nilai', search: '' },
       rekapAbsensi: [
         { tanggal: '2026-11-26', bulan: 'November', semester: 'Ganjil', mapel: 'Matematika', studentId: 'SW-01', status: 'H', ket: 'Tepat waktu' },
         { tanggal: '2026-11-26', bulan: 'November', semester: 'Ganjil', mapel: 'Matematika', studentId: 'SW-02', status: 'S', ket: 'Demam (surat ortu)' },
@@ -1008,7 +1018,25 @@
         'SW-05': { sikap: 72, keterampilan: 70, tugas: 65, uts: 68, uas: 70, hadir: 88, externalNote: '' }
       },
       calc: { studentId: 'SW-01', mapel: 'Matematika', uh1: 86, w1: 30, uh2: 90, w2: 30, uts: 88, w3: 20, uas: 92, w4: 20 },
+      utsUasCalc: {
+        jenis: 'UAS',
+        kelas: 'Kelas 5A',
+        mapel: 'Matematika',
+        pgCount: 20,
+        pgWeight: 70,
+        esaiCount: 5,
+        esaiWeight: 30,
+        halfScore: 0.5,
+        entries: {
+          'SW-01': { pg: 17, esai: 4, half: 1 },
+          'SW-02': { pg: 15, esai: 3, half: 1 },
+          'SW-03': { pg: 16, esai: 4, half: 0 },
+          'SW-04': { pg: 18, esai: 5, half: 0 },
+          'SW-05': { pg: 12, esai: 3, half: 1 }
+        }
+      },
       dataSiswaSearch: '',
+      dataSiswaKelas: 'Kelas 5A',
       tabunganSub: 'tabungan',
       tabunganQuickFilter: 'semua',
       kasExpenses: [
@@ -1197,6 +1225,123 @@
       if (finalScore >= kktp) return `${nama} menunjukkan pemahaman yang baik pada ${sub} dan telah mencapai ketuntasan belajar (KKTP ${kktp}), perlu mempertahankan ketelitian latihan.`;
       return `${nama} memerlukan bimbingan lanjutan dan latihan terstruktur pada ${sub} agar mencapai ketuntasan minimal (KKTP ${kktp}).`;
     }
+    function getManagedClasses() {
+      const set = new Set([state.settings.className]);
+      (state.settings.teachingAssignments || []).forEach(t => { if (t.kelas) set.add(t.kelas); });
+      return Array.from(set).filter(Boolean);
+    }
+    function getClassStudents(kelas) {
+      if (!kelas || kelas === 'Semua Kelas') return state.students;
+      return state.students.filter(s => (s.kelas || state.settings.className) === kelas);
+    }
+    function getMapelForClass(kelas) {
+      const list = (state.settings.teachingAssignments || []).filter(t => t.kelas === kelas).map(t => t.mapel);
+      return list.length ? Array.from(new Set(list)) : state.settings.mapel;
+    }
+    function isSelfTaughtInWali(mapel) {
+      const wali = state.settings.className;
+      const list = (state.settings.teachingAssignments || []).filter(t => t.kelas === wali).map(t => t.mapel);
+      if (!list.length) return true;
+      return list.includes(mapel);
+    }
+    function calcUtsUasScore(entry, cfg) {
+      const pgC = Math.max(0, Number(cfg.pgCount) || 0);
+      const esC = Math.max(0, Number(cfg.esaiCount) || 0);
+      const pgW = Number(cfg.pgWeight) || 0;
+      const esW = Number(cfg.esaiWeight) || 0;
+      const halfS = Number(cfg.halfScore) || 0.5;
+      const pg = Number((entry || {}).pg) || 0;
+      const es = Number((entry || {}).esai) || 0;
+      const hf = Number((entry || {}).half) || 0;
+      const pgPart = pgC > 0 ? (pg / pgC) * pgW : 0;
+      const esPart = esC > 0 ? ((es + hf * halfS) / esC) * esW : 0;
+      return Math.round((pgPart + esPart) * 10) / 10;
+    }
+    async function parseFourFormatFile(file, mode) {
+      const name = (file.name || '').toLowerCase();
+      if (name.endsWith('.csv')) {
+        const text = await file.text();
+        return parseTextLinesToRows(text, mode);
+      }
+      if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+        if (typeof XLSX === 'undefined') throw new Error('Library Excel belum siap.');
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const arr = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        return mapMatrixToRows(arr, mode);
+      }
+      if (name.endsWith('.pdf')) {
+        if (typeof pdfjsLib !== 'undefined') {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          let fullText = '';
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            fullText += content.items.map(it => it.str).join(' ') + '\n';
+          }
+          if (fullText.trim().length > 20) {
+            return parseTextLinesToRows(fullText, mode);
+          }
+        }
+        return await parseViaGeminiOrFallback(file, mode);
+      }
+      if (file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(name)) {
+        return await parseViaGeminiOrFallback(file, mode);
+      }
+      throw new Error('Format file tidak didukung. Gunakan Excel, CSV, PDF, atau Foto.');
+    }
+    function mapMatrixToRows(matrix, mode) {
+      if (!Array.isArray(matrix) || !matrix.length) return [];
+      const rows = [];
+      matrix.forEach((cols, idx) => {
+        if (!Array.isArray(cols) || !cols.length) return;
+        const joined = cols.map(c => String(c ?? '').trim());
+        if (idx === 0 && /nama/i.test(joined.join(' '))) return;
+        if (mode === 'siswa') {
+          const nama = joined.find(v => v && isNaN(Number(v)) && !/^SW-/i.test(v)) || joined[0];
+          const nisn = joined.find(v => /^\d{6,12}$/.test(v)) || '';
+          const wa = joined.find(v => /^(08|628|\+62)/.test(v.replace(/[-\s]/g, ''))) || '';
+          if (nama) rows.push({ nama, nisn, ortu: joined[3] || '-', wa });
+        } else {
+          const nama = joined.find(v => v && isNaN(Number(v))) || joined[0];
+          const num = joined.slice().reverse().find(v => v !== '' && !isNaN(Number(v)));
+          if (nama && num !== undefined) rows.push({ nama, nilai: Number(num) });
+        }
+      });
+      return rows;
+    }
+    function parseTextLinesToRows(text, mode) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const matrix = lines.map(l => l.split(/[,;\t|]+/).map(x => x.trim()));
+      return mapMatrixToRows(matrix, mode);
+    }
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(rd.result);
+        rd.onerror = reject;
+        rd.readAsDataURL(file);
+      });
+    }
+    async function parseViaGeminiOrFallback(file, mode) {
+      if (state.cloud.apiUrl && state.cloud.geminiKey) {
+        const b64 = await fileToBase64(file);
+        const res = await postToCloud({
+          action: 'geminiParseFile',
+          apiKey: state.cloud.geminiKey,
+          mode,
+          mimeType: file.type || 'image/jpeg',
+          base64: b64
+        });
+        if (res && res.ok && Array.isArray(res.rows)) return res.rows;
+        throw new Error((res && res.error) || 'Gagal membaca file via AI.');
+      }
+      throw new Error('Untuk foto/PDF scan, isi URL Code.gs & Gemini API Key di Pengaturan (atau gunakan file Excel/CSV/PDF Teks).');
+    }
+
     function makeQrSvg(seed) {
       let h = 0;
       for (let i = 0; i < seed.length; i++) h = ((h << 5) - h + seed.charCodeAt(i)) | 0;
@@ -1406,11 +1551,15 @@
 
     // ==================== TAB 2: ABSEN ====================
     function renderAbsen() {
-      const mapelOpts = ['Seluruh Mapel', ...state.settings.mapel];
+      const kelasOpts = getManagedClasses();
+      const activeKelas = kelasOpts.includes(state.absenFilter.kelas) ? state.absenFilter.kelas : kelasOpts[0];
+      state.absenFilter.kelas = activeKelas;
+      const mapelOpts = ['Seluruh Mapel', ...getMapelForClass(activeKelas)];
       const q = state.absenFilter.search.toLowerCase();
       const filteredRows = state.todayAttendance.filter(row => {
         const st = state.students.find(s => s.id === row.studentId);
-        return (!q || (st && st.nama.toLowerCase().includes(q))) && (state.absenFilter.mapel === 'Seluruh Mapel' || row.mapel === state.absenFilter.mapel);
+        const rowKelas = row.kelas || (st && st.kelas) || state.settings.className;
+        return rowKelas === activeKelas && (!q || (st && st.nama.toLowerCase().includes(q))) && (state.absenFilter.mapel === 'Seluruh Mapel' || row.mapel === state.absenFilter.mapel);
       });
       const stStyle = {
         H: 'background:var(--mint-card);color:var(--mint-text);',
@@ -1421,11 +1570,14 @@
       const stName = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' };
 
       return `
-        <div class="g2">
-          <input id="absenSearch" type="text" value="${escapeHtml(state.absenFilter.search)}" placeholder="Cari nama siswa..." class="ed-input"/>
+        <div class="g3">
+          <select id="absenKelas" class="ed-select">
+            ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}${k === state.settings.className ? ' (Wali)' : ' (Mapel)'}</option>`).join('')}
+          </select>
           <select id="absenMapel" class="ed-select">
             ${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === state.absenFilter.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
           </select>
+          <input id="absenSearch" type="text" value="${escapeHtml(state.absenFilter.search)}" placeholder="Cari nama siswa..." class="ed-input"/>
         </div>
 
         <div class="g2">
@@ -1500,7 +1652,7 @@
           <div id="qrCamStatus" style="font-size:11px;color:#A2A8B4;">Arahkan kamera ke kartu QR siswa, atau tap nama di bawah.</div>
         </div>
         <div class="ed-list">
-          ${state.students.map(s => {
+          ${getClassStudents(state.absenFilter.kelas).map(s => {
             const done = state.todayAttendance.some(r => r.studentId === s.id && r.mapel === activeMapel);
             return `
               <button type="button" data-scan-id="${s.id}" class="scan-sim-btn ed-row filled clickable" style="${done ? 'background:var(--mint-card);' : ''}">
@@ -1534,7 +1686,7 @@
                 if (match) {
                   const now = new Date().toTimeString().slice(0, 5) + ' WIB';
                   const idx = state.todayAttendance.findIndex(r => r.studentId === match.id && r.mapel === activeMapel);
-                  const rec = { studentId: match.id, mapel: activeMapel, status: 'H', ket: 'Via Kamera QR', jam: now };
+                  const rec = { studentId: match.id, kelas: state.absenFilter.kelas, mapel: activeMapel, status: 'H', ket: 'Via Kamera QR', jam: now };
                   if (idx >= 0) state.todayAttendance[idx] = rec; else state.todayAttendance.unshift(rec);
                   showToast(`Scan berhasil: ${match.nama} (Hadir)`);
                   closeModal(); render();
@@ -1555,7 +1707,7 @@
           const sid = btn.dataset.scanId;
           const now = new Date().toTimeString().slice(0, 5) + ' WIB';
           const idx = state.todayAttendance.findIndex(r => r.studentId === sid && r.mapel === activeMapel);
-          const rec = { studentId: sid, mapel: activeMapel, status: 'H', ket: 'Via Scan QR', jam: now };
+          const rec = { studentId: sid, kelas: state.absenFilter.kelas, mapel: activeMapel, status: 'H', ket: 'Via Scan QR', jam: now };
           if (idx >= 0) state.todayAttendance[idx] = rec; else state.todayAttendance.push(rec);
           showToast('QR terbaca: Hadir tercatat!');
           openScanQrModal(); render();
@@ -1579,7 +1731,7 @@
             <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
-            ${state.students.map(s => {
+            ${getClassStudents(state.absenFilter.kelas).map(s => {
               const d = state.manualDraft[s.id];
               return `
                 <div class="panel-soft" style="padding:12px;">
@@ -1641,16 +1793,28 @@
     }
 
     function renderNilai() {
+      const kelasOpts = getManagedClasses();
+      const activeKelas = kelasOpts.includes(state.nilaiFilter.kelas) ? state.nilaiFilter.kelas : kelasOpts[0];
+      state.nilaiFilter.kelas = activeKelas;
+      const classMapels = getMapelForClass(activeKelas);
+      if (!classMapels.includes(state.nilaiFilter.mapel)) state.nilaiFilter.mapel = classMapels[0] || state.settings.mapel[0];
+      const classStudents = getClassStudents(activeKelas);
       const mSikap = state.rubrics.sikap.mode;
       const mKet = state.rubrics.keterampilan.mode;
       const mTugas = state.rubrics.tugas.mode;
 
       return `
-        <div class="g2">
+        <div class="g3">
+          <div>
+            <label class="field-label">Kelas Ajar</label>
+            <select id="nilaiKelas" class="ed-select">
+              ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}${k === state.settings.className ? ' (Wali)' : ' (Mapel)'}</option>`).join('')}
+            </select>
+          </div>
           <div>
             <label class="field-label">Mata Pelajaran</label>
             <select id="nilaiMapel" class="ed-select">
-              ${state.settings.mapel.map(m => `<option value="${escapeHtml(m)}" ${m === state.nilaiFilter.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
+              ${classMapels.map(m => `<option value="${escapeHtml(m)}" ${m === state.nilaiFilter.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
             </select>
           </div>
           <div>
@@ -1682,7 +1846,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  ${state.students.map(s => {
+                  ${classStudents.map(s => {
                     const sc = state.dailyScores[s.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
                     const cell = (field, mode) => {
                       if (mode === 'likert') {
@@ -1715,14 +1879,19 @@
 
     // ==================== TAB 4: REKAP ====================
     function renderRekap() {
-      const mapelOpts = ['Seluruh Mapel', ...state.settings.mapel];
-      const bulanOpts = ['Semua Bulan', 'Oktober', 'November', 'Desember'];
+      const kelasOpts = ['Semua Kelas', ...getManagedClasses()];
+      const activeKelas = kelasOpts.includes(state.rekapFilter.kelas) ? state.rekapFilter.kelas : kelasOpts[0];
+      state.rekapFilter.kelas = activeKelas;
+      const mapelOpts = ['Seluruh Mapel', ...(activeKelas === 'Semua Kelas' ? state.settings.mapel : getMapelForClass(activeKelas))];
+      const bulanOpts = ['Semua Bulan', 'Oktober', 'November', 'Desember', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
       const semOpts = ['Ganjil', 'Genap'];
       const q = state.rekapFilter.search.toLowerCase();
 
       const matchBase = (r) => {
         const st = state.students.find(s => s.id === r.studentId);
-        return (state.rekapFilter.mapel === 'Seluruh Mapel' || r.mapel === state.rekapFilter.mapel)
+        const rk = r.kelas || (st && st.kelas) || state.settings.className;
+        return (activeKelas === 'Semua Kelas' || rk === activeKelas)
+          && (state.rekapFilter.mapel === 'Seluruh Mapel' || r.mapel === state.rekapFilter.mapel)
           && (state.rekapFilter.bulan === 'Semua Bulan' || r.bulan === state.rekapFilter.bulan)
           && r.semester === state.rekapFilter.semester
           && (!q || (st && st.nama.toLowerCase().includes(q)));
@@ -1730,7 +1899,8 @@
       const rows = state.rekapFilter.mode === 'nilai' ? state.rekapNilai.filter(matchBase) : state.rekapAbsensi.filter(matchBase);
 
       return `
-        <div class="g3">
+        <div class="g4" style="grid-template-columns:repeat(auto-fit, minmax(145px, 1fr));gap:10px;">
+          <select id="rkKelas" class="ed-select">${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
           <select id="rkMapel" class="ed-select">${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === state.rekapFilter.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
           <select id="rkBulan" class="ed-select">${bulanOpts.map(b => `<option value="${b}" ${b === state.rekapFilter.bulan ? 'selected' : ''}>${b}</option>`).join('')}</select>
           <select id="rkSem" class="ed-select">${semOpts.map(s => `<option value="${s}" ${s === state.rekapFilter.semester ? 'selected' : ''}>Semester ${s}</option>`).join('')}</select>
@@ -1797,12 +1967,14 @@
 
     function renderRapor() {
       const isSmp = state.settings.role === 'smp';
+      const waliKelas = state.settings.className;
+      const waliStudents = getClassStudents(waliKelas);
       const mapelOpts = ['Seluruh Mapel', ...state.settings.mapel];
       const q = state.raporFilter.search.toLowerCase();
       const w = state.settings.weights;
       const sumRw = (Number(w.tugas) + Number(w.sikap) + Number(w.keterampilan) + Number(w.uts) + Number(w.uas)) || 100;
 
-      const ranked = state.students.map(s => {
+      const ranked = waliStudents.map(s => {
         const r = state.raporRows[s.id] || { sikap: 80, keterampilan: 80, tugas: 80, uts: 80, uas: 80, hadir: 95, externalNote: '' };
         const finalScore = isSmp ? calcSmpAvg(s.id) : calcRaporFinal(r);
         return { student: s, r, finalScore };
@@ -1810,9 +1982,12 @@
       ranked.forEach((item, i) => { item.rank = i + 1; });
       const visible = ranked.filter(item => !q || item.student.nama.toLowerCase().includes(q));
 
-      const c = state.calc;
-      const sumW = (Number(c.w1) + Number(c.w2) + Number(c.w3) + Number(c.w4)) || 100;
-      const calcRes = Math.round(((c.uh1 * c.w1 + c.uh2 * c.w2 + c.uts * c.w3 + c.uas * c.w4) / sumW) * 10) / 10;
+      const uc = state.utsUasCalc;
+      const kelasOpts = getManagedClasses();
+      if (!kelasOpts.includes(uc.kelas)) uc.kelas = kelasOpts[0];
+      const ucMapels = getMapelForClass(uc.kelas);
+      if (!ucMapels.includes(uc.mapel)) uc.mapel = ucMapels[0] || state.settings.mapel[0];
+      const ucStudents = getClassStudents(uc.kelas);
 
       return `
         <div class="g4" style="grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));gap:10px;">
@@ -1912,29 +2087,54 @@
             <div class="dark-cta">
               <div class="sec-head" style="margin-bottom:0;position:relative;z-index:2;">
                 <div>
-                  <div style="font-size:15px;font-weight:800;">Kalkulator Nilai Ulangan</div>
+                  <div style="font-size:15px;font-weight:800;">Kalkulator ${uc.jenis} (Skema PG + Esai)</div>
+                  <div style="font-size:10.5px;color:#A2A8B4;">Otomatis hitung skor & salin ke Rapor</div>
                 </div>
-                <div style="text-align:right;">
-                  <div id="calcResultVal" style="font-size:24px;font-weight:800;color:#CCE0FF;line-height:1;">${calcRes}</div>
-                  <div style="font-size:9.5px;color:#9FA6B4;">Bobot: ${sumW}%</div>
+                <div class="seg-bar" style="grid-template-columns:1fr 1fr;background:#23262E;padding:3px;">
+                  <button type="button" data-u-jenis="UTS" class="uc-jenis-btn seg-btn ${uc.jenis === 'UTS' ? 'active' : ''}" style="padding:5px 10px;font-size:11px;">UTS</button>
+                  <button type="button" data-u-jenis="UAS" class="uc-jenis-btn seg-btn ${uc.jenis === 'UAS' ? 'active' : ''}" style="padding:5px 10px;font-size:11px;">UAS</button>
                 </div>
               </div>
               <div class="g2" style="position:relative;z-index:2;">
-                <select id="calcStudent" class="ed-select" style="background:#23262E;border-color:#323642;color:#fff;font-size:11.5px;padding:8px 10px;">
-                  ${state.students.map(s => `<option value="${s.id}" ${s.id === c.studentId ? 'selected' : ''}>${escapeHtml(s.nama)}</option>`).join('')}
+                <select id="ucKelas" class="ed-select" style="background:#23262E;border-color:#323642;color:#fff;font-size:11.5px;padding:8px 10px;">
+                  ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === uc.kelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
                 </select>
-                <select id="calcMapel" class="ed-select" style="background:#23262E;border-color:#323642;color:#fff;font-size:11.5px;padding:8px 10px;">
-                  ${state.settings.mapel.map(m => `<option value="${escapeHtml(m)}" ${m === c.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
+                <select id="ucMapel" class="ed-select" style="background:#23262E;border-color:#323642;color:#fff;font-size:11.5px;padding:8px 10px;">
+                  ${ucMapels.map(m => `<option value="${escapeHtml(m)}" ${m === uc.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
                 </select>
               </div>
-              <div class="g4" style="text-align:center;position:relative;z-index:2;">
-                ${[['UH 1', 'uh1', 'w1'], ['UH 2', 'uh2', 'w2'], ['UTS', 'uts', 'w3'], ['UAS', 'uas', 'w4']].map(([lbl, vk, wk]) => `
-                  <div style="background:#23262E;border-radius:14px;padding:8px 5px;display:flex;flex-direction:column;gap:5px;">
-                    <div style="font-size:10px;font-weight:700;color:#C4CAD6;">${lbl}</div>
-                    <input type="number" data-calc-k="${vk}" value="${c[vk]}" class="calc-inp" style="width:100%;border:1px solid #353A47;background:#181A1F;color:#fff;border-radius:8px;padding:4px;text-align:center;font-family:inherit;font-size:12px;font-weight:800;"/>
-                    <div style="font-size:9.5px;color:#A2A8B4;"><input type="number" data-calc-k="${wk}" value="${c[wk]}" class="calc-inp" style="width:32px;border:none;background:#111317;color:#CCE0FF;border-radius:6px;padding:2px;text-align:center;font-family:inherit;font-size:10px;font-weight:700;"/>%</div>
+              <div class="g5" style="text-align:center;position:relative;z-index:2;">
+                ${[
+                  ['Jml PG', 'pgCount'], ['Bobot PG%', 'pgWeight'], ['Jml Esai', 'esaiCount'], ['Bobot Esai%', 'esaiWeight'], ['1/2 Benar', 'halfScore']
+                ].map(([lbl, k]) => `
+                  <div style="background:#23262E;border-radius:12px;padding:6px 4px;">
+                    <div style="font-size:9px;font-weight:700;color:#C4CAD6;">${lbl}</div>
+                    <input type="number" step="0.1" data-uc-cfg="${k}" value="${uc[k]}" class="uc-cfg-inp" style="width:100%;border:1px solid #353A47;background:#181A1F;color:#fff;border-radius:7px;padding:4px;text-align:center;font-family:inherit;font-size:11.5px;font-weight:800;margin-top:3px;"/>
                   </div>
                 `).join('')}
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;position:relative;z-index:2;">
+                ${ucStudents.map(s => {
+                  const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+                  const sc = calcUtsUasScore(ent, uc);
+                  return `
+                    <div style="background:#23262E;border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.nama)}</div>
+                        <div style="display:flex;gap:4px;margin-top:4px;">
+                          <input type="number" data-uc-sid="${s.id}" data-uc-f="pg" value="${ent.pg}" placeholder="PG" title="PG Benar" class="uc-ent-inp" style="width:46px;border:1px solid #353A47;background:#181A1F;color:#fff;border-radius:6px;padding:3px;text-align:center;font-size:11px;font-weight:700;"/>
+                          <input type="number" data-uc-sid="${s.id}" data-uc-f="esai" value="${ent.esai}" placeholder="Esai" title="Esai Benar" class="uc-ent-inp" style="width:46px;border:1px solid #353A47;background:#181A1F;color:#fff;border-radius:6px;padding:3px;text-align:center;font-size:11px;font-weight:700;"/>
+                          <input type="number" data-uc-sid="${s.id}" data-uc-f="half" value="${ent.half}" placeholder="1/2" title="Setengah Benar" class="uc-ent-inp" style="width:42px;border:1px solid #353A47;background:#181A1F;color:#fff;border-radius:6px;padding:3px;text-align:center;font-size:11px;font-weight:700;"/>
+                        </div>
+                      </div>
+                      <div id="ucRes_${s.id}" style="font-size:16px;font-weight:800;color:#CCE0FF;min-width:38px;text-align:right;">${sc}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="g2" style="position:relative;z-index:2;">
+                <button id="btnUcSave" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Simpan Nilai ${uc.jenis}</button>
+                <button id="btnUcCopyRapor" type="button" class="sky-btn">Salin ke Rapor</button>
               </div>
             </div>
 
@@ -2015,9 +2215,32 @@
             closeModal(); render(); showToast(`Nilai ${mp} diimpor!`);
           });
         } else if (mode === 'file') {
-          document.getElementById('btnDoImpFile').addEventListener('click', () => {
-            state.students.forEach(s => { if (state.raporRows[s.id]) state.raporRows[s.id].externalNote = 'Impor File/Foto'; });
-            closeModal(); render(); showToast('Nilai file/foto diproses ke Rapor!');
+          document.getElementById('btnDoImpFile').addEventListener('click', async () => {
+            const inp = document.getElementById('impFileInp');
+            if (!inp || !inp.files.length) { showToast('Pilih file Excel/CSV/PDF/Foto dulu'); return; }
+            try {
+              showToast('Membaca file...');
+              const parsed = await parseFourFormatFile(inp.files[0], 'nilai');
+              if (!parsed.length) { showToast('Data nilai tidak terbaca di file.'); return; }
+              let matched = 0;
+              parsed.forEach(row => {
+                const st = state.students.find(s => s.nama.toLowerCase().includes(String(row.nama || '').toLowerCase().slice(0, 8)));
+                if (st) {
+                  if (isSmp) {
+                    if (!state.smpFinalScores[st.id]) state.smpFinalScores[st.id] = {};
+                    const targetMp = state.raporFilter.mapel === 'Seluruh Mapel' ? state.settings.mapel[0] : state.raporFilter.mapel;
+                    state.smpFinalScores[st.id][targetMp] = Number(row.nilai) || 0;
+                  } else if (state.raporRows[st.id]) {
+                    state.raporRows[st.id].uas = Number(row.nilai) || state.raporRows[st.id].uas;
+                    state.raporRows[st.id].externalNote = 'Impor ' + inp.files[0].name.slice(0, 14);
+                  }
+                  matched++;
+                }
+              });
+              closeModal(); render(); showToast(`${matched} nilai berhasil diimpor dari file!`);
+            } catch (err) {
+              showToast(err.message || 'Gagal membaca file');
+            }
           });
         } else {
           document.getElementById('btnDoImpCsv').addEventListener('click', () => {
@@ -2044,13 +2267,71 @@
     }
 
     // ==================== MODUL: DATA SISWA & KARTU QR ====================
+    function openImporSiswaModal() {
+      openModal(`
+        <div class="sec-head" style="margin-bottom:12px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;">Impor Data Siswa (4 Format)</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Mendukung Excel (.xlsx), CSV, PDF, & Foto / Kamera Live</div>
+          </div>
+          <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <select id="impSiswaKelas" class="ed-select">
+            ${getManagedClasses().map(k => `<option value="${escapeHtml(k)}" ${k === state.dataSiswaKelas ? 'selected' : ''}>Masukkan ke ${escapeHtml(k)}</option>`).join('')}
+          </select>
+          <label style="display:block;padding:22px;border:2px dashed var(--border);border-radius:18px;background:var(--muted-bg);cursor:pointer;text-align:center;">
+            <input id="impSiswaFileInp" type="file" accept=".csv,.xlsx,.xls,.pdf,image/*" capture="environment" class="hidden"/>
+            <div style="font-size:12.5px;font-weight:800;">Pilih Excel / CSV / PDF / Foto Kamera</div>
+            <div id="impSiswaFileName" style="font-size:11px;color:var(--text-sub);margin-top:4px;">Belum ada file dipilih</div>
+          </label>
+          <button id="btnRunImporSiswa" type="button" class="dark-pill" style="width:100%;">Proses & Tambahkan Siswa</button>
+        </div>
+      `);
+      const fInp = document.getElementById('impSiswaFileInp');
+      fInp.addEventListener('change', () => {
+        if (fInp.files[0]) document.getElementById('impSiswaFileName').textContent = fInp.files[0].name;
+      });
+      document.getElementById('btnRunImporSiswa').addEventListener('click', async () => {
+        if (!fInp.files.length) { showToast('Pilih file atau foto dulu'); return; }
+        const targetKelas = document.getElementById('impSiswaKelas').value;
+        try {
+          showToast('Memproses daftar siswa...');
+          const rows = await parseFourFormatFile(fInp.files[0], 'siswa');
+          if (!rows.length) { showToast('Tidak ada baris siswa yang terbaca.'); return; }
+          rows.forEach(r => {
+            const newId = 'SW-' + String(state.students.length + 1).padStart(2, '0');
+            state.students.push({
+              id: newId, kelas: targetKelas, nisn: r.nisn || '-', nama: r.nama,
+              ortu: r.ortu || '-', wa: r.wa || '-', customFields: [],
+              tabungan: 0, tabunganTx: 0, kasLunas: false, kasNominal: 0, kasDate: '-', berkas: { b1: false, b2: false }
+            });
+            state.raporRows[newId] = { sikap: 80, keterampilan: 80, tugas: 80, uts: 80, uas: 80, hadir: 100, externalNote: '' };
+            state.dailyScores[newId] = { sikap: 3, keterampilan: 3, tugas: 80 };
+          });
+          closeModal(); render(); showToast(`${rows.length} siswa ditambahkan ke ${targetKelas}!`);
+        } catch (err) {
+          showToast(err.message || 'Gagal impor data siswa');
+        }
+      });
+    }
+
     function renderDataSiswa() {
+      const kelasOpts = getManagedClasses();
+      const activeKelas = kelasOpts.includes(state.dataSiswaKelas) ? state.dataSiswaKelas : kelasOpts[0];
+      state.dataSiswaKelas = activeKelas;
       const q = state.dataSiswaSearch.toLowerCase();
-      const list = state.students.filter(s => !q || s.nama.toLowerCase().includes(q) || s.nisn.includes(q));
+      const list = getClassStudents(activeKelas).filter(s => !q || s.nama.toLowerCase().includes(q) || s.nisn.includes(q));
       return `
-        <div style="display:flex;gap:10px;">
-          <input id="dsSearch" type="text" value="${escapeHtml(state.dataSiswaSearch)}" placeholder="Cari nama siswa atau NISN..." class="ed-input" style="flex:1;"/>
-          <button id="btnAddCustomStudent" type="button" class="dark-pill" style="flex-shrink:0;">+ Tambah Siswa Custom</button>
+        <div class="g3" style="grid-template-columns:160px 1fr auto;gap:10px;">
+          <select id="dsKelas" class="ed-select">
+            ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+          </select>
+          <input id="dsSearch" type="text" value="${escapeHtml(state.dataSiswaSearch)}" placeholder="Cari nama siswa atau NISN..." class="ed-input"/>
+          <div style="display:flex;gap:8px;">
+            <button id="btnImporSiswaFile" type="button" class="sky-btn" style="flex-shrink:0;">Impor File/Foto</button>
+            <button id="btnAddCustomStudent" type="button" class="dark-pill" style="flex-shrink:0;">+ Siswa</button>
+          </div>
         </div>
 
         <div class="g3" style="text-align:center;">
@@ -2631,6 +2912,22 @@
                 <div><label class="field-label">UAS (%)</label><input id="setWUas" type="number" value="${w.uas}" class="ed-input"/></div>
               </div>
               <div>
+                <label class="field-label">Kelas & Mapel yang Diajar (Wali & Mapel)</label>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">
+                  ${(st.teachingAssignments || []).map((t, i) => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--muted-bg);font-size:11.5px;font-weight:700;">
+                      <span>${escapeHtml(t.kelas)} · ${escapeHtml(t.mapel)} <span style="color:${t.kelas === st.className ? 'var(--sky-text)' : 'var(--text-sub)'};">(${t.kelas === st.className ? 'Kelas Wali' : 'Guru Mapel'})</span></span>
+                      <button type="button" data-del-ta="${i}" class="del-ta-btn" style="border:none;background:transparent;color:var(--danger-text);cursor:pointer;font-weight:800;">&times;</button>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="g3" style="grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:10px;">
+                  <input id="newTaKelas" type="text" placeholder="Kelas (mis: 5B)" class="ed-input"/>
+                  <input id="newTaMapel" type="text" placeholder="Mapel (mis: Matematika)" class="ed-input"/>
+                  <button id="btnAddTa" type="button" class="sky-btn" style="padding:8px 12px;">+ Kelas Ajar</button>
+                </div>
+              </div>
+              <div>
                 <label class="field-label">Mata Pelajaran Aktif</label>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
                   ${st.mapel.map((m, i) => `
@@ -2666,6 +2963,10 @@
                 <button id="btnTestCloud" type="button" class="sky-btn" style="padding:8px 14px;flex-shrink:0;">Tes & Muat</button>
               </div>
             </div>
+            <div style="grid-column:1 / -1;">
+              <label class="field-label">Gemini API Key (Opsional untuk Scan Foto/PDF Leger & Data Siswa)</label>
+              <input id="setGeminiKey" type="password" value="${escapeHtml(state.cloud.geminiKey || '')}" placeholder="AIza..." class="ed-input"/>
+            </div>
           </div>
         </div>
 
@@ -2694,6 +2995,7 @@
       const absenSearch = document.getElementById('absenSearch');
       if (absenSearch) {
         absenSearch.addEventListener('input', () => { state.absenFilter.search = absenSearch.value; render(); document.getElementById('absenSearch').focus(); });
+        document.getElementById('absenKelas').addEventListener('change', (e) => { state.absenFilter.kelas = e.target.value; state.absenFilter.mapel = 'Seluruh Mapel'; render(); });
         document.getElementById('absenMapel').addEventListener('change', (e) => { state.absenFilter.mapel = e.target.value; render(); });
         document.getElementById('btnScanQR').addEventListener('click', openScanQrModal);
         document.getElementById('btnAbsenManual').addEventListener('click', openManualAbsenModal);
@@ -2710,6 +3012,7 @@
 
       const nilaiMapel = document.getElementById('nilaiMapel');
       if (nilaiMapel) {
+        document.getElementById('nilaiKelas').addEventListener('change', (e) => { state.nilaiFilter.kelas = e.target.value; render(); });
         nilaiMapel.addEventListener('change', (e) => { state.nilaiFilter.mapel = e.target.value; });
         document.getElementById('nilaiMetode').addEventListener('input', (e) => { state.nilaiFilter.metode = e.target.value; });
         document.querySelectorAll('.rb-mode-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -2728,10 +3031,10 @@
         document.querySelectorAll('.rb-add-btn').forEach(btn => btn.addEventListener('click', () => { state.rubrics[btn.dataset.rbAdd].indicators.push('Indikator Baru'); render(); }));
         document.querySelectorAll('.sc-input').forEach(inp => inp.addEventListener('change', () => { state.dailyScores[inp.dataset.scSid][inp.dataset.scField] = Number(inp.value) || 0; }));
         document.getElementById('btnSubmitNilaiRekap').addEventListener('click', () => {
-          state.students.forEach(s => {
-            const sc = state.dailyScores[s.id];
+          getClassStudents(state.nilaiFilter.kelas).forEach(s => {
+            const sc = state.dailyScores[s.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
             state.rekapNilai.unshift({
-              tanggal: todayIso(), bulan: todayBulan(), semester: state.settings.semester,
+              tanggal: todayIso(), bulan: todayBulan(), semester: state.settings.semester, kelas: state.nilaiFilter.kelas,
               mapel: state.nilaiFilter.mapel, metode: state.nilaiFilter.metode, studentId: s.id,
               sikap: scoreFromInstrument(sc.sikap, state.rubrics.sikap.mode),
               keterampilan: scoreFromInstrument(sc.keterampilan, state.rubrics.keterampilan.mode),
@@ -2747,6 +3050,7 @@
 
       const rkMapel = document.getElementById('rkMapel');
       if (rkMapel) {
+        document.getElementById('rkKelas').addEventListener('change', (e) => { state.rekapFilter.kelas = e.target.value; state.rekapFilter.mapel = 'Seluruh Mapel'; render(); });
         rkMapel.addEventListener('change', (e) => { state.rekapFilter.mapel = e.target.value; render(); });
         document.getElementById('rkBulan').addEventListener('change', (e) => { state.rekapFilter.bulan = e.target.value; render(); });
         document.getElementById('rkSem').addEventListener('change', (e) => { state.rekapFilter.semester = e.target.value; render(); });
@@ -2775,18 +3079,23 @@
         rpS.addEventListener('input', () => { state.raporFilter.search = rpS.value; render(); document.getElementById('rpSearch').focus(); });
         document.getElementById('btnSyncRekap').addEventListener('click', () => {
           const mp = state.raporFilter.mapel;
-          state.students.forEach(s => {
-            const nRows = state.rekapNilai.filter(r => r.studentId === s.id && (mp === 'Seluruh Mapel' || r.mapel === mp));
-            if (nRows.length) {
+          const waliKelas = state.settings.className;
+          if (mp !== 'Seluruh Mapel' && !isSelfTaughtInWali(mp)) {
+            showToast(`Mapel ${mp} bukan mapel ajar sendiri — gunakan Nilai Akhir eksternal tanpa pembobotan.`);
+            return;
+          }
+          getClassStudents(waliKelas).forEach(s => {
+            const nRows = state.rekapNilai.filter(r => r.studentId === s.id && (r.kelas || waliKelas) === waliKelas && isSelfTaughtInWali(r.mapel) && (mp === 'Seluruh Mapel' || r.mapel === mp));
+            if (nRows.length && state.raporRows[s.id]) {
               const avg = (k) => Math.round(nRows.reduce((a, b) => a + b[k], 0) / nRows.length);
               state.raporRows[s.id].sikap = avg('sikap');
               state.raporRows[s.id].keterampilan = avg('keterampilan');
               state.raporRows[s.id].tugas = avg('tugas');
             }
-            const aRows = state.rekapAbsensi.filter(r => r.studentId === s.id && (mp === 'Seluruh Mapel' || r.mapel === mp));
-            if (aRows.length) state.raporRows[s.id].hadir = Math.round((aRows.filter(r => r.status === 'H').length / aRows.length) * 100);
+            const aRows = state.rekapAbsensi.filter(r => r.studentId === s.id && (r.kelas || waliKelas) === waliKelas && (mp === 'Seluruh Mapel' || r.mapel === mp));
+            if (aRows.length && state.raporRows[s.id]) state.raporRows[s.id].hadir = Math.round((aRows.filter(r => r.status === 'H').length / aRows.length) * 100);
           });
-          render(); showToast('Data Rekap Nilai & Absensi disinkronkan!');
+          render(); showToast(`Rekap ${waliKelas} (mapel ajar sendiri) disinkronkan!`);
         });
         document.getElementById('btnImporEksternal').addEventListener('click', openImporEksternalModal);
         document.querySelectorAll('.rp-weight-inp').forEach(inp => inp.addEventListener('change', () => {
@@ -2822,19 +3131,57 @@
           state.students.forEach(st => out.push([st.nama, state.settings.role === 'smp' ? calcSmpAvg(st.id) : calcRaporFinal(state.raporRows[st.id])]));
           downloadCSV('Leger_Rapor.csv', out);
         });
-        document.getElementById('calcStudent').addEventListener('change', (e) => { state.calc.studentId = e.target.value; });
-        document.getElementById('calcMapel').addEventListener('change', (e) => { state.calc.mapel = e.target.value; });
-        document.querySelectorAll('.calc-inp').forEach(inp => inp.addEventListener('input', () => {
-          state.calc[inp.dataset.calcK] = Number(inp.value) || 0;
-          const c = state.calc;
-          const sw = (Number(c.w1) + Number(c.w2) + Number(c.w3) + Number(c.w4)) || 100;
-          document.getElementById('calcResultVal').textContent = Math.round(((c.uh1 * c.w1 + c.uh2 * c.w2 + c.uts * c.w3 + c.uas * c.w4) / sw) * 10) / 10;
+        document.querySelectorAll('.uc-jenis-btn').forEach(b => b.addEventListener('click', () => { state.utsUasCalc.jenis = b.dataset.uJenis; render(); }));
+        document.getElementById('ucKelas').addEventListener('change', (e) => { state.utsUasCalc.kelas = e.target.value; render(); });
+        document.getElementById('ucMapel').addEventListener('change', (e) => { state.utsUasCalc.mapel = e.target.value; render(); });
+        document.querySelectorAll('.uc-cfg-inp').forEach(inp => inp.addEventListener('input', () => {
+          state.utsUasCalc[inp.dataset.ucCfg] = Number(inp.value) || 0;
+          getClassStudents(state.utsUasCalc.kelas).forEach(s => {
+            const el = document.getElementById('ucRes_' + s.id);
+            if (el) el.textContent = calcUtsUasScore(state.utsUasCalc.entries[s.id], state.utsUasCalc);
+          });
         }));
+        document.querySelectorAll('.uc-ent-inp').forEach(inp => inp.addEventListener('input', () => {
+          const sid = inp.dataset.ucSid, f = inp.dataset.ucF;
+          if (!state.utsUasCalc.entries[sid]) state.utsUasCalc.entries[sid] = { pg: 0, esai: 0, half: 0 };
+          state.utsUasCalc.entries[sid][f] = Number(inp.value) || 0;
+          const el = document.getElementById('ucRes_' + sid);
+          if (el) el.textContent = calcUtsUasScore(state.utsUasCalc.entries[sid], state.utsUasCalc);
+        }));
+        document.getElementById('btnUcSave').addEventListener('click', async () => {
+          const uc = state.utsUasCalc;
+          const rows = getClassStudents(uc.kelas).map((s, idx) => {
+            const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+            return {
+              id_ujian: uc.jenis + '-' + todayIso() + '-' + (idx + 1),
+              tanggal: todayIso(), jenis_ujian: uc.jenis, kelas: uc.kelas, mapel: uc.mapel,
+              skema_json: JSON.stringify({ pgCount: uc.pgCount, pgWeight: uc.pgWeight, esaiCount: uc.esaiCount, esaiWeight: uc.esaiWeight }),
+              id_siswa: s.id, nama_siswa: s.nama, pg_benar: ent.pg, esai_benar: ent.esai, setengah_benar: ent.half,
+              nilai_akhir: calcUtsUasScore(ent, uc)
+            };
+          });
+          await syncTableToSheet('Nilai_UTS_UAS', rows, `Nilai ${uc.jenis} ${uc.kelas} (${uc.mapel}) disimpan!`);
+        });
+        document.getElementById('btnUcCopyRapor').addEventListener('click', () => {
+          const uc = state.utsUasCalc;
+          if (uc.kelas !== state.settings.className) {
+            showToast(`Kelas ${uc.kelas} bukan kelas wali Anda — nilai tetap tersimpan untuk disetor ke wali kelasnya.`);
+            return;
+          }
+          const field = uc.jenis === 'UTS' ? 'uts' : 'uas';
+          getClassStudents(uc.kelas).forEach(s => {
+            const sc = calcUtsUasScore(uc.entries[s.id], uc);
+            if (state.raporRows[s.id]) state.raporRows[s.id][field] = sc;
+          });
+          render(); showToast(`Skor ${uc.jenis} disalin ke kolom ${uc.jenis} Rapor!`);
+        });
       }
 
       const dsSearch = document.getElementById('dsSearch');
       if (dsSearch) {
         dsSearch.addEventListener('input', () => { state.dataSiswaSearch = dsSearch.value; render(); document.getElementById('dsSearch').focus(); });
+        document.getElementById('dsKelas').addEventListener('change', (e) => { state.dataSiswaKelas = e.target.value; render(); });
+        document.getElementById('btnImporSiswaFile').addEventListener('click', openImporSiswaModal);
         document.getElementById('btnAddCustomStudent').addEventListener('click', openAddCustomStudentModal);
         document.querySelectorAll('.btn-preview-qr').forEach(btn => btn.addEventListener('click', () => openQrPopup(btn.dataset.qrSid)));
       }
@@ -2907,6 +3254,11 @@
           render(); showToast(`Mode diubah ke ${ROLE_PRESETS[role].label}`);
         }));
         document.querySelectorAll('.del-mapel-btn').forEach(btn => btn.addEventListener('click', () => { state.settings.mapel.splice(Number(btn.dataset.delMapel), 1); render(); }));
+        document.querySelectorAll('.del-ta-btn').forEach(b => b.addEventListener('click', () => { state.settings.teachingAssignments.splice(Number(b.dataset.delTa), 1); render(); }));
+        document.getElementById('btnAddTa').addEventListener('click', () => {
+          const k = document.getElementById('newTaKelas').value.trim(), m = document.getElementById('newTaMapel').value.trim();
+          if (k && m) { if (!state.settings.teachingAssignments) state.settings.teachingAssignments = []; state.settings.teachingAssignments.push({ kelas: k, mapel: m, isWali: k === state.settings.className }); render(); }
+        });
         document.getElementById('btnAddMapel').addEventListener('click', () => {
           const val = document.getElementById('newMapelInp').value.trim();
           if (val) { state.settings.mapel.push(val); render(); }
@@ -2949,7 +3301,9 @@
           const apiInp = document.getElementById('setApiUrl');
           const licInp = document.getElementById('setLicenseCode');
           if (apiInp) state.cloud.apiUrl = apiInp.value.trim();
+          const gemInp = document.getElementById('setGeminiKey');
           if (licInp) state.cloud.licenseCode = licInp.value.trim().toUpperCase();
+          if (gemInp) state.cloud.geminiKey = gemInp.value.trim();
           render();
           if (state.cloud.apiUrl) {
             try { await postToCloud({ action: 'savePengaturan', data: state.settings }); showToast('Pengaturan disimpan ke lokal & Google Sheet!'); }

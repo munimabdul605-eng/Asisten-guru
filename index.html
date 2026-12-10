@@ -114,7 +114,8 @@
       border: 1px solid rgba(255, 255, 255, 0.72);
       box-shadow: 0 24px 64px rgba(32, 41, 78, 0.12);
       display: flex;
-      overflow: hidden;
+      overflow-x: clip;
+      overflow-y: visible;
       position: relative;
     }
     html.dark .aether-shell {
@@ -1024,7 +1025,6 @@
 
     /* ===== MOBILE-APP-FIRST APK MODE (NATIVE ANDROID FEEL) ===== */
     html, body {
-      overscroll-behavior-y: none;
       touch-action: manipulation;
       overflow-x: hidden;
     }
@@ -1913,6 +1913,37 @@
     }
     .drawer-theme-btn:active { transform: scale(0.98); }
 
+
+    /* ===== MOBILE VERTICAL SCROLL FIX (NATIVE SINGLE-SCROLLER) ===== */
+    html {
+      overflow-x: clip !important;
+      overflow-y: visible !important;
+      height: auto !important;
+    }
+    body {
+      overflow-x: clip !important;
+      overflow-y: visible !important;
+      height: auto !important;
+      min-height: 100dvh;
+      touch-action: pan-y !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    .aether-shell {
+      overflow: visible !important;
+      overflow-x: clip !important;
+      height: auto !important;
+    }
+    .aether-main, .aether-body {
+      overflow: visible !important;
+      height: auto !important;
+    }
+    .edu-class-scroll, .seg-bar, .ed-table-wrap, .aether-table-wrap {
+      touch-action: pan-x pan-y !important;
+    }
+    button, a, input, select {
+      touch-action: manipulation;
+    }
+
   </style>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -2749,7 +2780,7 @@
               </div>
               <div class="edu-row-stack">
                 ${recentRows.length === 0 ? `<div class="edu-student-pill" onclick="navigate('dataSiswa')" style="justify-content:center;color:var(--text-sub);font-size:13.5px;font-weight:600;padding:18px;">Belum ada data siswa. Ketuk untuk tambah atau impor.</div>` : recentRows.map(row => `
-                  <div class="edu-student-pill" onclick="openQrModal('${escapeHtml(row.id)}')">
+                  <div class="edu-student-pill" onclick="openQrPopup('${escapeHtml(row.id)}')">
                     <div style="display:flex;align-items:center;gap:11px;min-width:0;">
                       <span class="edu-st-ic">${escapeHtml(row.initials)}</span>
                       <div style="min-width:0;">
@@ -4188,11 +4219,12 @@
     }
 
     function openCatatTransaksiModal(initKind = 'setor', initSid = null) {
+      if (!state.students.length) { showToast('Tambahkan data siswa terlebih dahulu.'); return; }
       let tabKind = initKind;
       let selSid = initSid || (state.students[0] && state.students[0].id) || '';
       let nominal = 10000;
       let ket = 'Tabungan Rutin';
-      let tgl = '2026-11-28';
+      let tgl = todayIso();
 
       const draw = () => {
         const stObj = state.students.find(x => x.id === selSid) || state.students[0];
@@ -4217,7 +4249,7 @@
             </div>
             <div><label class="field-label">Keterangan</label><input id="txKet" type="text" value="${escapeHtml(ket)}" class="ed-input"/></div>
             <div class="panel-soft" style="padding:12px;gap:4px;font-size:11.5px;">
-              <div class="sec-head" style="margin-bottom:0;"><span>Saldo ${escapeHtml(stObj.nama)}</span><strong>${formatRp(prevBal)}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>Saldo ${escapeHtml(stObj ? stObj.nama : '-')}</span><strong>${formatRp(prevBal)}</strong></div>
               <div class="sec-head" style="margin-bottom:0;"><span>Estimasi Saldo Akhir</span><strong style="color:var(--sky-text);">${formatRp(estBal)}</strong></div>
             </div>
             <div class="g2">
@@ -5189,7 +5221,7 @@
         const dx = t ? Math.abs(t.clientX - touchStartPos.x) : 99;
         const dy = t ? Math.abs(t.clientY - touchStartPos.y) : 99;
         touchStartPos = null;
-        if (dx < 10 && dy < 10) {
+        if (dx < 8 && dy < 8) {
           e.preventDefault();
           openCustomSelectSheet(sel);
         }

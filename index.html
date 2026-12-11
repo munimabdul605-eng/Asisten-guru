@@ -11,10 +11,8 @@
   <link rel="icon" href="./logo.png" type="image/png" />
   <link rel="apple-touch-icon" href="./logo.png" />
   <title>Asisten Guru</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    /* Offline-safe system font stack (tidak bergantung CDN Google Fonts) */
     :root {
       --outer-grad: linear-gradient(135deg, #D2E1FA 0%, #D9D5F7 52%, #C4C2F2 100%);
       --canvas-bg: #F6F7FB;
@@ -1933,6 +1931,45 @@
       font-size: 12px !important;
     }
 
+    /* === UPDATE BANNER & LICENSE GATE OVERLAY === */
+    .update-banner {
+      background: var(--sky-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+    .update-banner.hidden { display: none !important; }
+    .license-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: var(--canvas-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .license-overlay.hidden { display: none !important; }
+    .license-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 24px 20px;
+      box-shadow: 0 24px 60px rgba(20, 23, 31, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
     /* === 5. PROGRES SISWA PILL ROWS === */
     .edu-row-stack {
       display: flex;
@@ -2184,12 +2221,12 @@
     }
 
   </style>
-  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-  <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script defer src="./libs/jspdf.umd.min.js"></script>
+  <script defer src="./libs/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="./libs/html5-qrcode.min.js"></script>
+  <script defer src="./libs/xlsx.full.min.js"></script>
+  <script defer src="./libs/pdf.min.js"></script>
+  <script defer src="./libs/qrcode.min.js"></script>
 </head>
 <body>
   <div id="app" class="aether-shell">
@@ -2318,6 +2355,13 @@
           </div>
           <button id="btnHeaderBack" type="button" class="pill-btn">&larr; Beranda</button>
         </div>
+        <div id="updateBanner" class="update-banner hidden">
+          <div style="min-width:0;">
+            <div id="updateBannerTitle" style="font-weight:800;">Update Aplikasi Tersedia</div>
+            <div id="updateBannerNote" style="font-size:11px;color:var(--text-sub);margin-top:2px;"></div>
+          </div>
+          <a id="updateBannerLink" href="#" target="_blank" rel="noopener" class="sky-btn" style="padding:7px 12px;min-height:34px;font-size:11.5px;text-decoration:none;flex-shrink:0;">Unduh Update</a>
+        </div>
         <main id="mainContent" style="display:flex;flex-direction:column;gap:20px;"></main>
       </div>
     </div>
@@ -2363,11 +2407,174 @@
       </div>
     </div>
 
+    <!-- LICENSE GATE OVERLAY (DEVICE LOCK) -->
+    <div id="licenseGateOverlay" class="license-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="licTitle">
+      <div class="license-card">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="aether-logo-mark" style="width:40px;height:40px;"><img src="./logo.png" alt="Logo Asisten Guru" /></div>
+          <div>
+            <div id="licTitle" style="font-size:16px;font-weight:800;">Aktivasi Lisensi Asisten Guru</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.0</span> &middot; Offline-First</div>
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-sub);line-height:1.45;">
+          Masukkan kode lisensi resmi Anda. Setelah aktif, seluruh fitur administrasi kelas dapat digunakan <strong>100% offline</strong> pada perangkat ini.
+        </div>
+        <div style="padding:10px 12px;border-radius:14px;background:var(--muted-bg);font-size:11px;color:var(--text-sub);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span>ID Perangkat</span>
+          <strong id="licDeviceIdText" style="font-family:monospace;color:var(--text-main);"></strong>
+        </div>
+        <div>
+          <label class="field-label">Kode Lisensi</label>
+          <input id="licInputCode" type="text" placeholder="Contoh: AG26-XXXX-XXXX" class="ed-input" style="font-weight:700;letter-spacing:0.5px;text-transform:uppercase;"/>
+          <div id="licErrorText" class="hidden" style="color:var(--danger-text);font-size:11.5px;font-weight:700;margin-top:6px;"></div>
+        </div>
+        <button id="btnActivateLicense" type="button" class="dark-pill" style="width:100%;">Aktifkan Sekarang</button>
+      </div>
+    </div>
+
     <!-- TOAST -->
     <div id="toastEl" class="toast-pill hidden" role="status" aria-live="polite"></div>
   </div>
 
   <script>
+    const APP_VERSION = '1.0.0';
+    const LICENSE_SERVER_URL = '';
+    const REQUIRE_LICENSE_ON_APK = true;
+    const DEVICE_ID_KEY = 'asisten_guru_device_id';
+    const LICENSE_STATE_KEY = 'asisten_guru_license_state';
+
+    function getOrCreateDeviceId() {
+      let id = '';
+      try { id = localStorage.getItem(DEVICE_ID_KEY) || ''; } catch (e) {}
+      if (!id) {
+        id = 'AGD-' + Math.random().toString(36).slice(2, 7).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+        try { localStorage.setItem(DEVICE_ID_KEY, id); } catch (e) {}
+      }
+      return id;
+    }
+    function getLicenseState() {
+      try {
+        const raw = localStorage.getItem(LICENSE_STATE_KEY);
+        return raw ? JSON.parse(raw) : { active: false };
+      } catch (e) { return { active: false }; }
+    }
+    function saveLicenseState(obj) {
+      try { localStorage.setItem(LICENSE_STATE_KEY, JSON.stringify(obj || { active: false })); } catch (e) {}
+    }
+    function clearLicenseState() {
+      try { localStorage.removeItem(LICENSE_STATE_KEY); } catch (e) {}
+    }
+    function maskLicenseCode(code) {
+      const s = String(code || '').trim();
+      if (!s) return '-';
+      const parts = s.split('-');
+      if (parts.length >= 3) return parts[0] + '-****-' + parts[parts.length - 1];
+      if (s.length <= 6) return s.slice(0, 2) + '****';
+      return s.slice(0, 4) + '****' + s.slice(-4);
+    }
+    function compareVersions(a, b) {
+      const pa = String(a || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+        if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+      }
+      return 0;
+    }
+    function shouldLockApp() {
+      const lic = getLicenseState();
+      if (lic && lic.active && lic.deviceId === getOrCreateDeviceId()) return false;
+      return Boolean((REQUIRE_LICENSE_ON_APK && isNativeAppEnv()) || LICENSE_SERVER_URL);
+    }
+    function showUpdateBanner(info) {
+      const banner = document.getElementById('updateBanner');
+      if (!banner || !info || !info.latestVersion) return;
+      if (compareVersions(info.latestVersion, APP_VERSION) <= 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const t = document.getElementById('updateBannerTitle');
+      const n = document.getElementById('updateBannerNote');
+      const a = document.getElementById('updateBannerLink');
+      if (t) t.textContent = 'Update v' + info.latestVersion + ' Tersedia';
+      if (n) n.textContent = info.releaseNote || 'Versi terbaru membawa perbaikan & peningkatan performa.';
+      if (a) {
+        if (info.apkUrl) { a.href = info.apkUrl; a.classList.remove('hidden'); }
+        else a.classList.add('hidden');
+      }
+      banner.classList.remove('hidden');
+    }
+    function renderLicenseGate() {
+      const overlay = document.getElementById('licenseGateOverlay');
+      if (!overlay) return;
+      const locked = shouldLockApp();
+      overlay.classList.toggle('hidden', !locked);
+      const devEl = document.getElementById('licDeviceIdText');
+      if (devEl) devEl.textContent = getOrCreateDeviceId();
+      const verEl = document.getElementById('licAppVerText');
+      if (verEl) verEl.textContent = APP_VERSION;
+    }
+    async function verifyLicense(force = false) {
+      const lic = getLicenseState();
+      if (!LICENSE_SERVER_URL) {
+        if (force) showToast('Server lisensi belum dikonfigurasi.');
+        return { ok: true, offline: true };
+      }
+      if (!navigator.onLine) {
+        if (force) showToast('Sedang offline. Hubungkan internet untuk cek update.');
+        return { ok: true, offline: true };
+      }
+      const now = Date.now();
+      const sevenDays = 7 * 24 * 60 * 60 * 1000;
+      if (!force && lic.lastVerifiedAt && (now - Number(lic.lastVerifiedAt)) < sevenDays) {
+        if (lic.latestVersion) showUpdateBanner(lic);
+        return { ok: true, cached: true };
+      }
+      if (!lic.active || !lic.licenseCode) return { ok: false };
+      try {
+        const res = await fetch(LICENSE_SERVER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'verifyLicense',
+            licenseCode: lic.licenseCode,
+            deviceId: getOrCreateDeviceId(),
+            appVersion: APP_VERSION
+          })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          const updated = {
+            ...lic,
+            active: true,
+            buyerName: data.buyerName || lic.buyerName || '',
+            status: data.status || 'AKTIF',
+            latestVersion: data.latestVersion || APP_VERSION,
+            apkUrl: data.apkUrl || '',
+            releaseNote: data.releaseNote || '',
+            lastVerifiedAt: now
+          };
+          saveLicenseState(updated);
+          showUpdateBanner(updated);
+          if (force) {
+            if (compareVersions(updated.latestVersion, APP_VERSION) > 0) showToast('Update v' + updated.latestVersion + ' tersedia!');
+            else showToast('Lisensi aktif · Aplikasi sudah versi terbaru (v' + APP_VERSION + ')');
+          }
+          return { ok: true, data: updated };
+        } else {
+          clearLicenseState();
+          renderLicenseGate();
+          showToast((data && data.error) || 'Lisensi tidak aktif / diblokir.');
+          return { ok: false };
+        }
+      } catch (err) {
+        if (force) showToast('Gagal menghubungi server lisensi.');
+        return { ok: true, offline: true };
+      }
+    }
+
     const ROLE_PRESETS = {
       sd: {
         label: 'Guru Wali SD',
@@ -2622,47 +2829,10 @@
     function rowsToCsvString(rows) {
       return '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     }
-    async function postToCloud(payload) {
-      if (!state.cloud.apiUrl) return { ok: false, offline: true };
-      const res = await fetch(state.cloud.apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      return await res.json();
-    }
     async function saveCsvToDrive(fileName, rows, okMsg) {
-      if (!state.cloud.apiUrl) {
-        showToast('Mode lokal: hubungkan URL Code.gs di Pengaturan untuk simpan ke Drive');
-        return;
-      }
-      try {
-        showToast('Mengunggah ke Google Drive...');
-        const r = await postToCloud({ action: 'saveDriveReport', fileName, content: rowsToCsvString(rows), mimeType: 'text/csv' });
-        if (r && r.ok) showToast(okMsg || 'Tersimpan ke Google Drive!');
-        else showToast('Gagal ke Drive: ' + ((r && r.error) || 'Cek izin Apps Script'));
-      } catch (err) {
-        showToast('Gagal terhubung ke Drive: ' + err.message);
-      }
-    }
-    async function syncTableToSheet(sheetName, rows, okMsg) {
-      if (!state.cloud.apiUrl) {
-        showToast('Tersimpan di browser (mode lokal). Hubungkan Code.gs di Pengaturan untuk sync Sheet.');
-        return;
-      }
-      try {
-        showToast('Menyinkronkan ke Google Sheet...');
-        const r = await postToCloud({ action: 'replaceTable', sheet: sheetName, rows });
-        if (r && r.ok) {
-          state.cloud.lastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-          saveLocalState();
-          showToast(okMsg || `Tab ${sheetName} tersinkron!`);
-        } else {
-          showToast('Gagal sync Sheet: ' + ((r && r.error) || 'Error'));
-        }
-      } catch (err) {
-        showToast('Gagal terhubung ke Sheet: ' + err.message);
-      }
+      const csv = rowsToCsvString(rows);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      await saveOrShareBlob(blob, fileName, 'text/csv', okMsg || ('File siap dibagikan / simpan ke Drive: ' + fileName));
     }
     function scoreFromInstrument(val, mode) {
       const n = Number(val) || 0;
@@ -2741,24 +2911,13 @@
     }
     async function ensureXlsxLoaded() {
       if (typeof XLSX !== 'undefined') return;
-      const cdns = [
-        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
-        'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
-      ];
-      for (const src of cdns) {
-        try {
-          await new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.onload = () => (typeof XLSX !== 'undefined' ? resolve() : reject(new Error('XLSX undefined')));
-            s.onerror = () => reject(new Error('Script load error'));
-            document.head.appendChild(s);
-          });
-          if (typeof XLSX !== 'undefined') return;
-        } catch (e) {}
-      }
-      throw new Error('Gagal memuat library Excel dari seluruh CDN. Periksa koneksi internet atau coba simpan sebagai CSV.');
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = './libs/xlsx.full.min.js';
+        s.onload = () => (typeof XLSX !== 'undefined' ? resolve() : reject(new Error('Library Excel lokal tidak termuat.')));
+        s.onerror = () => reject(new Error('Gagal memuat ./libs/xlsx.full.min.js.'));
+        document.head.appendChild(s);
+      });
     }
     async function parseFourFormatFile(file, mode) {
       const name = (file.name || '').toLowerCase();
@@ -2784,7 +2943,7 @@
       }
       if (name.endsWith('.pdf')) {
         if (typeof pdfjsLib !== 'undefined') {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          pdfjsLib.GlobalWorkerOptions.workerSrc = './libs/pdf.worker.min.js';
           const buf = await file.arrayBuffer();
           const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
           let fullText = '';
@@ -2890,19 +3049,29 @@
       });
     }
     async function parseViaGeminiOrFallback(file, mode) {
-      if (state.cloud.apiUrl && state.cloud.geminiKey) {
-        const b64 = await fileToBase64(file);
-        const res = await postToCloud({
+      if (!LICENSE_SERVER_URL) {
+        throw new Error('Fitur Impor Foto/PDF AI memerlukan server lisensi aktif. Gunakan file Excel (.xlsx), CSV, atau PDF Teks yang berjalan 100% offline.');
+      }
+      if (!navigator.onLine) {
+        throw new Error('Sedang offline. Hubungkan internet untuk Impor Foto/PDF AI, atau gunakan file Excel (.xlsx)/CSV secara offline.');
+      }
+      const lic = getLicenseState();
+      const b64 = await fileToBase64(file);
+      const resp = await fetch(LICENSE_SERVER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
           action: 'geminiParseFile',
-          apiKey: state.cloud.geminiKey,
+          licenseCode: lic.licenseCode || '',
+          deviceId: getOrCreateDeviceId(),
           mode,
           mimeType: file.type || 'image/jpeg',
           base64: b64
-        });
-        if (res && res.ok && Array.isArray(res.rows)) return res.rows;
-        throw new Error((res && res.error) || 'Gagal membaca file via AI.');
-      }
-      throw new Error('Untuk foto/PDF scan, isi URL Code.gs & Gemini API Key di Pengaturan (atau gunakan file Excel/CSV/PDF Teks).');
+        })
+      });
+      const res = await resp.json();
+      if (res && res.ok && Array.isArray(res.rows)) return res.rows;
+      throw new Error((res && res.error) || 'Gagal memproses file melalui AI Proxy.');
     }
 
     function makeQrSvg(seed) {
@@ -3040,6 +3209,24 @@
       document.getElementById('modalBox').innerHTML = html;
       document.getElementById('modalBackdrop').classList.remove('hidden');
     }
+    function openConfirmModal({ title = 'Konfirmasi', message = '', confirmText = 'Ya, Lanjutkan', danger = false, onConfirm }) {
+      openModal(`
+        <div class="sec-head" style="margin-bottom:10px;">
+          <div style="font-size:15px;font-weight:800;">${escapeHtml(title)}</div>
+          <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+        </div>
+        <div style="font-size:13px;color:var(--text-sub);line-height:1.45;margin-bottom:16px;">${escapeHtml(message)}</div>
+        <div class="g2">
+          <button id="btnConfirmCancel" type="button" class="pill-btn">Batal</button>
+          <button id="btnConfirmOk" type="button" class="${danger ? 'danger-btn' : 'dark-pill'}">${escapeHtml(confirmText)}</button>
+        </div>
+      `);
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeModal);
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        closeModal();
+        if (typeof onConfirm === 'function') onConfirm();
+      });
+    }
     let activeQrScanner = null;
     function stopQrScanner() {
       if (activeQrScanner) {
@@ -3130,7 +3317,7 @@
           nav: 'pengaturan',
           title: 'Pengaturan Kelas',
           desc: 'Profil, mapel, bobot & cloud sync',
-          meta: state.cloud.apiUrl ? 'Cloud aktif' : 'Mode lokal',
+          meta: (getLicenseState().active ? 'Lisensi Aktif · ' : '') + 'v' + APP_VERSION,
           bg: 'var(--butter-card)',
           fg: 'var(--butter-text)',
           icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
@@ -3253,7 +3440,7 @@
             <button id="btnSubmitAbsenRekap" type="button" class="sky-btn" style="width:100%;" ${state.todayAttendance.length === 0 ? 'disabled style="opacity:0.45;cursor:not-allowed;width:100%;"' : ''}>Submit ke Rekap</button>
             <div class="g2" style="position:relative;z-index:2;">
               <button id="btnAbsenPDF" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Download PDF</button>
-              <button id="btnAbsenDrive" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Simpan Drive</button>
+              <button id="btnAbsenDrive" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Bagikan / Drive</button>
             </div>
           </div>
         </div>
@@ -3501,8 +3688,8 @@
             <button id="btnSubmitNilaiRekap" type="button" class="sky-btn" style="width:100%;">Submit ke Rekap Bulanan</button>
             <div class="g3" style="position:relative;z-index:2;">
               <button id="btnNilaiPDF" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">PDF</button>
-              <button id="btnNilaiDrive" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Drive</button>
-              <button id="btnNilaiSheet" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Sheet</button>
+              <button id="btnNilaiDrive" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Bagikan / Drive</button>
+              <button id="btnNilaiSheet" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Ekspor CSV</button>
             </div>
           </div>
         </div>
@@ -3581,7 +3768,7 @@
             <button id="btnRekapCSV" type="button" class="sky-btn" style="width:100%;">Download Sheet / CSV</button>
             <div class="g2" style="position:relative;z-index:2;">
               <button id="btnRekapPDF" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">PDF</button>
-              <button id="btnRekapDrive" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Drive</button>
+              <button id="btnRekapDrive" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Bagikan / Drive</button>
             </div>
           </div>
         </div>
@@ -3824,7 +4011,7 @@
             <button id="btnUcCopyRapor" type="button" class="pill-btn">Salin Semua ke Kalkulator Rapor</button>
             <button id="btnUcCsv" type="button" class="pill-btn">Ekspor CSV</button>
             <button id="btnUcPdf" type="button" class="pill-btn">Unduh PDF</button>
-            <button id="btnUcDrive" type="button" class="pill-btn">Backup Drive</button>
+            <button id="btnUcDrive" type="button" class="pill-btn">Bagikan / Drive</button>
           </div>
         </div>
       `;
@@ -3921,11 +4108,11 @@
               <button id="btnRaporWA" type="button" class="pill-btn">Salin Format WA</button>
               <button id="btnRaporSheet" type="button" class="pill-btn">Ekspor CSV</button>
               <button id="btnRaporPDF" type="button" class="pill-btn">Ekspor PDF</button>
-              <button id="btnRaporDrive" type="button" class="pill-btn">Arsipkan ke Drive</button>
+              <button id="btnRaporDrive" type="button" class="pill-btn">Bagikan / Drive</button>
             </div>
             <div class="mdta-toolbar-group">
               <button id="btnRaporReset" type="button" class="danger-btn">Bersihkan Log / Reset Sesi</button>
-              <button id="btnRaporSaveDb" type="button" class="mdta-primary-btn">Simpan ke Database</button>
+              <button id="btnRaporSaveDb" type="button" class="mdta-primary-btn">Simpan ke Rekap Rapor</button>
             </div>
           </div>
 
@@ -4891,26 +5078,38 @@
           </div>
         </div>
 
-        <div class="panel">
-          <div class="sec-head" style="margin-bottom:6px;">
-            <span class="sec-title">Koneksi Cloud (Google Sheet & Drive)</span>
-            <span class="sec-meta" style="color:${state.cloud.apiUrl ? 'var(--mint-text)' : 'var(--text-sub)'};">${state.cloud.apiUrl ? 'Terhubung' : 'Mode Lokal'}</span>
+        <div class="hero-split">
+          <div class="panel">
+            <div class="sec-head" style="margin-bottom:0;">
+              <span class="sec-title">Status Lisensi &amp; Aplikasi</span>
+              <span class="pred-badge ${getLicenseState().active ? 'pred-A' : 'pred-C'}">${getLicenseState().active ? 'Lisensi Aktif' : 'Offline Lokal'}</span>
+            </div>
+            <div class="panel-soft" style="gap:6px;font-size:12px;">
+              <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(getLicenseState().licenseCode))}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(getLicenseState().buyerName || state.settings.teacherName || 'Guru')}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
+            </div>
+            <div class="g2">
+              <button id="btnCheckUpdate" type="button" class="sky-btn">Cek Update</button>
+              <button id="btnResetLicense" type="button" class="pill-btn">Reset / Ganti Lisensi</button>
+            </div>
           </div>
-          <div class="g2" style="gap:10px;">
-            <div>
-              <label class="field-label">URL Web App Code.gs (Spreadsheet Klien)</label>
-              <input id="setApiUrl" type="url" value="${escapeHtml(state.cloud.apiUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec" class="ed-input"/>
+
+          <div class="panel">
+            <div class="sec-head" style="margin-bottom:0;">
+              <span class="sec-title">Cadangkan &amp; Pulihkan Data</span>
+              <span class="sec-meta">Format .JSON</span>
             </div>
-            <div>
-              <label class="field-label">Kode Lisensi (Opsional via Router.gs)</label>
-              <div style="display:flex;gap:8px;">
-                <input id="setLicenseCode" type="text" value="${escapeHtml(state.cloud.licenseCode || '')}" placeholder="Contoh: AG-DEMO" class="ed-input" style="flex:1;"/>
-                <button id="btnTestCloud" type="button" class="sky-btn" style="padding:8px 14px;flex-shrink:0;">Tes & Muat</button>
-              </div>
+            <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
+              Simpan seluruh data siswa, absensi, nilai, rapor, dan tabungan menjadi 1 file cadangan sebelum ganti perangkat atau hapus aplikasi.
             </div>
-            <div style="grid-column:1 / -1;">
-              <label class="field-label">Gemini API Key (Opsional untuk Scan Foto/PDF Leger & Data Siswa)</label>
-              <input id="setGeminiKey" type="password" value="${escapeHtml(state.cloud.geminiKey || '')}" placeholder="AIza..." class="ed-input"/>
+            <div class="g2">
+              <button id="btnBackupJson" type="button" class="dark-pill">Cadangkan Data (.json)</button>
+              <label class="pill-btn" style="cursor:pointer;">
+                <input id="restoreJsonInp" type="file" accept=".json,application/json" class="hidden"/>
+                Pulihkan Data (.json)
+              </label>
             </div>
           </div>
         </div>
@@ -5004,7 +5203,11 @@
         });
         document.getElementById('btnNilaiPDF').addEventListener('click', () => exportPDF('Nilai Harian - ' + state.nilaiFilter.mapel, ['Siswa', 'Sikap', 'Keterampilan', 'Tugas'], getClassStudents(state.nilaiFilter.kelas).map(st => { const sc = state.dailyScores[st.id] || { sikap: 3, keterampilan: 3, tugas: 80 }; return [st.nama, sc.sikap, sc.keterampilan, sc.tugas]; }), 'Nilai_Harian.pdf'));
         document.getElementById('btnNilaiDrive').addEventListener('click', () => { const rows = [['Siswa','Mapel','Sikap','Keterampilan','Tugas'], ...getClassStudents(state.nilaiFilter.kelas).map(st => { const sc = state.dailyScores[st.id] || { sikap: 3, keterampilan: 3, tugas: 80 }; return [st.nama, state.nilaiFilter.mapel, sc.sikap, sc.keterampilan, sc.tugas]; })]; saveCsvToDrive(`Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv`, rows, 'Nilai diunggah ke Google Drive!'); });
-        document.getElementById('btnNilaiSheet').addEventListener('click', () => { const rows = state.rekapNilai.map((r, i) => { const st = state.students.find(x => x.id === r.studentId); return { id_rekap: 'RN-' + (i + 1), tanggal: r.tanggal, bulan: r.bulan, semester: r.semester, mapel: r.mapel, metode: r.metode, id_siswa: r.studentId, nama_siswa: st ? st.nama : r.studentId, sikap: r.sikap, keterampilan: r.keterampilan, tugas: r.tugas }; }); syncTableToSheet('Rekap_Nilai_Harian', rows, 'Nilai disinkronkan ke Google Sheet!'); });
+        document.getElementById('btnNilaiSheet').addEventListener('click', () => {
+          const out = [['Tanggal', 'Mapel', 'Siswa', 'Sikap', 'Keterampilan', 'Tugas']];
+          state.rekapNilai.forEach(r => { const st = state.students.find(x => x.id === r.studentId); out.push([r.tanggal, r.mapel, st ? st.nama : r.studentId, r.sikap, r.keterampilan, r.tugas]); });
+          downloadCSV(`Nilai_Harian_${todayIso()}.csv`, out);
+        });
       }
 
       const rkMapel = document.getElementById('rkMapel');
@@ -5149,21 +5352,9 @@
           downloadCSV('Leger_Rapor.csv', out);
         });
         const btnRaporSaveDb = document.getElementById('btnRaporSaveDb');
-        if (btnRaporSaveDb) btnRaporSaveDb.addEventListener('click', async () => {
-          const waliSt = getClassStudents(state.settings.className);
-          const rows = waliSt.map(st => {
-            const r = state.raporRows[st.id] || {};
-            const sc = state.settings.role === 'smp' ? calcSmpAvg(st.id) : calcRaporFinal(r);
-            return {
-              id_siswa: st.id, nama_siswa: st.nama, kelas: st.kelas || state.settings.className,
-              mapel: state.raporFilter.mapel, semester: state.raporFilter.semester || 'Ganjil',
-              tahun_ajaran: state.raporFilter.tahunAjaran || '2026/2027',
-              sikap: r.sikap || 0, keterampilan: r.keterampilan || 0, tugas: r.tugas || 0,
-              uts: r.uts || 0, uas: r.uas || 0, hadir: r.hadir || 100,
-              nilai_akhir: Number(sc).toFixed(2), predikat: getPredikatInfo(sc).text
-            };
-          });
-          await syncTableToSheet('Rapor_Akhir', rows, 'Data Rapor berhasil disimpan ke Database!');
+        if (btnRaporSaveDb) btnRaporSaveDb.addEventListener('click', () => {
+          saveLocalState();
+          showToast('Data Rapor berhasil disimpan ke Rekap Rapor lokal!');
         });
       }
 
@@ -5230,20 +5421,10 @@
           updateUcRowDom(sid);
           saveLocalState();
         }));
-        document.getElementById('btnUcSave').addEventListener('click', async () => {
+        document.getElementById('btnUcSave').addEventListener('click', () => {
           const uc = state.utsUasCalc;
-          const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
-          const rows = list.map((s, idx) => {
-            const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
-            return {
-              id_ujian: uc.jenis + '-' + todayIso() + '-' + (idx + 1),
-              tanggal: todayIso(), jenis_ujian: uc.jenis, kelas: s.kelas || uc.kelas, mapel: uc.mapel,
-              skema_json: JSON.stringify({ preset: uc.preset, pgCount: uc.pgCount, pgWeight: uc.pgWeight, esaiCount: uc.esaiCount, esaiWeight: uc.esaiWeight }),
-              id_siswa: s.id, nama_siswa: s.nama, pg_benar: ent.pg, esai_benar: ent.esai, setengah_benar: ent.half,
-              nilai_akhir: calcUtsUasScore(ent, uc)
-            };
-          });
-          await syncTableToSheet('Nilai_UTS_UAS', rows, `Nilai ${uc.jenis} (${uc.mapel}) disimpan!`);
+          saveLocalState();
+          showToast(`Nilai ${uc.jenis} (${uc.mapel}) tersimpan di perangkat!`);
         });
         document.getElementById('btnUcCopyRapor').addEventListener('click', () => {
           const uc = state.utsUasCalc;
@@ -5307,12 +5488,19 @@
         document.querySelectorAll('.btn-del-student').forEach(btn => btn.addEventListener('click', () => {
           const sid = btn.dataset.delSid;
           const target = state.students.find(x => x.id === sid);
-          if (!confirm(`Hapus siswa "${target ? target.nama : sid}" beserta data nilainya?`)) return;
-          state.students = state.students.filter(x => x.id !== sid);
-          delete state.dailyScores[sid];
-          delete state.raporRows[sid];
-          delete state.smpFinalScores[sid];
-          render(); showToast('Siswa dihapus');
+          openConfirmModal({
+            title: 'Hapus Data Siswa',
+            message: `Hapus siswa "${target ? target.nama : sid}" beserta seluruh data nilainya?`,
+            confirmText: 'Hapus Siswa',
+            danger: true,
+            onConfirm: () => {
+              state.students = state.students.filter(x => x.id !== sid);
+              delete state.dailyScores[sid];
+              delete state.raporRows[sid];
+              delete state.smpFinalScores[sid];
+              render(); showToast('Siswa dihapus');
+            }
+          });
         }));
       }
 
@@ -5393,43 +5581,65 @@
           const val = document.getElementById('newMapelInp').value.trim();
           if (val) { state.settings.mapel.push(val); render(); }
         });
-        document.getElementById('btnTestCloud').addEventListener('click', async () => {
-          const url = document.getElementById('setApiUrl').value.trim();
-          const lic = document.getElementById('setLicenseCode').value.trim().toUpperCase();
-          state.cloud.apiUrl = url;
-          state.cloud.licenseCode = lic;
-          if (!url) { saveLocalState(); showToast('Isi URL Web App Code.gs terlebih dahulu'); return; }
-          try {
-            showToast('Menghubungi Apps Script...');
-            const res = await fetch(url + '?action=ping');
-            const js = await res.json();
-            if (js && js.ok) {
-              state.cloud.connected = true;
-              try {
-                const loadRes = await fetch(url + '?action=loadAll');
-                const loadJson = await loadRes.json();
-                if (loadJson && loadJson.ok && loadJson.data) {
-                  const d = loadJson.data;
-                  if (d.settings && typeof d.settings === 'object') Object.assign(state.settings, d.settings);
-                  if (Array.isArray(d.students) && d.students.length) state.students = d.students;
-                  if (Array.isArray(d.rekapAbsensi)) state.rekapAbsensi = d.rekapAbsensi;
-                  if (Array.isArray(d.rekapNilai)) state.rekapNilai = d.rekapNilai;
-                  if (d.raporRows && typeof d.raporRows === 'object') state.raporRows = d.raporRows;
-                  if (Array.isArray(d.kasExpenses)) state.kasExpenses = d.kasExpenses;
-                  if (Array.isArray(d.berkasCategories) && d.berkasCategories.length) state.berkasCategories = d.berkasCategories;
-                }
-              } catch (syncErr) {}
-              saveLocalState();
+        const btnCheckUpd = document.getElementById('btnCheckUpdate');
+        if (btnCheckUpd) btnCheckUpd.addEventListener('click', () => verifyLicense(true));
+        const btnResetLic = document.getElementById('btnResetLicense');
+        if (btnResetLic) btnResetLic.addEventListener('click', () => {
+          openConfirmModal({
+            title: 'Reset / Ganti Lisensi',
+            message: 'Status lisensi di perangkat ini akan dihapus dan layar aktivasi akan ditampilkan kembali.',
+            confirmText: 'Reset Lisensi',
+            danger: true,
+            onConfirm: () => {
+              clearLicenseState();
+              renderLicenseGate();
               render();
-              showToast('Terhubung & data Google Sheet dimuat!');
-            } else {
-              showToast('Respons tidak valid dari Code.gs');
+              showToast('Lisensi perangkat direset.');
             }
+          });
+        });
+        const btnBackup = document.getElementById('btnBackupJson');
+        if (btnBackup) btnBackup.addEventListener('click', () => {
+          saveLocalState();
+          const payload = {
+            app: 'Asisten Guru',
+            version: APP_VERSION,
+            exportedAt: new Date().toISOString(),
+            storageKey: STORAGE_KEY,
+            data: JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+          saveOrShareBlob(blob, `Backup_AsistenGuru_${todayIso()}.json`, 'application/json', 'File cadangan (.json) siap!');
+        });
+        const restoreInp = document.getElementById('restoreJsonInp');
+        if (restoreInp) restoreInp.addEventListener('change', async () => {
+          const f = restoreInp.files && restoreInp.files[0];
+          if (!f) return;
+          try {
+            const parsed = JSON.parse(await f.text());
+            const restored = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+            if (!restored || !Array.isArray(restored.students) || typeof restored.settings !== 'object') {
+              showToast('Format file cadangan .json tidak valid.');
+              return;
+            }
+            openConfirmModal({
+              title: 'Pulihkan Data Cadangan?',
+              message: `File "${f.name}" berisi ${restored.students.length} siswa. Data saat ini akan diganti dengan data dari cadangan.`,
+              confirmText: 'Pulihkan Sekarang',
+              onConfirm: () => {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
+                restoreLocalState();
+                render();
+                showToast('Data berhasil dipulihkan!');
+              }
+            });
           } catch (e) {
-            showToast('Gagal koneksi: pastikan deploy Access = Anyone');
+            showToast('Gagal membaca file JSON cadangan.');
+          } finally {
+            restoreInp.value = '';
           }
         });
-        document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+        document.getElementById('btnSaveSettings').addEventListener('click', () => {
           state.settings.schoolName = document.getElementById('setSchool').value.trim() || state.settings.schoolName;
           state.settings.teacherName = document.getElementById('setTeacher').value.trim() || state.settings.teacherName;
           state.settings.className = document.getElementById('setClass').value.trim() || state.settings.className;
@@ -5442,19 +5652,9 @@
             uts: Number(document.getElementById('setWUts').value) || 0,
             uas: Number(document.getElementById('setWUas').value) || 0
           };
-          const apiInp = document.getElementById('setApiUrl');
-          const licInp = document.getElementById('setLicenseCode');
-          if (apiInp) state.cloud.apiUrl = apiInp.value.trim();
-          const gemInp = document.getElementById('setGeminiKey');
-          if (licInp) state.cloud.licenseCode = licInp.value.trim().toUpperCase();
-          if (gemInp) state.cloud.geminiKey = gemInp.value.trim();
+          saveLocalState();
           render();
-          if (state.cloud.apiUrl) {
-            try { await postToCloud({ action: 'savePengaturan', settings: state.settings, data: state.settings }); showToast('Pengaturan disimpan ke lokal & Google Sheet!'); }
-            catch (e) { showToast('Tersimpan lokal (gagal sync ke Sheet)'); }
-          } else {
-            showToast('Pengaturan berhasil disimpan!');
-          }
+          showToast('Pengaturan berhasil disimpan!');
         });
       }
     }
@@ -5731,8 +5931,68 @@
       });
     }
 
+    const _btnActivateLic = document.getElementById('btnActivateLicense');
+    if (_btnActivateLic) {
+      _btnActivateLic.addEventListener('click', async () => {
+        const inp = document.getElementById('licInputCode');
+        const errEl = document.getElementById('licErrorText');
+        const code = (inp ? inp.value : '').trim().toUpperCase();
+        if (!code) {
+          if (errEl) { errEl.textContent = 'Silakan masukkan kode lisensi.'; errEl.classList.remove('hidden'); }
+          return;
+        }
+        if (!LICENSE_SERVER_URL) {
+          if (errEl) { errEl.textContent = 'URL Server Lisensi belum diatur oleh pengembang.'; errEl.classList.remove('hidden'); }
+          return;
+        }
+        _btnActivateLic.disabled = true;
+        _btnActivateLic.textContent = 'Mengaktifkan...';
+        if (errEl) errEl.classList.add('hidden');
+        try {
+          const res = await fetch(LICENSE_SERVER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'activateLicense',
+              licenseCode: code,
+              deviceId: getOrCreateDeviceId(),
+              appVersion: APP_VERSION
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            const licObj = {
+              active: true,
+              licenseCode: code,
+              deviceId: getOrCreateDeviceId(),
+              buyerName: data.buyerName || '',
+              status: data.status || 'AKTIF',
+              latestVersion: data.latestVersion || APP_VERSION,
+              apkUrl: data.apkUrl || '',
+              releaseNote: data.releaseNote || '',
+              lastVerifiedAt: Date.now()
+            };
+            saveLicenseState(licObj);
+            renderLicenseGate();
+            showUpdateBanner(licObj);
+            render();
+            showToast('Lisensi berhasil diaktifkan!');
+          } else {
+            if (errEl) { errEl.textContent = (data && data.error) || 'Kode lisensi tidak valid.'; errEl.classList.remove('hidden'); }
+          }
+        } catch (err) {
+          if (errEl) { errEl.textContent = 'Gagal menghubungi server lisensi. Periksa koneksi internet.'; errEl.classList.remove('hidden'); }
+        } finally {
+          _btnActivateLic.disabled = false;
+          _btnActivateLic.textContent = 'Aktifkan Sekarang';
+        }
+      });
+    }
+
     restoreLocalState();
+    renderLicenseGate();
     render();
+    verifyLicense(false);
   </script>
 </body>
 </html>

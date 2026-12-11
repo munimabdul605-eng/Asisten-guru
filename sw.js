@@ -1,9 +1,16 @@
-const CACHE_NAME = 'asisten-guru-v2-shell-8';
+const CACHE_NAME = 'asisten-guru-v2-shell-9';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './logo.png'
+  './logo.png',
+  './libs/jspdf.umd.min.js',
+  './libs/jspdf.plugin.autotable.min.js',
+  './libs/html5-qrcode.min.js',
+  './libs/xlsx.full.min.js',
+  './libs/pdf.min.js',
+  './libs/pdf.worker.min.js',
+  './libs/qrcode.min.js'
 ];
 
 self.addEventListener('install', (event) => {

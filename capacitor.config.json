@@ -1,0 +1,9 @@
+{
+  "appId": "id.asistenguru.app",
+  "appName": "Asisten Guru",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -721,6 +721,8 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      min-width: 0;
+      max-width: 100%;
     }
     .panel-soft {
       background: var(--muted-bg);
@@ -729,6 +731,8 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      min-width: 0;
+      max-width: 100%;
     }
     .dark-cta {
       background: #14151A;
@@ -738,6 +742,8 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
+      max-width: 100%;
     }
     .dark-sq {
       width: 40px;
@@ -1006,7 +1012,7 @@
     @media (max-width: 768px) {
       .aether-kpi-row { grid-template-columns: 1fr; }
       .trends-grid { grid-template-columns: 1fr; }
-      .hero-split, .bottom-split, .pastel-trio, .rubric-grid, .g3, .g4, .mdta-grid-4, .mdta-grid-3 { grid-template-columns: 1fr; }
+      .hero-split, .bottom-split, .pastel-trio, .rubric-grid, .g3, .g4, .mdta-grid-4, .mdta-grid-3 { grid-template-columns: minmax(0, 1fr); }
       .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .mdta-table-wrap { display: none; }
       .mdta-mobile-cards { display: flex; flex-direction: column; gap: 10px; }
@@ -1165,10 +1171,12 @@
     }
     .kpi-val { font-size: 1.6rem !important; }
     .trends-grid, .hero-split, .bottom-split, .pastel-trio, .rubric-grid, .g3, .g4, .mdta-grid-4, .mdta-grid-3 {
-      grid-template-columns: 1fr !important;
+      grid-template-columns: minmax(0, 1fr) !important;
     }
     .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+    .dark-cta .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+    .rubric-grid .seg-btn { min-height: 30px; padding: 4px 10px; }
 
     /* Mobile-First MDTA Calculator Cards Always On */
     .mdta-table-wrap { display: none !important; }

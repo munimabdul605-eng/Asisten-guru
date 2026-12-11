@@ -2409,7 +2409,7 @@ function handleAppendRows_(payload) {
 }
 
 function handleSavePengaturanV2_(payload) {
-  const st = payload.settings || payload || {};
+  const st = payload.settings || payload.data || payload || {};
   const ss = getSpreadsheet_();
   let sheet = ss.getSheetByName('Pengaturan');
   if (!sheet) sheet = ss.insertSheet('Pengaturan');

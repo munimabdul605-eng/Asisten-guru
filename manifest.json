@@ -1,0 +1,26 @@
+{
+  "name": "Asisten Guru",
+  "short_name": "Asisten Guru",
+  "description": "Aplikasi administrasi wali kelas, presensi QR, penilaian, kalkulator ujian, leger rapor, dan pencatatan siswa.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F5F3",
+  "theme_color": "#F5F5F3",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

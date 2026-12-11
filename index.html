@@ -166,30 +166,31 @@
       min-width: 0;
     }
     .aether-logo-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      background: #14171F;
-      color: #FFFFFF;
-      padding: 5px;
+      width: 32px;
+      height: 32px;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-main);
+      padding: 0;
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(20, 23, 31, 0.14);
-      transition: background-color 180ms var(--ease-out), transform 140ms var(--ease-out);
+      box-shadow: none;
+      transition: transform 140ms var(--ease-out);
     }
     .aether-logo-mark img {
       width: 100%;
       height: 100%;
       object-fit: contain;
       display: block;
+      filter: brightness(0);
     }
     html.dark .aether-logo-mark {
-      background: #FFFFFF;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      background: transparent;
+      box-shadow: none;
     }
     html.dark .aether-logo-mark img {
-      filter: brightness(0);
+      filter: none;
     }
     .topbar-brand-wrap {
       display: flex;
@@ -200,10 +201,12 @@
     .topbar-logo-btn {
       border: none;
       cursor: pointer;
-      width: 38px;
-      height: 38px;
-      border-radius: 13px;
-      padding: 6px;
+      width: 34px;
+      height: 34px;
+      border-radius: 0;
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
     }
     .topbar-logo-btn:active { transform: scale(0.94); }
     .aether-brand-text {

@@ -166,15 +166,46 @@
       min-width: 0;
     }
     .aether-logo-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #6C5CE7 0%, #4F46E5 100%);
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: #14171F;
       color: #FFFFFF;
+      padding: 5px;
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(20, 23, 31, 0.14);
+      transition: background-color 180ms var(--ease-out), transform 140ms var(--ease-out);
     }
+    .aether-logo-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    html.dark .aether-logo-mark {
+      background: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    html.dark .aether-logo-mark img {
+      filter: brightness(0);
+    }
+    .topbar-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar-logo-btn {
+      border: none;
+      cursor: pointer;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      padding: 6px;
+    }
+    .topbar-logo-btn:active { transform: scale(0.94); }
     .aether-brand-text {
       font-size: 1rem;
       font-weight: 800;
@@ -2017,7 +2048,7 @@
         <div class="side-brand-row">
           <button id="railLogoBtn" type="button" data-nav="beranda" class="side-brand-btn" title="Asisten Guru">
             <div class="aether-logo-mark">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              <img src="./logo.png" alt="Logo Asisten Guru" />
             </div>
             <span class="aether-brand-text">Asisten Guru</span>
           </button>
@@ -2092,6 +2123,9 @@
       <header class="aether-topbar">
         <div class="topbar-left">
           <button id="btnMobileMenu" type="button" class="mobile-menu-btn hidden" aria-label="Buka Menu"></button>
+          <button type="button" data-nav="beranda" class="aether-logo-mark topbar-logo-btn" title="Asisten Guru" aria-label="Beranda Asisten Guru">
+            <img src="./logo.png" alt="Logo Asisten Guru" />
+          </button>
           <button type="button" data-nav="beranda" class="ref-top-greet">
             <span id="refTopGreetName" class="ref-top-name">Halo, Guru</span>
             <span id="refTopGreetDate" class="ref-top-date">Kamis, 10 Desember</span>

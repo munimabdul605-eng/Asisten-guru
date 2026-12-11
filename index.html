@@ -2554,26 +2554,45 @@
     }
     async function ensureXlsxLoaded() {
       if (typeof XLSX !== 'undefined') return;
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-        s.onload = () => (typeof XLSX !== 'undefined' ? resolve() : reject(new Error('Library Excel belum siap.')));
-        s.onerror = () => reject(new Error('Gagal memuat library Excel. Periksa koneksi internet Anda.'));
-        document.head.appendChild(s);
-      });
+      const cdns = [
+        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+        'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
+      ];
+      for (const src of cdns) {
+        try {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = () => (typeof XLSX !== 'undefined' ? resolve() : reject(new Error('XLSX undefined')));
+            s.onerror = () => reject(new Error('Script load error'));
+            document.head.appendChild(s);
+          });
+          if (typeof XLSX !== 'undefined') return;
+        } catch (e) {}
+      }
+      throw new Error('Gagal memuat library Excel dari seluruh CDN. Periksa koneksi internet atau coba simpan sebagai CSV.');
     }
     async function parseFourFormatFile(file, mode) {
       const name = (file.name || '').toLowerCase();
-      if (name.endsWith('.csv')) {
+      const mime = (file.type || '').toLowerCase();
+      if (name.endsWith('.csv') || mime === 'text/csv') {
         const text = await file.text();
         return parseTextLinesToRows(text, mode);
       }
-      if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+      if (/\.(xlsx|xls|xlsm|xlsb|ods)$/i.test(name) || /spreadsheet|excel|officedocument\.spreadsheetml/i.test(mime)) {
         await ensureXlsxLoaded();
         const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const arr = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        let arr = [];
+        for (const sheetName of wb.SheetNames) {
+          const ws = wb.Sheets[sheetName];
+          const candidate = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
+          if (Array.isArray(candidate) && candidate.some(r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''))) {
+            arr = candidate;
+            break;
+          }
+        }
         return mapMatrixToRows(arr, mode);
       }
       if (name.endsWith('.pdf')) {
@@ -2596,26 +2615,59 @@
       if (file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(name)) {
         return await parseViaGeminiOrFallback(file, mode);
       }
-      throw new Error('Format file tidak didukung. Gunakan Excel, CSV, PDF, atau Foto.');
+      throw new Error('Format file tidak didukung. Gunakan Excel (.xlsx/.xls), CSV, PDF, atau Foto.');
     }
     function mapMatrixToRows(matrix, mode) {
       if (!Array.isArray(matrix) || !matrix.length) return [];
-      const rows = [];
-      matrix.forEach((cols, idx) => {
-        if (!Array.isArray(cols) || !cols.length) return;
-        const joined = cols.map(c => String(c ?? '').trim());
-        if (idx === 0 && /nama/i.test(joined.join(' '))) return;
-        if (mode === 'siswa') {
-          const nama = joined.find(v => v && isNaN(Number(v)) && !/^SW-/i.test(v)) || joined[0];
-          const nisn = joined.find(v => /^\d{6,12}$/.test(v)) || '';
-          const wa = joined.find(v => /^(08|628|\+62)/.test(v.replace(/[-\s]/g, ''))) || '';
-          if (nama) rows.push({ nama, nisn, ortu: joined[3] || '-', wa });
-        } else {
-          const nama = joined.find(v => v && isNaN(Number(v))) || joined[0];
-          const num = joined.slice().reverse().find(v => v !== '' && !isNaN(Number(v)));
-          if (nama && num !== undefined) rows.push({ nama, nilai: Number(num) });
+      const cleanRows = matrix
+        .filter(cols => Array.isArray(cols) && cols.some(c => String(c ?? '').trim() !== ''))
+        .map(cols => cols.map(c => String(c ?? '').trim()));
+      if (!cleanRows.length) return [];
+
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(15, cleanRows.length); i++) {
+        const line = cleanRows[i].join(' ').toLowerCase();
+        if (cleanRows[i].filter(Boolean).length >= 2 && /\b(nama|siswa|peserta\s*didik|murid|nisn|nis|nilai|skor)\b/.test(line)) {
+          headerIdx = i;
+          break;
         }
-      });
+      }
+
+      let namaIdx = -1, nisnIdx = -1, ortuIdx = -1, waIdx = -1, nilaiIdx = -1;
+      if (headerIdx >= 0) {
+        cleanRows[headerIdx].forEach((h, idx) => {
+          const hl = h.toLowerCase();
+          if (namaIdx < 0 && /(nama\s*(lengkap|siswa|peserta|murid)?|^nama$)/.test(hl) && !/(ortu|orang\s*tua|wali|ayah|ibu)/.test(hl)) namaIdx = idx;
+          else if (nisnIdx < 0 && /\b(nisn|nis|nik)\b/.test(hl)) nisnIdx = idx;
+          else if (ortuIdx < 0 && /(ortu|orang\s*tua|wali|ayah|ibu)/.test(hl)) ortuIdx = idx;
+          else if (waIdx < 0 && /\b(wa|whatsapp|hp|telp|telepon|no\.?\s*hp)\b/.test(hl)) waIdx = idx;
+          else if (nilaiIdx < 0 && /\b(nilai|skor|akhir|uas|uts|rata)\b/.test(hl)) nilaiIdx = idx;
+        });
+      }
+
+      const startIdx = headerIdx >= 0 ? headerIdx + 1 : 0;
+      const rows = [];
+      for (let i = startIdx; i < cleanRows.length; i++) {
+        const joined = cleanRows[i];
+        const rowText = joined.join(' ').toLowerCase();
+        if (/^(jumlah|total|rata-rata|keterangan|catatan)\b/.test(rowText)) continue;
+
+        if (mode === 'siswa') {
+          let nama = (namaIdx >= 0 && joined[namaIdx]) ? joined[namaIdx] : '';
+          if (!nama) {
+            nama = joined.find(v => v && v.length > 2 && isNaN(Number(v)) && !/^SW-/i.test(v) && !/^(l|p|lk|pr|laki-laki|perempuan)$/i.test(v)) || '';
+          }
+          if (!nama || /^(no|nama|nisn|daftar|kelas)$/i.test(nama.trim())) continue;
+          const nisn = (nisnIdx >= 0 && joined[nisnIdx]) ? joined[nisnIdx] : (joined.find(v => /^\d{6,14}$/.test(v)) || '');
+          const wa = (waIdx >= 0 && joined[waIdx]) ? joined[waIdx] : (joined.find(v => /^(08|628|\+62|8\d{8,})/.test(v.replace(/[-\s]/g, ''))) || '');
+          const ortu = (ortuIdx >= 0 && joined[ortuIdx]) ? joined[ortuIdx] : (joined[3] && joined[3] !== nama && !/^(l|p)$/i.test(joined[3]) ? joined[3] : '-');
+          rows.push({ nama, nisn, ortu: ortu || '-', wa });
+        } else {
+          let nama = (namaIdx >= 0 && joined[namaIdx]) ? joined[namaIdx] : (joined.find(v => v && v.length > 2 && isNaN(Number(v)) && !/^(l|p)$/i.test(v)) || joined[0]);
+          const rawNum = (nilaiIdx >= 0 && joined[nilaiIdx] !== '') ? joined[nilaiIdx] : joined.slice().reverse().find(v => v !== '' && !isNaN(Number(v)));
+          if (nama && rawNum !== undefined && !isNaN(Number(rawNum))) rows.push({ nama, nilai: Number(rawNum) });
+        }
+      }
       return rows;
     }
     function parseDelimitedLine(line, sep) {
@@ -3859,7 +3911,7 @@
           ` : mode === 'file' ? `
             <div style="display:flex;flex-direction:column;gap:12px;text-align:center;">
               <label style="display:block;padding:24px;border:2px dashed var(--border);border-radius:18px;background:var(--muted-bg);cursor:pointer;">
-                <input id="impFileInp" type="file" accept=".csv,.xlsx,.xls,.pdf,image/*" class="hidden"/>
+                <input id="impFileInp" type="file" accept=".csv,.xlsx,.xls,.xlsm,.ods,.pdf,image/*,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden"/>
                 <div style="font-size:12.5px;font-weight:800;">Pilih File Excel / CSV / Foto Leger</div>
               </label>
               <button id="btnDoImpFile" type="button" class="dark-pill" style="width:100%;">Proses & Impor Nilai</button>
@@ -3913,6 +3965,7 @@
               });
               closeModal(); render(); showToast(`${matched} nilai berhasil diimpor dari file!`);
             } catch (err) {
+              console.error('Impor Nilai Error:', err);
               showToast(err.message || 'Gagal membaca file');
             }
           });
@@ -3942,6 +3995,8 @@
 
     // ==================== MODUL: DATA SISWA & KARTU QR ====================
     function openImporSiswaModal() {
+      const kelasOpts = getManagedClasses();
+      const safeKelasOpts = kelasOpts.length ? kelasOpts : [state.settings.className || 'Kelas Umum'];
       openModal(`
         <div class="sec-head" style="margin-bottom:12px;">
           <div>
@@ -3952,10 +4007,10 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;">
           <select id="impSiswaKelas" class="ed-select">
-            ${getManagedClasses().map(k => `<option value="${escapeHtml(k)}" ${k === state.dataSiswaKelas ? 'selected' : ''}>Masukkan ke ${escapeHtml(k)}</option>`).join('')}
+            ${safeKelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === state.dataSiswaKelas ? 'selected' : ''}>Masukkan ke ${escapeHtml(k)}</option>`).join('')}
           </select>
           <label style="display:block;padding:22px;border:2px dashed var(--border);border-radius:18px;background:var(--muted-bg);cursor:pointer;text-align:center;">
-            <input id="impSiswaFileInp" type="file" accept=".csv,.xlsx,.xls,.pdf,image/*" class="hidden"/>
+            <input id="impSiswaFileInp" type="file" accept=".csv,.xlsx,.xls,.xlsm,.ods,.pdf,image/*,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden"/>
             <div style="font-size:12.5px;font-weight:800;">Pilih Excel / CSV / PDF / Foto Kamera</div>
             <div id="impSiswaFileName" style="font-size:11px;color:var(--text-sub);margin-top:4px;">Belum ada file dipilih</div>
           </label>
@@ -3985,6 +4040,7 @@
           });
           closeModal(); render(); showToast(`${rows.length} siswa ditambahkan ke ${targetKelas}!`);
         } catch (err) {
+          console.error('Impor Siswa Error:', err);
           showToast(err.message || 'Gagal impor data siswa');
         }
       });

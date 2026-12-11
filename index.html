@@ -2003,7 +2003,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.2/package/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
@@ -2552,6 +2552,16 @@
       }, 0);
       return 'SW-' + String(maxNum + 1).padStart(2, '0');
     }
+    async function ensureXlsxLoaded() {
+      if (typeof XLSX !== 'undefined') return;
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = () => (typeof XLSX !== 'undefined' ? resolve() : reject(new Error('Library Excel belum siap.')));
+        s.onerror = () => reject(new Error('Gagal memuat library Excel. Periksa koneksi internet Anda.'));
+        document.head.appendChild(s);
+      });
+    }
     async function parseFourFormatFile(file, mode) {
       const name = (file.name || '').toLowerCase();
       if (name.endsWith('.csv')) {
@@ -2559,7 +2569,7 @@
         return parseTextLinesToRows(text, mode);
       }
       if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
-        if (typeof XLSX === 'undefined') throw new Error('Library Excel belum siap.');
+        await ensureXlsxLoaded();
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];

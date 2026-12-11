@@ -115,4 +115,31 @@ if (fs.existsSync(logoSrc)) {
     }
   }
   console.log('[PATCH] Configured Adaptive & Legacy Android launcher icons with logo.png');
+
+  // 4. Replace default Capacitor splash screens with clean branded splash matching #appSplashScreen
+  for (const dir of fs.readdirSync(resDir)) {
+    if (dir.startsWith('drawable')) {
+      const oldSplash = path.join(resDir, dir, 'splash.png');
+      if (fs.existsSync(oldSplash)) fs.unlinkSync(oldSplash);
+    }
+  }
+  const splashXml = `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/white" />
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#F5F6F4" />
+        </shape>
+    </item>
+    <item android:width="84dp" android:height="84dp" android:gravity="center">
+        <shape android:shape="rectangle">
+            <solid android:color="#14171F" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item android:width="52dp" android:height="52dp" android:gravity="center" android:drawable="@drawable/app_logo_mark" />
+</layer-list>
+`;
+  fs.writeFileSync(path.join(drawableDir, 'splash.xml'), splashXml, 'utf8');
+  console.log('[PATCH] Configured clean branded Android splash screen');
 }

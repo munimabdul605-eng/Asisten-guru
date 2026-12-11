@@ -2220,6 +2220,93 @@
       touch-action: manipulation;
     }
 
+    /* ===== CLEAN MODERN SPLASH SCREEN ===== */
+    .app-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background:
+        radial-gradient(90% 60% at 50% 24%, rgba(96, 165, 250, 0.16) 0%, rgba(129, 140, 248, 0.08) 45%, transparent 78%),
+        var(--canvas-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      transition: opacity 380ms ease, transform 380ms ease;
+    }
+    .app-splash.is-hiding {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .app-splash-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 24px;
+      background: #14171F;
+      padding: 15px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 18px 40px rgba(20, 23, 31, 0.16);
+      animation: splashPop 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .app-splash-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    html.dark .app-splash-icon {
+      background: #FFFFFF;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    html.dark .app-splash-icon img {
+      filter: brightness(0);
+    }
+    .app-splash-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+    .app-splash-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+    .app-splash-bar {
+      width: 112px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .app-splash-bar::after {
+      content: '';
+      display: block;
+      width: 48%;
+      height: 100%;
+      border-radius: 999px;
+      background: #14171F;
+      animation: splashSlide 950ms ease-in-out infinite;
+    }
+    html.dark .app-splash-bar::after {
+      background: #FFFFFF;
+    }
+    @keyframes splashPop {
+      from { opacity: 0; transform: scale(0.86) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes splashSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(220%); }
+    }
+
   </style>
   <script defer src="./libs/jspdf.umd.min.js"></script>
   <script defer src="./libs/jspdf.plugin.autotable.min.js"></script>
@@ -2229,6 +2316,16 @@
   <script defer src="./libs/qrcode.min.js"></script>
 </head>
 <body>
+  <div id="appSplashScreen" class="app-splash" aria-hidden="true">
+    <div class="app-splash-icon">
+      <img src="./logo.png" alt="Logo Asisten Guru" />
+    </div>
+    <div style="text-align:center;">
+      <div class="app-splash-title">Asisten Guru</div>
+      <div class="app-splash-sub">Administrasi Kelas Modern</div>
+    </div>
+    <div class="app-splash-bar"></div>
+  </div>
   <div id="app" class="aether-shell">
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
@@ -5993,6 +6090,15 @@
     renderLicenseGate();
     render();
     verifyLicense(false);
+
+    (function dismissSplash() {
+      const splash = document.getElementById('appSplashScreen');
+      if (!splash) return;
+      setTimeout(() => {
+        splash.classList.add('is-hiding');
+        setTimeout(() => splash.classList.add('hidden'), 400);
+      }, 1050);
+    })();
   </script>
 </body>
 </html>

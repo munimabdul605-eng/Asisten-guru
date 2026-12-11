@@ -55,14 +55,58 @@ if (!manifest.includes('androidx.core.content.FileProvider')) {
 
 fs.writeFileSync(manifestPath, manifest, 'utf8');
 
-// 3. Copy logo.png to mipmap-* launcher icons if present
+// 3. Configure Adaptive Icon (API 26+) & Legacy Launcher Icons using official logo.png
 const logoSrc = path.join(root, 'logo.png');
 if (fs.existsSync(logoSrc)) {
   const resDir = path.join(androidMain, 'res');
+
+  // 3a. Copy logo.png to drawable/app_logo_mark.png
+  const drawableDir = path.join(resDir, 'drawable');
+  fs.mkdirSync(drawableDir, { recursive: true });
+  fs.copyFileSync(logoSrc, path.join(drawableDir, 'app_logo_mark.png'));
+
+  // 3b. Remove default Capacitor ic_launcher_foreground.xml if present
+  for (const sub of ['drawable', 'drawable-v24']) {
+    const oldFg = path.join(resDir, sub, 'ic_launcher_foreground.xml');
+    if (fs.existsSync(oldFg)) fs.unlinkSync(oldFg);
+  }
+
+  // 3c. Background color (#14171F obsidian) matching white logo.png contrast
+  const valuesDir = path.join(resDir, 'values');
+  fs.mkdirSync(valuesDir, { recursive: true });
+  fs.writeFileSync(path.join(valuesDir, 'ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#14171F</color>
+</resources>
+`, 'utf8');
+
+  // 3d. Safe-zone inset (20%) for Adaptive Icon foreground
+  fs.writeFileSync(path.join(drawableDir, 'ic_launcher_foreground_inset.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/app_logo_mark"
+    android:insetLeft="20%"
+    android:insetTop="20%"
+    android:insetRight="20%"
+    android:insetBottom="20%" />
+`, 'utf8');
+
+  // 3e. Adaptive Icon XMLs (mipmap-anydpi-v26)
+  const anyDpiDir = path.join(resDir, 'mipmap-anydpi-v26');
+  fs.mkdirSync(anyDpiDir, { recursive: true });
+  const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground_inset" />
+</adaptive-icon>
+`;
+  fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
+  fs.writeFileSync(path.join(anyDpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
+
+  // 3f. Legacy mipmap-* PNG fallback icons
   for (const dir of fs.readdirSync(resDir)) {
-    if (dir.startsWith('mipmap-')) {
+    if (dir.startsWith('mipmap-') && dir !== 'mipmap-anydpi-v26') {
       const targetDir = path.join(resDir, dir);
-      for (const iconName of ['ic_launcher.png', 'ic_launcher_round.png']) {
+      for (const iconName of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
         const iconPath = path.join(targetDir, iconName);
         if (fs.existsSync(iconPath)) {
           fs.copyFileSync(logoSrc, iconPath);
@@ -70,5 +114,5 @@ if (fs.existsSync(logoSrc)) {
       }
     }
   }
-  console.log('[PATCH] Updated Android launcher icons with logo.png');
+  console.log('[PATCH] Configured Adaptive & Legacy Android launcher icons with logo.png');
 }

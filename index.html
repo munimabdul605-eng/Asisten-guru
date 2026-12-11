@@ -1872,6 +1872,63 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .tab-filter-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .tab-filter-pill {
+      border: none;
+      background: var(--muted-bg);
+      color: var(--text-sub);
+      min-height: 38px;
+      border-radius: 13px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .tab-filter-pill.active {
+      background: #14171F;
+      color: #FFFFFF;
+    }
+    html.dark .tab-filter-pill.active {
+      background: #FFFFFF;
+      color: #14171F;
+    }
+    .tab-student-card {
+      background: var(--muted-bg);
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-student-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tab-student-bal {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--sky-text);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .tab-student-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tab-student-actions button {
+      min-height: 38px !important;
+      padding: 6px 10px !important;
+      font-size: 12px !important;
+    }
 
     /* === 5. PROGRES SISWA PILL ROWS === */
     .edu-row-stack {
@@ -4346,9 +4403,17 @@
     }
 
     // ==================== MODUL: PENCATATAN (TABUNGAN, BERKAS & CUSTOM) ====================
+    function getStudentSaldo(s) {
+      if (!s) return 0;
+      if (Array.isArray(s.tabunganLogs) && s.tabunganLogs.length > 0) {
+        return s.tabunganLogs.reduce((acc, tx) => acc + (tx.kind === 'tarik' ? -Number(tx.nominal || 0) : Number(tx.nominal || 0)), 0);
+      }
+      return Number(s.tabungan) || 0;
+    }
+
     function getKasTotals() {
-      const totalTab = state.students.reduce((acc, s) => acc + (Number(s.tabungan) || 0), 0);
-      const tabActive = state.students.filter(s => (Number(s.tabungan) || 0) > 0).length;
+      const totalTab = state.students.reduce((acc, s) => acc + getStudentSaldo(s), 0);
+      const tabActive = state.students.filter(s => getStudentSaldo(s) > 0).length;
       const activeBk = state.berkasCategories.find(b => b.id === state.activeBerkasId) || state.berkasCategories[0];
       const berkasCount = activeBk ? state.students.filter(s => s.berkas && s.berkas[activeBk.id]).length : 0;
       return { totalTab, tabActive, activeBk, berkasCount };
@@ -4364,8 +4429,9 @@
       const customActive = state.customRecords.find(c => c.id === sub);
 
       const filterStudent = (s) => {
+        const saldo = getStudentSaldo(s);
         if (qf === 'semua') return true;
-        if (sub === 'tabungan') return qf === 'lunas' ? s.tabungan > 0 : s.tabungan <= 0;
+        if (sub === 'tabungan') return qf === 'lunas' ? saldo > 0 : saldo <= 0;
         if (sub === 'berkas' && t.activeBk) return qf === 'lunas' ? !!(s.berkas && s.berkas[t.activeBk.id]) : !(s.berkas && s.berkas[t.activeBk.id]);
         if (customActive && customActive.kind === 'check') return qf === 'lunas' ? !!customActive.checks[s.id] : !customActive.checks[s.id];
         return true;
@@ -4374,27 +4440,30 @@
       const waPreview = `Update Pencatatan ${state.settings.className}: Tabungan ${formatRp(t.totalTab)} (${t.tabActive}/${state.students.length} aktif) · Berkas lengkap ${t.berkasCount}/${state.students.length}.`;
 
       return `
-        <div class="hero-split">
-          <div>
-            <div class="sec-head">
-              <span class="sec-title">Saldo Tabungan ${escapeHtml(state.settings.className)}</span>
-              <span class="sec-meta">${pctTab}% Penabung Aktif</span>
+        <section class="edu-hero-shell">
+          <div class="edu-aura-panel">
+            <div class="edu-aura-meta">
+              <span>Saldo Tabungan ${escapeHtml(state.settings.className || 'Kelas')} &middot; Live</span>
+              <span>${t.tabActive}/${state.students.length} Menabung</span>
             </div>
-            <div class="sky-hero" style="min-height:175px;">
+            <div class="edu-aura-metrics">
               <div>
-                <div class="hero-big">${formatRp(t.totalTab)}</div>
-                <div class="hero-sub">${t.tabActive}/${state.students.length} siswa aktif menabung · ${state.customRecords.length} pencatatan custom</div>
+                <div class="edu-big-val">${formatRp(t.totalTab)}</div>
+                <div class="edu-big-sub">Total saldo tabungan siswa</div>
               </div>
-              <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;font-weight:800;margin-top:16px;">
-                <button type="button" data-tqf="semua" class="tqf-btn" style="border:none;background:transparent;cursor:pointer;font-family:inherit;color:${qf==='semua'?'var(--text-main)':'var(--text-muted)'};">Semua (${state.students.length})</button>
-                <button type="button" data-tqf="lunas" class="tqf-btn" style="border:none;background:transparent;cursor:pointer;font-family:inherit;color:${qf==='lunas'?'var(--text-main)':'var(--text-muted)'};">Aktif</button>
-                <button type="button" data-tqf="belum" class="tqf-btn" style="border:none;background:transparent;cursor:pointer;font-family:inherit;color:${qf==='belum'?'var(--text-main)':'var(--text-muted)'};">Belum</button>
+              <div class="edu-right-metric">
+                <div class="edu-right-num">${pctTab}%</div>
+                <div class="edu-right-lbl">Penabung Aktif</div>
               </div>
             </div>
           </div>
 
-          
-        </div>
+          <div class="tab-filter-bar">
+            <button type="button" data-tqf="semua" class="tqf-btn tab-filter-pill ${qf === 'semua' ? 'active' : ''}">Semua (${state.students.length})</button>
+            <button type="button" data-tqf="lunas" class="tqf-btn tab-filter-pill ${qf === 'lunas' ? 'active' : ''}">Aktif</button>
+            <button type="button" data-tqf="belum" class="tqf-btn tab-filter-pill ${qf === 'belum' ? 'active' : ''}">Belum</button>
+          </div>
+        </section>
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;flex-wrap:wrap;gap:6px;flex:1;">
@@ -4416,24 +4485,31 @@
             ${sub === 'tabungan' ? `
               <div class="sec-head" style="margin-bottom:0;">
                 <span class="sec-title">Tabungan Siswa</span>
-                <button id="btnOpenCatatTx" type="button" class="dark-pill" style="padding:7px 13px;font-size:11px;">+ Setor / Tarik Manual</button>
+                <button id="btnOpenCatatTx" type="button" class="dark-pill" style="padding:7px 13px;font-size:11px;">+ Catat Manual</button>
               </div>
-              <div class="ed-list">
-                ${shownStudents.map((s, idx) => `
-                  <div class="ed-row filled">
-                    <div class="brand-left">
-                      <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
-                      <div>
-                        <div style="font-size:13px;font-weight:700;">${escapeHtml(s.nama)}</div>
-                        <div style="font-size:10.5px;color:var(--text-sub);font-weight:600;">${s.tabunganTx || 0} transaksi · <strong style="color:var(--sky-text);">${formatRp(s.tabungan)}</strong></div>
+              <div class="ed-list" style="gap:8px;">
+                ${shownStudents.length === 0 ? `<div style="padding:24px;text-align:center;font-size:12.5px;color:var(--text-sub);">Belum ada data siswa pada filter ini.</div>` : shownStudents.map((s, idx) => {
+                  const saldo = getStudentSaldo(s);
+                  const txCount = Array.isArray(s.tabunganLogs) && s.tabunganLogs.length ? s.tabunganLogs.length : (s.tabunganTx || 0);
+                  return `
+                    <div class="tab-student-card">
+                      <div class="tab-student-head">
+                        <div class="brand-left" style="min-width:0;">
+                          <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
+                          <div style="min-width:0;">
+                            <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.nama)}</div>
+                            <div style="font-size:11px;color:var(--text-sub);font-weight:600;">${txCount} kali setoran/transaksi</div>
+                          </div>
+                        </div>
+                        <div class="tab-student-bal">${formatRp(saldo)}</div>
+                      </div>
+                      <div class="tab-student-actions">
+                        <button type="button" data-tx-kind="setor" data-tx-sid="${s.id}" class="btn-quick-tx sky-btn">+ Tabung</button>
+                        <button type="button" data-tx-kind="tarik" data-tx-sid="${s.id}" class="btn-quick-tx pill-btn">- Tarik</button>
                       </div>
                     </div>
-                    <div style="display:flex;gap:6px;flex-shrink:0;">
-                      <button type="button" data-tx-kind="setor" data-tx-sid="${s.id}" class="btn-quick-tx sky-btn" style="padding:7px 11px;font-size:11px;">+ Setor</button>
-                      <button type="button" data-tx-kind="tarik" data-tx-sid="${s.id}" class="btn-quick-tx pill-btn" style="padding:7px 11px;font-size:11px;">– Tarik</button>
-                    </div>
-                  </div>
-                `).join('')}
+                  `;
+                }).join('')}
               </div>
             ` : sub === 'berkas' ? `
               <div class="sec-head" style="margin-bottom:0;flex-wrap:wrap;">
@@ -4542,7 +4618,7 @@
 
       const draw = () => {
         const stObj = state.students.find(x => x.id === selSid) || state.students[0];
-        const prevBal = stObj ? Number(stObj.tabungan) : 0;
+        const prevBal = getStudentSaldo(stObj);
         const delta = tabKind === 'tarik' ? -nominal : nominal;
         const estBal = prevBal + delta;
 
@@ -4553,8 +4629,8 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;">
             <div class="g2">
-              <button type="button" data-t-kind="setor" class="tx-kind-btn ${tabKind==='setor'?'sky-btn':'pill-btn'}">+ Setor Tabungan</button>
-              <button type="button" data-t-kind="tarik" class="tx-kind-btn ${tabKind==='tarik'?'dark-pill':'pill-btn'}">– Tarik Tabungan</button>
+              <button type="button" data-t-kind="setor" class="tx-kind-btn ${tabKind==='setor'?'sky-btn':'pill-btn'}">+ Tabung</button>
+              <button type="button" data-t-kind="tarik" class="tx-kind-btn ${tabKind==='tarik'?'dark-pill':'pill-btn'}">- Tarik</button>
             </div>
             <div><label class="field-label">Pilih Siswa</label><select id="txSid" class="ed-select">${state.students.map(x => `<option value="${x.id}" ${x.id===selSid?'selected':''}>${escapeHtml(x.nama)}</option>`).join('')}</select></div>
             <div class="g2">
@@ -4582,14 +4658,19 @@
           if (!nominal || nominal <= 0) { showToast('Nominal harus lebih dari Rp 0'); return; }
           const st = state.students.find(x => x.id === selSid);
           if (st) {
-            const curBal = Number(st.tabungan || 0);
+            const curBal = getStudentSaldo(st);
             if (tabKind === 'tarik' && nominal > curBal) {
               showToast('Saldo tabungan siswa tidak mencukupi (' + formatRp(curBal) + ')');
               return;
             }
-            st.tabungan = curBal + (tabKind === 'setor' ? nominal : -nominal);
-            st.tabunganTx = (st.tabunganTx || 0) + 1;
-            showToast(`${tabKind === 'setor' ? 'Setor' : 'Tarik'} ${formatRp(nominal)} (${st.nama}) tersimpan!`);
+            if (!Array.isArray(st.tabunganLogs)) st.tabunganLogs = [];
+            if (st.tabunganLogs.length === 0 && curBal > 0) {
+              st.tabunganLogs.push({ kind: 'setor', nominal: curBal, tanggal: todayIso(), ket: 'Saldo Awal' });
+            }
+            st.tabunganLogs.push({ kind: tabKind, nominal: Number(nominal), tanggal: tgl || todayIso(), ket: ket || 'Tabungan Rutin' });
+            st.tabungan = getStudentSaldo(st);
+            st.tabunganTx = st.tabunganLogs.length;
+            showToast(`${tabKind === 'setor' ? 'Tabung' : 'Tarik'} ${formatRp(nominal)} (${st.nama}) tersimpan!`);
           }
           closeModal(); render();
         });

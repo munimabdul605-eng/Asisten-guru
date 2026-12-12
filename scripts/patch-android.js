@@ -185,3 +185,31 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 `;
 fs.writeFileSync(mainActivityPath, mainActivityJava, 'utf8');
 console.log('[PATCH] Patched MainActivity.java for SocialLoginPlugin Google Drive scopes');
+
+// 6. Sync Android versionCode and versionName in build.gradle with APP_VERSION in index.html
+let appVersion = '1.0.0';
+const indexHtmlPath = path.join(root, 'index.html');
+if (fs.existsSync(indexHtmlPath)) {
+  const htmlContent = fs.readFileSync(indexHtmlPath, 'utf8');
+  const m = htmlContent.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+  if (m && m[1]) appVersion = m[1].trim();
+} else {
+  const pkgPath = path.join(root, 'package.json');
+  if (fs.existsSync(pkgPath)) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      if (pkg && pkg.version) appVersion = String(pkg.version).trim();
+    } catch (e) {}
+  }
+}
+const verParts = appVersion.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+const versionCode = (verParts[0] || 0) * 10000 + (verParts[1] || 0) * 100 + (verParts[2] || 0);
+const buildGradlePath = path.join(root, 'android', 'app', 'build.gradle');
+if (fs.existsSync(buildGradlePath)) {
+  let gradle = fs.readFileSync(buildGradlePath, 'utf8');
+  gradle = gradle
+    .replace(/versionCode\s+\d+/, `versionCode ${versionCode}`)
+    .replace(/versionName\s+["'][^"']+["']/, `versionName "${appVersion}"`);
+  fs.writeFileSync(buildGradlePath, gradle, 'utf8');
+  console.log(`[PATCH] Synced build.gradle versionCode=${versionCode}, versionName="${appVersion}"`);
+}

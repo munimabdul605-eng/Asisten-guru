@@ -2635,9 +2635,201 @@
     const DRIVE_SYNC_SCOPE = 'https://www.googleapis.com/auth/drive.appdata email profile';
 
     let isApplyingDriveData = false;
+    let isApplyingP2pData = false;
     let isDriveSyncing = false;
     let isCheckingDriveMeta = false;
     let driveAutoSyncTimer = null;
+
+    const p2pState = {
+      tab: 'host',
+      status: 'idle', // 'idle' | 'connecting' | 'hosting' | 'connected'
+      code: '',
+      peer: null,
+      conn: null,
+      lastSyncAt: 0
+    };
+
+    function getSerializableAppState() {
+      return {
+        darkMode: state.darkMode,
+        cloud: state.cloud,
+        settings: state.settings,
+        students: state.students,
+        todayAttendanceDate: state.todayAttendanceDate || todayIso(),
+        todayAttendance: state.todayAttendance,
+        rubrics: state.rubrics,
+        dailyScores: state.dailyScores,
+        rekapAbsensi: state.rekapAbsensi,
+        rekapNilai: state.rekapNilai,
+        raporRows: state.raporRows,
+        smpFinalScores: state.smpFinalScores,
+        berkasCategories: state.berkasCategories,
+        customRecords: state.customRecords,
+        utsUasCalc: state.utsUasCalc,
+        kasExpenses: state.kasExpenses
+      };
+    }
+
+    function mergeByKeyUnique(arrA, arrB, keyFn, preferB, itemMerger) {
+      const map = new Map();
+      const order = [];
+      const addAll = (list, isB) => {
+        (Array.isArray(list) ? list : []).forEach((item) => {
+          if (!item || typeof item !== 'object') return;
+          const k = String(keyFn(item) || '').trim();
+          if (!k) return;
+          if (!map.has(k)) {
+            map.set(k, JSON.parse(JSON.stringify(item)));
+            order.push(k);
+          } else {
+            const cur = map.get(k);
+            map.set(k, itemMerger ? itemMerger(cur, item, isB, preferB) : (isB === preferB ? { ...cur, ...item } : { ...item, ...cur }));
+          }
+        });
+      };
+      addAll(arrA, false);
+      addAll(arrB, true);
+      return order.map(k => map.get(k));
+    }
+
+    function deepMergeRecordMap(objA, objB, preferB) {
+      const a = (objA && typeof objA === 'object') ? objA : {};
+      const b = (objB && typeof objB === 'object') ? objB : {};
+      const out = {};
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      keys.forEach((k) => {
+        const va = a[k];
+        const vb = b[k];
+        if (va && vb && typeof va === 'object' && typeof vb === 'object' && !Array.isArray(va) && !Array.isArray(vb)) {
+          out[k] = deepMergeRecordMap(va, vb, preferB);
+        } else if (vb === undefined) {
+          out[k] = va;
+        } else if (va === undefined) {
+          out[k] = vb;
+        } else {
+          out[k] = preferB ? vb : va;
+        }
+      });
+      return out;
+    }
+
+    function mergeAppStates(localSt, remoteSt, localTs, remoteTs) {
+      const a = (localSt && typeof localSt === 'object') ? localSt : {};
+      const b = (remoteSt && typeof remoteSt === 'object') ? remoteSt : {};
+      const remoteNewer = Number(remoteTs || 0) > Number(localTs || 0);
+
+      const mergedStudents = mergeByKeyUnique(
+        a.students,
+        b.students,
+        (s) => s.id || (s.nisn ? 'nisn:' + String(s.nisn).trim() : ''),
+        remoteNewer,
+        (cur, inc, isIncB, prefB) => {
+          const base = (isIncB === prefB) ? { ...cur, ...inc } : { ...inc, ...cur };
+          ['nama', 'nisn', 'kelas', 'ortu', 'wa', 'waOrtu', 'qrToken'].forEach((f) => {
+            if (!base[f]) base[f] = cur[f] || inc[f] || '';
+          });
+          const mergedLogs = mergeByKeyUnique(
+            cur.tabunganLogs,
+            inc.tabunganLogs,
+            (tx) => tx.id || `${tx.tanggal || tx.date || ''}|${tx.kind || tx.type || ''}|${tx.nominal || tx.amount || 0}|${tx.note || ''}`,
+            prefB
+          );
+          if (mergedLogs.length > 0) {
+            base.tabunganLogs = mergedLogs;
+            base.tabunganTx = mergedLogs.length;
+            base.tabungan = mergedLogs.reduce((acc, tx) => acc + (tx.kind === 'tarik' ? -Number(tx.nominal || 0) : Number(tx.nominal || 0)), 0);
+          }
+          base.berkas = { ...(cur.berkas || {}), ...(inc.berkas || {}) };
+          return base;
+        }
+      );
+
+      const mergedTodayAtt = mergeByKeyUnique(
+        a.todayAttendance,
+        b.todayAttendance,
+        (r) => r.id || `${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`,
+        remoteNewer
+      );
+      const mergedRekapAbs = mergeByKeyUnique(
+        a.rekapAbsensi,
+        b.rekapAbsensi,
+        (r) => r.id || `${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`,
+        remoteNewer
+      );
+      const mergedRekapNilai = mergeByKeyUnique(
+        a.rekapNilai,
+        b.rekapNilai,
+        (r) => r.id || `${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`,
+        remoteNewer
+      );
+      const mergedKas = mergeByKeyUnique(
+        a.kasExpenses,
+        b.kasExpenses,
+        (r) => r.id || `${r.tanggal || r.date || ''}|${r.ket || r.title || ''}|${r.nominal || r.amount || 0}`,
+        remoteNewer
+      );
+      const mergedBerkasCat = mergeByKeyUnique(
+        a.berkasCategories,
+        b.berkasCategories,
+        (r) => r.id || r.name || r.label,
+        remoteNewer
+      );
+      const mergedCustomRecords = mergeByKeyUnique(
+        a.customRecords,
+        b.customRecords,
+        (r) => r.id || r.title,
+        remoteNewer,
+        (cur, inc, isIncB, prefB) => {
+          const base = (isIncB === prefB) ? { ...cur, ...inc } : { ...inc, ...cur };
+          base.checks = { ...(cur.checks || {}), ...(inc.checks || {}) };
+          base.entries = mergeByKeyUnique(cur.entries, inc.entries, (e) => e.id || `${e.studentId || ''}|${e.val || ''}`, prefB);
+          return base;
+        }
+      );
+
+      const setA = (a.settings && typeof a.settings === 'object') ? a.settings : {};
+      const setB = (b.settings && typeof b.settings === 'object') ? b.settings : {};
+      const primSet = remoteNewer ? { ...setA, ...setB } : { ...setB, ...setA };
+      const mergedMapel = Array.from(new Set([...(Array.isArray(setA.mapel) ? setA.mapel : []), ...(Array.isArray(setB.mapel) ? setB.mapel : [])].filter(Boolean)));
+      const mergedTa = mergeByKeyUnique(
+        setA.teachingAssignments,
+        setB.teachingAssignments,
+        (t) => `${t.kelas || ''}|${t.mapel || ''}`,
+        remoteNewer
+      );
+      const mergedSettings = {
+        ...primSet,
+        mapel: mergedMapel.length ? mergedMapel : (primSet.mapel || []),
+        teachingAssignments: mergedTa,
+        weights: remoteNewer ? { ...(setA.weights || {}), ...(setB.weights || {}) } : { ...(setB.weights || {}), ...(setA.weights || {}) }
+      };
+
+      const pickDate = () => {
+        const da = String(a.todayAttendanceDate || '');
+        const db = String(b.todayAttendanceDate || '');
+        return da >= db ? (da || db || todayIso()) : db;
+      };
+
+      return {
+        ...(remoteNewer ? a : b),
+        ...(remoteNewer ? b : a),
+        darkMode: typeof a.darkMode === 'boolean' ? a.darkMode : Boolean(b.darkMode),
+        settings: mergedSettings,
+        students: mergedStudents,
+        todayAttendanceDate: pickDate(),
+        todayAttendance: mergedTodayAtt,
+        rekapAbsensi: mergedRekapAbs,
+        rekapNilai: mergedRekapNilai,
+        kasExpenses: mergedKas,
+        berkasCategories: mergedBerkasCat,
+        customRecords: mergedCustomRecords,
+        dailyScores: deepMergeRecordMap(a.dailyScores, b.dailyScores, remoteNewer),
+        raporRows: deepMergeRecordMap(a.raporRows, b.raporRows, remoteNewer),
+        smpFinalScores: deepMergeRecordMap(a.smpFinalScores, b.smpFinalScores, remoteNewer),
+        rubrics: deepMergeRecordMap(a.rubrics, b.rubrics, remoteNewer),
+        utsUasCalc: deepMergeRecordMap(a.utsUasCalc, b.utsUasCalc, remoteNewer)
+      };
+    }
 
     function getDriveSyncMeta() {
       try {
@@ -2815,6 +3007,7 @@
         }
 
         const localUpdatedAt = Number(meta.lastUpdatedAt) || 0;
+        const lastSyncedAt = Number(meta.lastSyncedAt) || 0;
         const driveUpdatedAt = Number(drivePayload && drivePayload.updatedAt) || 0;
         const hasDriveData = !!(existingFile && drivePayload && drivePayload.data && typeof drivePayload.data === 'object');
 
@@ -2828,7 +3021,10 @@
         } else if (mode === 'push') {
           action = 'push';
         } else {
-          if (hasDriveData && (localUpdatedAt === 0 || driveUpdatedAt > localUpdatedAt)) {
+          const bothEditedOffline = hasDriveData && localUpdatedAt > 0 && lastSyncedAt > 0 && localUpdatedAt > lastSyncedAt && driveUpdatedAt > lastSyncedAt && localUpdatedAt !== driveUpdatedAt;
+          if (bothEditedOffline) {
+            action = 'merge';
+          } else if (hasDriveData && (localUpdatedAt === 0 || driveUpdatedAt > localUpdatedAt)) {
             action = 'pull';
           } else if (!hasDriveData || localUpdatedAt > driveUpdatedAt) {
             action = 'push';
@@ -2837,7 +3033,49 @@
           }
         }
 
-        if (action === 'push') {
+        if (action === 'merge') {
+          const merged = mergeAppStates(getSerializableAppState(), drivePayload.data, localUpdatedAt, driveUpdatedAt);
+          isApplyingDriveData = true;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            restoreLocalState();
+          } finally {
+            isApplyingDriveData = false;
+          }
+          const updatedAt = Math.max(localUpdatedAt, driveUpdatedAt, Date.now());
+          const boundary = '-------asistenGuruSync' + Date.now();
+          const fileMeta = { name: DRIVE_SYNC_FILENAME };
+          const bodyObj = { app: 'Asisten Guru', version: APP_VERSION, updatedAt, data: merged };
+          const multipartBody =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(fileMeta)}\r\n` +
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(bodyObj)}\r\n` +
+            `--${boundary}--`;
+          const upRes = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,modifiedTime`, {
+            method: 'PATCH',
+            headers: {
+              Authorization: 'Bearer ' + meta.accessToken,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body: multipartBody
+          });
+          if (upRes.status === 401) {
+            saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
+            render();
+            if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            return;
+          }
+          if (!upRes.ok) throw new Error('Gagal menyimpan hasil gabungan ke Google Drive.');
+          const upJson = await upRes.json();
+          saveDriveSyncMeta({
+            fileId: upJson.id || existingFile.id,
+            lastUpdatedAt: updatedAt,
+            lastSyncedAt: Date.now(),
+            lastDriveModifiedTime: upJson.modifiedTime || existingFile.modifiedTime || meta.lastDriveModifiedTime || '',
+            needsReauth: false
+          });
+          render();
+          showToast('Data lokal & Drive digabungkan otomatis!');
+        } else if (action === 'push') {
           const updatedAt = mode === 'push' ? Date.now() : (localUpdatedAt || Date.now());
           const boundary = '-------asistenGuruSync' + Date.now();
           const fileMeta = existingFile ? { name: DRIVE_SYNC_FILENAME } : { name: DRIVE_SYNC_FILENAME, parents: ['appDataFolder'] };
@@ -2943,6 +3181,208 @@
       } catch (e) {
       } finally {
         isCheckingDriveMeta = false;
+      }
+    }
+
+    function loadPeerJsScript() {
+      return new Promise((resolve, reject) => {
+        if (window.Peer) { resolve(); return; }
+        if (!navigator.onLine) {
+          reject(new Error('Sedang offline. Hubungkan internet untuk menyambung perangkat.'));
+          return;
+        }
+        const existing = document.getElementById('peerjs-client-js');
+        if (existing) {
+          existing.addEventListener('load', () => resolve(), { once: true });
+          existing.addEventListener('error', () => reject(new Error('Gagal memuat layanan PeerJS.')), { once: true });
+          return;
+        }
+        const s = document.createElement('script');
+        s.id = 'peerjs-client-js';
+        s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Gagal memuat PeerJS. Periksa koneksi internet.'));
+        document.head.appendChild(s);
+      });
+    }
+
+    function cleanupP2pHandles() {
+      try { if (p2pState.conn) p2pState.conn.close(); } catch (e) {}
+      try { if (p2pState.peer) p2pState.peer.destroy(); } catch (e) {}
+      p2pState.conn = null;
+      p2pState.peer = null;
+    }
+
+    function setupP2pConnection(conn) {
+      p2pState.conn = conn;
+      conn.on('open', () => {
+        p2pState.status = 'connected';
+        const localTs = Number(getDriveSyncMeta().lastUpdatedAt) || Date.now();
+        try {
+          conn.send({ type: 'sync', initial: true, updatedAt: localTs, data: getSerializableAppState() });
+        } catch (e) {}
+        render();
+        showToast('Perangkat tersambung real-time!');
+      });
+      conn.on('data', (msg) => {
+        if (!msg || msg.type !== 'sync' || !msg.data || typeof msg.data !== 'object') return;
+        const localTs = Number(getDriveSyncMeta().lastUpdatedAt) || 0;
+        const remoteTs = Number(msg.updatedAt) || Date.now();
+        const merged = mergeAppStates(getSerializableAppState(), msg.data, localTs, remoteTs);
+        isApplyingP2pData = true;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          restoreLocalState();
+        } finally {
+          isApplyingP2pData = false;
+        }
+        p2pState.lastSyncAt = Date.now();
+        saveDriveSyncMeta({ lastUpdatedAt: Math.max(localTs, remoteTs) });
+        if (msg.initial && conn.open) {
+          try {
+            conn.send({ type: 'sync', initial: false, updatedAt: Math.max(localTs, remoteTs), data: merged });
+          } catch (e) {}
+        }
+        render();
+        showToast('Data tersinkronisasi real-time!');
+      });
+      conn.on('close', () => {
+        if (p2pState.conn === conn) {
+          cleanupP2pHandles();
+          p2pState.status = 'idle';
+          p2pState.code = '';
+          render();
+          showToast('Koneksi perangkat langsung terputus.');
+        }
+      });
+      conn.on('error', () => {
+        if (p2pState.conn === conn) {
+          cleanupP2pHandles();
+          p2pState.status = 'idle';
+          render();
+          showToast('Koneksi WebRTC bermasalah. Coba sambung ulang.');
+        }
+      });
+    }
+
+    async function startP2pHost() {
+      if (!navigator.onLine) { showToast('Hubungkan internet untuk membuat kode sambung.'); return; }
+      cleanupP2pHandles();
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      p2pState.tab = 'host';
+      p2pState.code = code;
+      p2pState.status = 'connecting';
+      render();
+      try {
+        await loadPeerJsScript();
+        const peer = new window.Peer('ag-sync-' + code);
+        p2pState.peer = peer;
+        peer.on('open', () => {
+          p2pState.status = 'hosting';
+          render();
+        });
+        peer.on('connection', (conn) => setupP2pConnection(conn));
+        peer.on('error', (err) => {
+          cleanupP2pHandles();
+          p2pState.status = 'idle';
+          p2pState.code = '';
+          render();
+          showToast((err && err.message) || 'Gagal membuat sesi sambung perangkat.');
+        });
+      } catch (err) {
+        cleanupP2pHandles();
+        p2pState.status = 'idle';
+        p2pState.code = '';
+        render();
+        showToast((err && err.message) || 'Gagal memuat layanan WebRTC.');
+      }
+    }
+
+    async function connectP2pGuest(rawCode) {
+      const clean = String(rawCode || '').replace(/\D/g, '').slice(0, 6);
+      if (clean.length !== 6) { showToast('Masukkan 6 digit kode sambung.'); return; }
+      if (!navigator.onLine) { showToast('Hubungkan internet untuk menyambung perangkat.'); return; }
+      cleanupP2pHandles();
+      p2pState.tab = 'guest';
+      p2pState.code = clean;
+      p2pState.status = 'connecting';
+      render();
+      try {
+        await loadPeerJsScript();
+        const peer = new window.Peer();
+        p2pState.peer = peer;
+        peer.on('open', () => {
+          const conn = peer.connect('ag-sync-' + clean, { reliable: true });
+          setupP2pConnection(conn);
+        });
+        peer.on('error', (err) => {
+          cleanupP2pHandles();
+          p2pState.status = 'idle';
+          render();
+          showToast((err && err.message) || 'Kode tidak ditemukan atau perangkat tujuan offline.');
+        });
+      } catch (err) {
+        cleanupP2pHandles();
+        p2pState.status = 'idle';
+        render();
+        showToast((err && err.message) || 'Gagal menyambung perangkat.');
+      }
+    }
+
+    function disconnectP2p(wipeLocal = false) {
+      cleanupP2pHandles();
+      p2pState.status = 'idle';
+      p2pState.code = '';
+      p2pState.lastSyncAt = 0;
+      if (wipeLocal && !isNativeAppEnv()) {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(DRIVE_SYNC_META_KEY);
+        } catch (e) {}
+        showToast('Koneksi diputuskan & data lokal perangkat ini dihapus.');
+        setTimeout(() => location.reload(), 500);
+        return;
+      }
+      render();
+      showToast('Koneksi perangkat langsung diputuskan.');
+    }
+
+    function openP2pQrScannerModal() {
+      openModal(`
+        <div class="sec-head" style="margin-bottom:10px;">
+          <div style="font-size:15px;font-weight:800;">Scan QR Sambung Perangkat</div>
+          <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+        </div>
+        <div id="p2pQrReaderBox" style="width:100%;min-height:220px;border-radius:16px;overflow:hidden;background:#0F1117;margin-bottom:10px;"></div>
+        <div id="p2pQrStatus" style="font-size:12px;color:var(--text-sub);text-align:center;margin-bottom:10px;">Arahkan kamera ke QR Kode 6 Digit pada perangkat lain...</div>
+        <button type="button" onclick="closeModal()" class="pill-btn" style="width:100%;">Batal</button>
+      `);
+      const stEl = document.getElementById('p2pQrStatus');
+      if (typeof Html5Qrcode === 'undefined') {
+        if (stEl) stEl.textContent = 'Library kamera QR tidak tersedia.';
+        return;
+      }
+      try {
+        stopQrScanner();
+        activeQrScanner = new Html5Qrcode('p2pQrReaderBox');
+        activeQrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 190, height: 190 } },
+          (decodedText) => {
+            const raw = String(decodedText || '').trim();
+            const m = raw.match(/(?:AGSYNC\|)?(\d{6})/);
+            if (m && m[1]) {
+              closeModal();
+              connectP2pGuest(m[1]);
+            }
+          },
+          () => {}
+        ).catch(() => {
+          if (stEl) stEl.textContent = 'Izin kamera ditolak atau kamera tidak tersedia.';
+        });
+      } catch (e) {
+        if (stEl) stEl.textContent = 'Gagal mengaktifkan kamera QR.';
       }
     }
 
@@ -3280,29 +3720,19 @@
     }
     function saveLocalState() {
       try {
-        const serialized = JSON.stringify({
-          darkMode: state.darkMode,
-          cloud: state.cloud,
-          settings: state.settings,
-          students: state.students,
-          todayAttendanceDate: state.todayAttendanceDate || todayIso(),
-          todayAttendance: state.todayAttendance,
-          rubrics: state.rubrics,
-          dailyScores: state.dailyScores,
-          rekapAbsensi: state.rekapAbsensi,
-          rekapNilai: state.rekapNilai,
-          raporRows: state.raporRows,
-          smpFinalScores: state.smpFinalScores,
-          berkasCategories: state.berkasCategories,
-          customRecords: state.customRecords,
-          utsUasCalc: state.utsUasCalc,
-          kasExpenses: state.kasExpenses
-        });
+        const serialized = JSON.stringify(getSerializableAppState());
         const prevSerialized = localStorage.getItem(STORAGE_KEY);
         localStorage.setItem(STORAGE_KEY, serialized);
-        if (!isApplyingDriveData && serialized !== prevSerialized) {
-          saveDriveSyncMeta({ lastUpdatedAt: Date.now() });
+        if (!isApplyingDriveData && !isApplyingP2pData && serialized !== prevSerialized) {
+          const nowTs = Date.now();
+          saveDriveSyncMeta({ lastUpdatedAt: nowTs });
           scheduleDriveAutoSync();
+          if (p2pState.conn && p2pState.conn.open) {
+            try {
+              p2pState.conn.send({ type: 'sync', initial: false, updatedAt: nowTs, data: JSON.parse(serialized) });
+              p2pState.lastSyncAt = nowTs;
+            } catch (e) {}
+          }
         }
       } catch (e) {}
     }
@@ -5831,6 +6261,61 @@
             </div>
           `;
         })()}
+
+        ${(() => {
+          const isConn = p2pState.status === 'connected';
+          const isHost = p2pState.status === 'hosting';
+          const isBusy = p2pState.status === 'connecting';
+          const badgeCls = isConn ? 'pred-A' : (isHost || isBusy ? 'pred-C' : 'pred-B');
+          const badgeTxt = isConn ? 'Tersambung Real-Time' : isHost ? 'Menunggu Pasangan' : isBusy ? 'Menyambungkan...' : 'Tidak Terhubung';
+          return `
+            <div class="panel">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">Sambung Perangkat Langsung (QR / Kode 6 Digit)</span>
+                <span class="pred-badge ${badgeCls}">${badgeTxt}</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
+                Sinkronkan HP &amp; Laptop secara langsung (P2P WebRTC, bisa beda Wi-Fi/jarak jauh) dan gabungkan perubahan otomatis tanpa menimpa data.
+              </div>
+              ${isConn ? `
+                <div class="panel-soft" style="gap:6px;font-size:12px;">
+                  <div class="sec-head" style="margin-bottom:0;"><span>Kode Sesi</span><strong style="font-family:monospace;">${escapeHtml(p2pState.code || '-')}</strong></div>
+                  <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(p2pState.lastSyncAt))}</strong></div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Putuskan Koneksi</button>
+                  ${!isNativeAppEnv() ? `<button id="btnP2pDisconnectWipe" type="button" class="danger-btn" style="flex:1;">Putuskan &amp; Hapus Data di Perangkat Ini</button>` : ''}
+                </div>
+              ` : `
+                <div style="display:flex;gap:8px;">
+                  <button type="button" data-p2p-tab="host" class="p2p-tab-btn ${p2pState.tab === 'host' ? 'dark-pill' : 'pill-btn'}" style="flex:1;padding:8px 12px;font-size:12px;">Buat Kode &amp; QR</button>
+                  <button type="button" data-p2p-tab="guest" class="p2p-tab-btn ${p2pState.tab === 'guest' ? 'dark-pill' : 'pill-btn'}" style="flex:1;padding:8px 12px;font-size:12px;">Masukkan Kode / Scan QR</button>
+                </div>
+                ${p2pState.tab === 'host' ? `
+                  ${isHost && p2pState.code ? `
+                    <div class="panel-soft" style="align-items:center;text-align:center;gap:10px;padding:16px;">
+                      <div style="font-size:11px;font-weight:700;color:var(--text-sub);">KODE SAMBUNG 6 DIGIT</div>
+                      <div style="font-size:28px;font-weight:800;letter-spacing:0.18em;font-family:monospace;">${escapeHtml(p2pState.code)}</div>
+                      <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code)}</div>
+                      <div style="display:flex;gap:8px;width:100%;">
+                        <button id="btnP2pCopyCode" type="button" class="sky-btn" style="flex:1;">Salin Kode</button>
+                        <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Batalkan</button>
+                      </div>
+                    </div>
+                  ` : `
+                    <button id="btnP2pStartHost" type="button" class="sky-btn" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Membuat Kode...' : 'Buat Kode &amp; QR Sambung'}</button>
+                  `}
+                ` : `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input id="p2pCodeInp" type="text" inputmode="numeric" maxlength="6" value="${escapeHtml(p2pState.code)}" placeholder="Masukkan 6 digit kode..." class="ed-input" style="flex:1;min-width:160px;font-family:monospace;letter-spacing:0.12em;font-weight:800;"/>
+                    <button id="btnP2pConnect" type="button" class="dark-pill" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Menyambung...' : 'Sambungkan'}</button>
+                    <button id="btnP2pScanQr" type="button" class="sky-btn" ${isBusy ? 'disabled' : ''}>Scan QR</button>
+                  </div>
+                `}
+              `}
+            </div>
+          `;
+        })()}
       `;
     }
 
@@ -6414,6 +6899,33 @@
           const dm = getDriveSyncMeta();
           if (dm.needsReauth || !dm.accessToken) connectGoogleDrive();
           else syncWithGoogleDrive('push');
+        });
+        document.querySelectorAll('.p2p-tab-btn').forEach(btn => btn.addEventListener('click', () => {
+          p2pState.tab = btn.dataset.p2pTab;
+          render();
+        }));
+        const btnP2pHost = document.getElementById('btnP2pStartHost');
+        if (btnP2pHost) btnP2pHost.addEventListener('click', startP2pHost);
+        const btnP2pCopy = document.getElementById('btnP2pCopyCode');
+        if (btnP2pCopy) btnP2pCopy.addEventListener('click', () => copyText(p2pState.code, 'Kode 6 digit disalin!'));
+        const btnP2pConn = document.getElementById('btnP2pConnect');
+        if (btnP2pConn) btnP2pConn.addEventListener('click', () => {
+          const inp = document.getElementById('p2pCodeInp');
+          connectP2pGuest(inp ? inp.value : '');
+        });
+        const btnP2pScan = document.getElementById('btnP2pScanQr');
+        if (btnP2pScan) btnP2pScan.addEventListener('click', openP2pQrScannerModal);
+        const btnP2pDisc = document.getElementById('btnP2pDisconnect');
+        if (btnP2pDisc) btnP2pDisc.addEventListener('click', () => disconnectP2p(false));
+        const btnP2pWipe = document.getElementById('btnP2pDisconnectWipe');
+        if (btnP2pWipe) btnP2pWipe.addEventListener('click', () => {
+          openConfirmModal({
+            title: 'Putuskan & Hapus Data Lokal?',
+            message: 'Koneksi langsung akan diputuskan dan seluruh data Asisten Guru di browser perangkat ini akan dihapus.',
+            confirmText: 'Putuskan & Hapus Data',
+            danger: true,
+            onConfirm: () => disconnectP2p(true)
+          });
         });
       }
     }

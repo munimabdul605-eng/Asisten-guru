@@ -95,3 +95,20 @@ jobs:
           name: Asisten Guru ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || github.event.inputs.release_tag }}
           files: AsistenGuru.apk
           generate_release_notes: true
+
+      - name: Auto-Update Google Sheet Config
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+        env:
+          ADMIN_RELEASE_KEY: ${{ secrets.ADMIN_RELEASE_KEY }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || github.event.inputs.release_tag }}
+        run: |
+          if [ -z "$ADMIN_RELEASE_KEY" ]; then
+            echo "ADMIN_RELEASE_KEY belum diset di GitHub Secrets, lewati update Google Sheet Config."
+            exit 0
+          fi
+          CLEAN_VER="${RELEASE_TAG#v}"
+          PAYLOAD=$(jq -n --arg k "$ADMIN_RELEASE_KEY" --arg v "$CLEAN_VER" --arg n "Pembaruan versi $RELEASE_TAG" '{action:"updateReleaseConfig",adminKey:$k,version:$v,releaseNote:$n}')
+          curl -sS -L -X POST \
+            -H "Content-Type: text/plain;charset=utf-8" \
+            -d "$PAYLOAD" \
+            "https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec"

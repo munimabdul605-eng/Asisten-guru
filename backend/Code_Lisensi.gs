@@ -121,6 +121,7 @@ function doPost(e) {
     if (action === 'activateLicense') return handleActivateLicense_(req);
     if (action === 'verifyLicense') return handleVerifyLicense_(req);
     if (action === 'geminiParseFile') return handleGeminiParseFile_(req);
+    if (action === 'updateReleaseConfig') return handleUpdateReleaseConfig_(req);
     return jsonResp(false, { error: 'Action tidak dikenal: ' + action });
   } catch (err) {
     return jsonResp(false, { error: err.message || 'Kesalahan server.' });
@@ -300,6 +301,45 @@ function handleGeminiParseFile_(req) {
   sh.getRange(lic.rowNum, 9).setValue(today);
 
   return jsonResp(true, { rows: Array.isArray(rows) ? rows : [] });
+}
+
+function handleUpdateReleaseConfig_(req) {
+  const expectedKey = String(PropertiesService.getScriptProperties().getProperty('ADMIN_RELEASE_KEY') || '').trim();
+  const providedKey = String(req.adminKey || '').trim();
+  if (!expectedKey || !providedKey || providedKey !== expectedKey) {
+    return jsonResp(false, { error: 'Admin key tidak valid atau belum dikonfigurasi.' });
+  }
+
+  const version = String(req.version || '').replace(/^v/i, '').trim();
+  if (!version) {
+    return jsonResp(false, { error: 'Parameter version wajib diisi.' });
+  }
+  const releaseNote = String(req.releaseNote || '').trim();
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(LIC_CONFIG.SHEET_CONFIG);
+  if (!sh) {
+    sh = ss.insertSheet(LIC_CONFIG.SHEET_CONFIG);
+    sh.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]).setFontWeight('bold');
+  }
+
+  const upsertConfigRow = (keyName, val) => {
+    const vals = sh.getDataRange().getValues();
+    for (let i = 1; i < vals.length; i++) {
+      if (String(vals[i][0] || '').trim() === keyName) {
+        sh.getRange(i + 1, 2).setValue(val);
+        return;
+      }
+    }
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([[keyName, val]]);
+  };
+
+  upsertConfigRow('Versi_Terbaru', version);
+  if (releaseNote) {
+    upsertConfigRow('Catatan_Update', releaseNote);
+  }
+
+  return jsonResp(true, { version: version });
 }
 
 function jsonResp(ok, extra) {

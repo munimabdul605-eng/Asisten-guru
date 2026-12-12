@@ -143,3 +143,45 @@ if (fs.existsSync(logoSrc)) {
   fs.writeFileSync(path.join(drawableDir, 'splash.xml'), splashXml, 'utf8');
   console.log('[PATCH] Configured clean branded Android splash screen');
 }
+
+// 5. Patch MainActivity.java to implement ModifiedMainActivityForSocialLoginPlugin (required for Google Drive scopes)
+const mainActivityPath = path.join(androidMain, 'java', 'id', 'asistenguru', 'app', 'MainActivity.java');
+fs.mkdirSync(path.dirname(mainActivityPath), { recursive: true });
+const mainActivityJava = `package id.asistenguru.app;
+
+import android.content.Intent;
+import android.util.Log;
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginHandle;
+import ee.forgr.capacitor.social.login.GoogleProvider;
+import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+
+public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN && requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
+            PluginHandle pluginHandle = getBridge().getPlugin("SocialLogin");
+            if (pluginHandle == null) {
+                Log.i("Google Activity Result", "SocialLogin login handle is null");
+                return;
+            }
+            Plugin plugin = pluginHandle.getInstance();
+            if (!(plugin instanceof SocialLoginPlugin)) {
+                Log.i("Google Activity Result", "SocialLogin plugin instance is not SocialLoginPlugin");
+                return;
+            }
+            ((SocialLoginPlugin) plugin).handleGoogleLoginIntent(requestCode, data);
+        }
+    }
+
+    @Override
+    public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
+}
+`;
+fs.writeFileSync(mainActivityPath, mainActivityJava, 'utf8');
+console.log('[PATCH] Patched MainActivity.java for SocialLoginPlugin Google Drive scopes');

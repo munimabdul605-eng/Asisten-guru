@@ -2624,7 +2624,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.5';
+    const APP_VERSION = '1.0.6';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -2636,14 +2636,15 @@
 
     let isApplyingDriveData = false;
     let isDriveSyncing = false;
+    let isCheckingDriveMeta = false;
     let driveAutoSyncTimer = null;
 
     function getDriveSyncMeta() {
       try {
         const raw = localStorage.getItem(DRIVE_SYNC_META_KEY);
-        return raw ? JSON.parse(raw) : { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, needsReauth: false };
+        return raw ? JSON.parse(raw) : { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
       } catch (e) {
-        return { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, needsReauth: false };
+        return { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
       }
     }
     function saveDriveSyncMeta(patch) {
@@ -2663,7 +2664,7 @@
       clearTimeout(driveAutoSyncTimer);
       driveAutoSyncTimer = setTimeout(() => {
         syncWithGoogleDrive('auto');
-      }, 12000);
+      }, 1500);
     }
     function loadGoogleGsiScript() {
       return new Promise((resolve, reject) => {
@@ -2767,7 +2768,7 @@
           await cap.SocialLogin.logout({ provider: 'google' });
         }
       } catch (e) {}
-      saveDriveSyncMeta({ connected: false, accessToken: '', email: '', name: '', fileId: '', needsReauth: false });
+      saveDriveSyncMeta({ connected: false, accessToken: '', email: '', name: '', fileId: '', lastDriveModifiedTime: '', needsReauth: false });
       render();
       showToast('Akun Google Drive diputuskan. Data lokal tetap aman.');
     }
@@ -2846,8 +2847,8 @@
             `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(bodyObj)}\r\n` +
             `--${boundary}--`;
           const uploadUrl = existingFile
-            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart`
-            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,modifiedTime`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
           const upRes = await fetch(uploadUrl, {
             method: existingFile ? 'PATCH' : 'POST',
             headers: {
@@ -2868,6 +2869,7 @@
             fileId: upJson.id || (existingFile && existingFile.id) || '',
             lastUpdatedAt: updatedAt,
             lastSyncedAt: Date.now(),
+            lastDriveModifiedTime: upJson.modifiedTime || (existingFile && existingFile.modifiedTime) || meta.lastDriveModifiedTime || '',
             needsReauth: false
           });
           if (state.view === 'pengaturan') render();
@@ -2884,14 +2886,17 @@
             fileId: existingFile.id,
             lastUpdatedAt: driveUpdatedAt || Date.now(),
             lastSyncedAt: Date.now(),
+            lastDriveModifiedTime: existingFile.modifiedTime || meta.lastDriveModifiedTime || '',
             needsReauth: false
           });
           render();
           if (isUserAction) showToast(mode === 'pull' ? 'Data berhasil diambil dari Google Drive!' : 'Data terbaru berhasil dimuat dari Google Drive!');
+          else showToast('Data diperbarui otomatis dari perangkat lain');
         } else {
           saveDriveSyncMeta({
             fileId: (existingFile && existingFile.id) || meta.fileId || '',
             lastSyncedAt: Date.now(),
+            lastDriveModifiedTime: (existingFile && existingFile.modifiedTime) || meta.lastDriveModifiedTime || '',
             needsReauth: false
           });
           if (state.view === 'pengaturan') render();
@@ -2901,6 +2906,43 @@
         if (isUserAction) showToast((err && err.message) || 'Sinkronisasi Google Drive gagal.');
       } finally {
         isDriveSyncing = false;
+      }
+    }
+
+    async function checkDriveUpdatesSilent() {
+      const meta = getDriveSyncMeta();
+      if (!meta.connected || !meta.accessToken || meta.needsReauth) return;
+      if (!navigator.onLine || document.visibilityState !== 'visible') return;
+      if (isDriveSyncing || isCheckingDriveMeta) return;
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+
+      isCheckingDriveMeta = true;
+      try {
+        const metaUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
+          encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
+          '&fields=' + encodeURIComponent('files(id,modifiedTime)');
+        const res = await fetch(metaUrl, {
+          headers: { Authorization: 'Bearer ' + meta.accessToken }
+        });
+        if (res.status === 401) {
+          saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
+          if (state.view === 'pengaturan') render();
+          return;
+        }
+        if (!res.ok) return;
+        const json = await res.json();
+        const f = Array.isArray(json.files) && json.files[0] ? json.files[0] : null;
+        if (f && f.modifiedTime) {
+          const prevMs = meta.lastDriveModifiedTime ? Date.parse(meta.lastDriveModifiedTime) : 0;
+          const nextMs = Date.parse(f.modifiedTime) || 0;
+          if (!meta.lastDriveModifiedTime || (f.modifiedTime !== meta.lastDriveModifiedTime && nextMs > prevMs)) {
+            await syncWithGoogleDrive('auto');
+          }
+        }
+      } catch (e) {
+      } finally {
+        isCheckingDriveMeta = false;
       }
     }
 
@@ -6719,6 +6761,12 @@
     render();
     verifyLicense(false);
     syncWithGoogleDrive('auto');
+    setInterval(checkDriveUpdatesSilent, 5000);
+    window.addEventListener('focus', checkDriveUpdatesSilent);
+    window.addEventListener('online', checkDriveUpdatesSilent);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkDriveUpdatesSilent();
+    });
 
     (function dismissSplash() {
       const splash = document.getElementById('appSplashScreen');

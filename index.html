@@ -2624,7 +2624,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.4';
+    const APP_VERSION = '1.0.5';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -2773,8 +2773,9 @@
     }
     async function syncWithGoogleDrive(mode = 'auto') {
       const meta = getDriveSyncMeta();
+      const isUserAction = mode === 'manual' || mode === 'pull' || mode === 'push';
       if (!meta.connected || !meta.accessToken || !navigator.onLine) {
-        if (mode === 'manual' && !navigator.onLine) showToast('Sedang offline. Hubungkan internet untuk sinkronisasi.');
+        if (isUserAction && !navigator.onLine) showToast('Sedang offline. Hubungkan internet untuk sinkronisasi.');
         return;
       }
       if (isDriveSyncing) return;
@@ -2789,7 +2790,7 @@
         if (listRes.status === 401) {
           saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
           render();
-          if (mode === 'manual') showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+          if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
           return;
         }
         if (!listRes.ok) throw new Error('Gagal memeriksa file sinkronisasi di Drive.');
@@ -2804,7 +2805,7 @@
           if (dlRes.status === 401) {
             saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
             render();
-            if (mode === 'manual') showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
             return;
           }
           if (dlRes.ok) {
@@ -2814,9 +2815,29 @@
 
         const localUpdatedAt = Number(meta.lastUpdatedAt) || 0;
         const driveUpdatedAt = Number(drivePayload && drivePayload.updatedAt) || 0;
+        const hasDriveData = !!(existingFile && drivePayload && drivePayload.data && typeof drivePayload.data === 'object');
 
-        if (!existingFile || !drivePayload || localUpdatedAt >= driveUpdatedAt) {
-          const updatedAt = localUpdatedAt || Date.now();
+        let action = 'noop';
+        if (mode === 'pull') {
+          if (!hasDriveData) {
+            showToast('Belum ada data cadangan di Google Drive.');
+            return;
+          }
+          action = 'pull';
+        } else if (mode === 'push') {
+          action = 'push';
+        } else {
+          if (hasDriveData && (localUpdatedAt === 0 || driveUpdatedAt > localUpdatedAt)) {
+            action = 'pull';
+          } else if (!hasDriveData || localUpdatedAt > driveUpdatedAt) {
+            action = 'push';
+          } else {
+            action = 'noop';
+          }
+        }
+
+        if (action === 'push') {
+          const updatedAt = mode === 'push' ? Date.now() : (localUpdatedAt || Date.now());
           const boundary = '-------asistenGuruSync' + Date.now();
           const fileMeta = existingFile ? { name: DRIVE_SYNC_FILENAME } : { name: DRIVE_SYNC_FILENAME, parents: ['appDataFolder'] };
           const bodyObj = { app: 'Asisten Guru', version: APP_VERSION, updatedAt, data: state };
@@ -2838,7 +2859,7 @@
           if (upRes.status === 401) {
             saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
             render();
-            if (mode === 'manual') showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
             return;
           }
           if (!upRes.ok) throw new Error('Gagal mengunggah data ke Google Drive.');
@@ -2850,8 +2871,8 @@
             needsReauth: false
           });
           if (state.view === 'pengaturan') render();
-          if (mode === 'manual') showToast('Data berhasil disinkronkan ke Google Drive!');
-        } else if (drivePayload && drivePayload.data && typeof drivePayload.data === 'object') {
+          if (isUserAction) showToast(mode === 'push' ? 'Data lokal berhasil dikirim ke Google Drive!' : 'Data berhasil disinkronkan ke Google Drive!');
+        } else if (action === 'pull') {
           isApplyingDriveData = true;
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(drivePayload.data));
@@ -2861,15 +2882,23 @@
           }
           saveDriveSyncMeta({
             fileId: existingFile.id,
-            lastUpdatedAt: driveUpdatedAt,
+            lastUpdatedAt: driveUpdatedAt || Date.now(),
             lastSyncedAt: Date.now(),
             needsReauth: false
           });
           render();
-          if (mode === 'manual') showToast('Data terbaru berhasil dimuat dari Google Drive!');
+          if (isUserAction) showToast(mode === 'pull' ? 'Data berhasil diambil dari Google Drive!' : 'Data terbaru berhasil dimuat dari Google Drive!');
+        } else {
+          saveDriveSyncMeta({
+            fileId: (existingFile && existingFile.id) || meta.fileId || '',
+            lastSyncedAt: Date.now(),
+            needsReauth: false
+          });
+          if (state.view === 'pengaturan') render();
+          if (isUserAction) showToast('Data sudah sinkron dengan Google Drive.');
         }
       } catch (err) {
-        if (mode === 'manual') showToast((err && err.message) || 'Sinkronisasi Google Drive gagal.');
+        if (isUserAction) showToast((err && err.message) || 'Sinkronisasi Google Drive gagal.');
       } finally {
         isDriveSyncing = false;
       }
@@ -3209,7 +3238,7 @@
     }
     function saveLocalState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        const serialized = JSON.stringify({
           darkMode: state.darkMode,
           cloud: state.cloud,
           settings: state.settings,
@@ -3226,8 +3255,10 @@
           customRecords: state.customRecords,
           utsUasCalc: state.utsUasCalc,
           kasExpenses: state.kasExpenses
-        }));
-        if (!isApplyingDriveData) {
+        });
+        const prevSerialized = localStorage.getItem(STORAGE_KEY);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        if (!isApplyingDriveData && serialized !== prevSerialized) {
           saveDriveSyncMeta({ lastUpdatedAt: Date.now() });
           scheduleDriveAutoSync();
         }
@@ -3291,6 +3322,7 @@
     function getManagedClasses() {
       const set = new Set([state.settings.className]);
       (state.settings.teachingAssignments || []).forEach(t => { if (t.kelas) set.add(t.kelas); });
+      (state.students || []).forEach(s => { if (s && s.kelas) set.add(s.kelas); });
       return Array.from(set).filter(Boolean);
     }
     function getClassStudents(kelas) {
@@ -4835,8 +4867,8 @@
     }
 
     function renderDataSiswa() {
-      const kelasOpts = getManagedClasses();
-      const activeKelas = kelasOpts.includes(state.dataSiswaKelas) ? state.dataSiswaKelas : kelasOpts[0];
+      const kelasOpts = ['Semua Kelas', ...getManagedClasses()];
+      const activeKelas = kelasOpts.includes(state.dataSiswaKelas) ? state.dataSiswaKelas : 'Semua Kelas';
       state.dataSiswaKelas = activeKelas;
       const q = state.dataSiswaSearch.toLowerCase();
       const list = getClassStudents(activeKelas).filter(s => !q || s.nama.toLowerCase().includes(q) || s.nisn.includes(q));
@@ -4852,14 +4884,14 @@
           </div>
         </div>
 
-        <div class="g3" style="text-align:center;">
-          <div style="background:var(--sky-card);border-radius:18px;padding:16px 10px;"><div style="font-size:20px;font-weight:800;color:var(--sky-text);">${state.students.length}</div><div style="font-size:11px;font-weight:700;color:var(--text-sub);">Siswa Aktif</div></div>
-          <div style="background:var(--mint-card);border-radius:18px;padding:16px 10px;"><div style="font-size:20px;font-weight:800;color:var(--mint-text);">100%</div><div style="font-size:11px;font-weight:700;color:var(--text-sub);">Kartu QR Siap</div></div>
-          <div style="background:var(--lavender-card);border-radius:18px;padding:16px 10px;"><div style="font-size:20px;font-weight:800;color:var(--lavender-text);">${state.students.length}</div><div style="font-size:11px;font-weight:700;color:var(--text-sub);">Kontak WA</div></div>
-        </div>
-
         <div class="ed-list">
-          ${list.map((s, idx) => `
+          ${list.length === 0 && state.students.length > 0 ? `
+            <div class="panel" style="text-align:center;align-items:center;padding:24px 16px;gap:10px;">
+              <div style="font-size:13.5px;font-weight:800;">Tidak ada siswa di filter "${escapeHtml(activeKelas)}"${q ? ` dengan pencarian "${escapeHtml(state.dataSiswaSearch)}"` : ''}.</div>
+              <div style="font-size:12px;color:var(--text-sub);">Terdapat ${state.students.length} siswa tersimpan di kelas lain atau semua kelas.</div>
+              <button id="btnShowAllDsKelas" type="button" class="sky-btn">Tampilkan Semua Kelas</button>
+            </div>
+          ` : list.map((s, idx) => `
             <div class="ed-row filled">
               <div class="brand-left">
                 <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
@@ -5749,6 +5781,10 @@
                   <button id="btnSyncDriveNow" type="button" class="dark-pill">${dm.needsReauth ? 'Hubungkan Ulang' : 'Sinkronkan Sekarang'}</button>
                   <button id="btnDisconnectDrive" type="button" class="pill-btn">Putuskan Akun</button>
                 </div>
+                <div class="g2" style="margin-top:6px;">
+                  <button id="btnPullDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Ambil dari Drive</button>
+                  <button id="btnPushDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Kirim ke Drive</button>
+                </div>
               `}
             </div>
           `;
@@ -6119,6 +6155,8 @@
       if (dsSearch) {
         dsSearch.addEventListener('input', () => { const p = dsSearch.selectionStart; state.dataSiswaSearch = dsSearch.value; render(); const el = document.getElementById('dsSearch'); if (el) { el.focus(); try { el.setSelectionRange(p, p); } catch(e){} } });
         document.getElementById('dsKelas').addEventListener('change', (e) => { state.dataSiswaKelas = e.target.value; render(); });
+        const btnShowAllDs = document.getElementById('btnShowAllDsKelas');
+        if (btnShowAllDs) btnShowAllDs.addEventListener('click', () => { state.dataSiswaKelas = 'Semua Kelas'; state.dataSiswaSearch = ''; render(); });
         document.getElementById('btnImporSiswaFile').addEventListener('click', openImporSiswaModal);
         document.getElementById('btnAddCustomStudent').addEventListener('click', openAddCustomStudentModal);
         document.querySelectorAll('.btn-preview-qr').forEach(btn => btn.addEventListener('click', () => openQrPopup(btn.dataset.qrSid)));
@@ -6323,6 +6361,18 @@
         });
         const btnDiscDrive = document.getElementById('btnDisconnectDrive');
         if (btnDiscDrive) btnDiscDrive.addEventListener('click', disconnectGoogleDrive);
+        const btnPullDrive = document.getElementById('btnPullDrive');
+        if (btnPullDrive) btnPullDrive.addEventListener('click', () => {
+          const dm = getDriveSyncMeta();
+          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive();
+          else syncWithGoogleDrive('pull');
+        });
+        const btnPushDrive = document.getElementById('btnPushDrive');
+        if (btnPushDrive) btnPushDrive.addEventListener('click', () => {
+          const dm = getDriveSyncMeta();
+          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive();
+          else syncWithGoogleDrive('push');
+        });
       }
     }
 

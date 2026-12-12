@@ -5168,42 +5168,200 @@
       });
     }
 
-    // ==================== FULL SECTION: PENGATURAN (1 TAHAP) ====================
+    // ==================== FULL SECTION: PENGATURAN (3 SUB-TAB) ====================
+    function capturePengaturanDraft() {
+      const elSchool = document.getElementById('setSchool');
+      const elTeacher = document.getElementById('setTeacher');
+      const elClass = document.getElementById('setClass');
+      const elTA = document.getElementById('setTA');
+      const elKktp = document.getElementById('setKktp');
+      const elWTugas = document.getElementById('setWTugas');
+      const elWSikap = document.getElementById('setWSikap');
+      const elWKet = document.getElementById('setWKet');
+      const elWUts = document.getElementById('setWUts');
+      const elWUas = document.getElementById('setWUas');
+      if (elSchool) state.settings.schoolName = elSchool.value.trim();
+      if (elTeacher) state.settings.teacherName = elTeacher.value.trim();
+      if (elClass) state.settings.className = elClass.value.trim();
+      if (elTA) state.settings.tahunAjaran = elTA.value.trim();
+      if (elKktp) state.settings.kktp = Number(elKktp.value) || 75;
+      if (elWTugas || elWSikap || elWKet || elWUts || elWUas) {
+        state.settings.weights = {
+          tugas: elWTugas ? (Number(elWTugas.value) || 0) : state.settings.weights.tugas,
+          sikap: elWSikap ? (Number(elWSikap.value) || 0) : state.settings.weights.sikap,
+          keterampilan: elWKet ? (Number(elWKet.value) || 0) : state.settings.weights.keterampilan,
+          uts: elWUts ? (Number(elWUts.value) || 0) : state.settings.weights.uts,
+          uas: elWUas ? (Number(elWUas.value) || 0) : state.settings.weights.uas
+        };
+      }
+    }
+
+    function openPhotoCropModal(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        const frameSize = 240;
+        const baseScale = Math.max(frameSize / (img.naturalWidth || 1), frameSize / (img.naturalHeight || 1));
+        let zoom = 1;
+        let offsetX = 0;
+        let offsetY = 0;
+        let dragging = false;
+        let startX = 0;
+        let startY = 0;
+        let startOffX = 0;
+        let startOffY = 0;
+
+        openModal(`
+          <div class="sec-head" style="margin-bottom:10px;">
+            <div style="font-size:15px;font-weight:800;">Sesuaikan Foto Profil (1:1)</div>
+            <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+          </div>
+          <div style="font-size:12px;color:var(--text-sub);margin-bottom:12px;">Geser posisi foto dan atur zoom agar pas di kotak 1:1.</div>
+          <div style="display:flex;justify-content:center;margin-bottom:14px;">
+            <div id="cropFrame" style="width:240px;height:240px;overflow:hidden;border-radius:20px;border:2px solid var(--sky-cta);touch-action:none;cursor:grab;position:relative;user-select:none;background:var(--muted-bg);">
+              <img id="cropPreviewImg" src="${dataUrl}" alt="Preview Crop" draggable="false" style="position:absolute;left:50%;top:50%;max-width:none;max-height:none;pointer-events:none;transform-origin:center center;"/>
+              <div style="position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;">
+                <div style="border-right:1px solid rgba(255,255,255,0.28);border-bottom:1px solid rgba(255,255,255,0.28);"></div>
+                <div style="border-right:1px solid rgba(255,255,255,0.28);border-bottom:1px solid rgba(255,255,255,0.28);"></div>
+                <div style="border-bottom:1px solid rgba(255,255,255,0.28);"></div>
+                <div style="border-right:1px solid rgba(255,255,255,0.28);border-bottom:1px solid rgba(255,255,255,0.28);"></div>
+                <div style="border-right:1px solid rgba(255,255,255,0.28);border-bottom:1px solid rgba(255,255,255,0.28);"></div>
+                <div style="border-bottom:1px solid rgba(255,255,255,0.28);"></div>
+                <div style="border-right:1px solid rgba(255,255,255,0.28);"></div>
+                <div style="border-right:1px solid rgba(255,255,255,0.28);"></div>
+                <div></div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <div class="sec-head" style="margin-bottom:6px;">
+              <span class="field-label" style="margin:0;">Zoom Foto</span>
+              <span id="cropZoomVal" style="font-size:12px;font-weight:800;color:var(--sky-text);">100%</span>
+            </div>
+            <input id="cropZoomInp" type="range" min="1" max="3" step="0.05" value="1" style="width:100%;accent-color:var(--sky-cta);"/>
+          </div>
+          <div class="g2">
+            <button id="btnCropCancel" type="button" class="pill-btn">Batal</button>
+            <button id="btnCropApply" type="button" class="dark-pill">Terapkan Foto</button>
+          </div>
+        `);
+
+        const cropFrame = document.getElementById('cropFrame');
+        const previewImg = document.getElementById('cropPreviewImg');
+        const zoomInp = document.getElementById('cropZoomInp');
+        const zoomVal = document.getElementById('cropZoomVal');
+
+        function clampAndDraw() {
+          const drawW = img.naturalWidth * baseScale * zoom;
+          const drawH = img.naturalHeight * baseScale * zoom;
+          const maxX = Math.max(0, (drawW - frameSize) / 2);
+          const maxY = Math.max(0, (drawH - frameSize) / 2);
+          offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
+          offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
+          previewImg.style.width = `${drawW}px`;
+          previewImg.style.height = `${drawH}px`;
+          previewImg.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px))`;
+          if (zoomVal) zoomVal.textContent = `${Math.round(zoom * 100)}%`;
+        }
+        clampAndDraw();
+
+        cropFrame.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          startOffX = offsetX;
+          startOffY = offsetY;
+          cropFrame.style.cursor = 'grabbing';
+          if (cropFrame.setPointerCapture) cropFrame.setPointerCapture(e.pointerId);
+        });
+        cropFrame.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          offsetX = startOffX + (e.clientX - startX);
+          offsetY = startOffY + (e.clientY - startY);
+          clampAndDraw();
+        });
+        const stopDrag = () => {
+          dragging = false;
+          cropFrame.style.cursor = 'grab';
+        };
+        cropFrame.addEventListener('pointerup', stopDrag);
+        cropFrame.addEventListener('pointercancel', stopDrag);
+
+        zoomInp.addEventListener('input', () => {
+          zoom = Number(zoomInp.value) || 1;
+          clampAndDraw();
+        });
+
+        document.getElementById('btnCropCancel').addEventListener('click', closeModal);
+        document.getElementById('btnCropApply').addEventListener('click', () => {
+          const outSize = 320;
+          const ratio = outSize / frameSize;
+          const drawW = img.naturalWidth * baseScale * zoom;
+          const drawH = img.naturalHeight * baseScale * zoom;
+          const canvas = document.createElement('canvas');
+          canvas.width = outSize;
+          canvas.height = outSize;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, outSize, outSize);
+          const dx = (outSize - drawW * ratio) / 2 + offsetX * ratio;
+          const dy = (outSize - drawH * ratio) / 2 + offsetY * ratio;
+          ctx.drawImage(img, dx, dy, drawW * ratio, drawH * ratio);
+          state.settings.photoDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+          saveLocalState();
+          closeModal();
+          render();
+          showToast('Foto profil guru diperbarui!');
+        });
+      };
+      img.onerror = () => showToast('Gagal memuat gambar yang dipilih.');
+      img.src = dataUrl;
+    }
+
     function renderPengaturan() {
+      state.settingsTab = state.settingsTab || 'profil';
+      const activeTab = state.settingsTab;
       const st = state.settings;
       const w = st.weights;
       const sumW = w.tugas + w.sikap + w.keterampilan + w.uts + w.uas;
 
-      return `
-        <div class="hero-split">
-          <div class="panel">
-            <div class="sec-title">Identitas Sekolah & Profil Guru</div>
-            <div style="display:flex;align-items:center;gap:14px;">
-              ${st.photoDataUrl
-                ? `<img src="${st.photoDataUrl}" alt="Foto Guru" style="width:62px;height:62px;border-radius:18px;object-fit:cover;border:2px solid var(--sky-cta);"/>`
-                : `<div class="dark-sq" style="width:62px;height:62px;border-radius:18px;font-size:16px;">GR</div>`
-              }
-              <div>
-                <label class="sky-btn" style="padding:8px 14px;font-size:11.5px;cursor:pointer;">
-                  <input id="setPhotoInp" type="file" accept="image/*" class="hidden"/>
-                  Unggah Foto Profil Guru
-                </label>
+      const tabsHtml = `
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+          <button type="button" data-set-tab="profil" class="set-tab-btn ${activeTab === 'profil' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 16px;font-size:12.5px;">Profil &amp; Sekolah</button>
+          <button type="button" data-set-tab="penilaian" class="set-tab-btn ${activeTab === 'penilaian' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 16px;font-size:12.5px;">Penilaian &amp; Mapel</button>
+          <button type="button" data-set-tab="lisensi" class="set-tab-btn ${activeTab === 'lisensi' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 16px;font-size:12.5px;">Lisensi &amp; Backup</button>
+        </div>
+      `;
 
+      if (activeTab === 'profil') {
+        return `
+          ${tabsHtml}
+          <div class="hero-split">
+            <div class="panel">
+              <div class="sec-title">Identitas Sekolah &amp; Profil Guru</div>
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                ${st.photoDataUrl
+                  ? `<img src="${st.photoDataUrl}" alt="Foto Guru" style="width:62px;height:62px;border-radius:18px;object-fit:cover;border:2px solid var(--sky-cta);"/>`
+                  : `<div class="dark-sq" style="width:62px;height:62px;border-radius:18px;font-size:16px;">GR</div>`
+                }
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                  <label class="sky-btn" style="padding:8px 14px;font-size:11.5px;cursor:pointer;">
+                    <input id="setPhotoInp" type="file" accept="image/*" class="hidden"/>
+                    Unggah Foto Profil Guru
+                  </label>
+                  ${st.photoDataUrl ? `<button id="btnDelPhoto" type="button" class="pill-btn" style="padding:7px 12px;font-size:11.5px;color:var(--danger-text);border-color:var(--danger-bg);">Hapus Foto</button>` : ''}
+                </div>
+              </div>
+
+              <div><label class="field-label">Nama Sekolah</label><input id="setSchool" type="text" value="${escapeHtml(st.schoolName)}" class="ed-input"/></div>
+              <div><label class="field-label">Nama Guru / Wali Kelas</label><input id="setTeacher" type="text" value="${escapeHtml(st.teacherName)}" class="ed-input"/></div>
+              <div class="g2">
+                <div><label class="field-label">Kelas yang Diampu</label><input id="setClass" type="text" value="${escapeHtml(st.className)}" class="ed-input"/></div>
+                <div><label class="field-label">Tahun Ajaran</label><input id="setTA" type="text" value="${escapeHtml(st.tahunAjaran)}" class="ed-input"/></div>
               </div>
             </div>
 
-            <div><label class="field-label">Nama Sekolah</label><input id="setSchool" type="text" value="${escapeHtml(st.schoolName)}" class="ed-input"/></div>
-            <div><label class="field-label">Nama Guru / Wali Kelas</label><input id="setTeacher" type="text" value="${escapeHtml(st.teacherName)}" class="ed-input"/></div>
-            <div class="g2">
-              <div><label class="field-label">Kelas yang Diampu</label><input id="setClass" type="text" value="${escapeHtml(st.className)}" class="ed-input"/></div>
-              <div><label class="field-label">Tahun Ajaran</label><input id="setTA" type="text" value="${escapeHtml(st.tahunAjaran)}" class="ed-input"/></div>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:16px;">
             <div class="panel">
               <div class="sec-title">Opsi Status Guru (2 Mode)</div>
-
               <div class="g2">
                 <button type="button" data-role-opt="sd" class="role-opt-btn" style="text-align:left;padding:14px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === 'sd' ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === 'sd' ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
                   <div style="font-size:13px;font-weight:800;">Guru Wali SD</div>
@@ -5215,10 +5373,19 @@
                 </button>
               </div>
             </div>
+          </div>
 
+          <button id="btnSaveSettings" type="button" class="dark-pill" style="max-width:280px;padding:13px 22px;">Simpan Pengaturan</button>
+        `;
+      }
+
+      if (activeTab === 'penilaian') {
+        return `
+          ${tabsHtml}
+          <div class="hero-split">
             <div class="panel">
               <div class="sec-head" style="margin-bottom:0;">
-                <span class="sec-title">KKTP & Bobot Nilai Rapor</span>
+                <span class="sec-title">KKTP &amp; Bobot Nilai Rapor</span>
                 <span style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:${sumW === 100 ? 'var(--mint-card)' : 'var(--butter-card)'};color:${sumW === 100 ? 'var(--mint-text)' : 'var(--butter-text)'};">Total: ${sumW}%</span>
               </div>
               <div class="g3">
@@ -5229,8 +5396,12 @@
                 <div><label class="field-label">UTS (%)</label><input id="setWUts" type="number" value="${w.uts}" class="ed-input"/></div>
                 <div><label class="field-label">UAS (%)</label><input id="setWUas" type="number" value="${w.uas}" class="ed-input"/></div>
               </div>
+            </div>
+
+            <div class="panel">
+              <div class="sec-title">Kelas Ajar &amp; Mata Pelajaran Aktif</div>
               <div>
-                <label class="field-label">Kelas & Mapel yang Diajar (Wali & Mapel)</label>
+                <label class="field-label">Kelas &amp; Mapel yang Diajar (Wali &amp; Mapel)</label>
                 <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">
                   ${(st.teachingAssignments || []).map((t, i) => `
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--muted-bg);font-size:11.5px;font-weight:700;">
@@ -5239,7 +5410,7 @@
                     </div>
                   `).join('')}
                 </div>
-                <div class="g3" style="grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:10px;">
+                <div class="g3" style="grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:12px;">
                   <input id="newTaKelas" type="text" placeholder="Kelas (mis: 5B)" class="ed-input"/>
                   <input id="newTaMapel" type="text" placeholder="Mapel (mis: Matematika)" class="ed-input"/>
                   <button id="btnAddTa" type="button" class="sky-btn" style="padding:8px 12px;">+ Kelas Ajar</button>
@@ -5262,8 +5433,13 @@
               </div>
             </div>
           </div>
-        </div>
 
+          <button id="btnSaveSettings" type="button" class="dark-pill" style="max-width:280px;padding:13px 22px;">Simpan Pengaturan</button>
+        `;
+      }
+
+      return `
+        ${tabsHtml}
         <div class="hero-split">
           <div class="panel">
             <div class="sec-head" style="margin-bottom:0;">
@@ -5299,8 +5475,6 @@
             </div>
           </div>
         </div>
-
-        <button id="btnSaveSettings" type="button" class="dark-pill" style="max-width:280px;padding:13px 22px;">Simpan Pengaturan</button>
       `;
     }
 
@@ -5739,15 +5913,32 @@
       const copyKas = document.getElementById('btnCopyKasWa');
       if (copyKas) copyKas.addEventListener('click', () => copyText(copyKas.dataset.waMsg, 'Rekap Pencatatan disalin untuk Grup WA!'));
 
-      const setPhoto = document.getElementById('setPhotoInp');
-      if (setPhoto) {
-        setPhoto.addEventListener('change', () => {
-          const file = setPhoto.files[0]; if (!file) return;
+      if (state.view === 'pengaturan') {
+        document.querySelectorAll('.set-tab-btn').forEach(btn => btn.addEventListener('click', () => {
+          capturePengaturanDraft();
+          state.settingsTab = btn.dataset.setTab;
+          render();
+        }));
+        const setPhoto = document.getElementById('setPhotoInp');
+        if (setPhoto) setPhoto.addEventListener('change', () => {
+          const file = setPhoto.files && setPhoto.files[0];
+          setPhoto.value = '';
+          if (!file) return;
+          capturePengaturanDraft();
           const reader = new FileReader();
-          reader.onload = () => { state.settings.photoDataUrl = reader.result; render(); showToast('Foto profil guru diperbarui!'); };
+          reader.onload = () => openPhotoCropModal(reader.result);
           reader.readAsDataURL(file);
         });
+        const btnDelPhoto = document.getElementById('btnDelPhoto');
+        if (btnDelPhoto) btnDelPhoto.addEventListener('click', () => {
+          capturePengaturanDraft();
+          state.settings.photoDataUrl = '';
+          saveLocalState();
+          render();
+          showToast('Foto profil dihapus.');
+        });
         document.querySelectorAll('.role-opt-btn').forEach(btn => btn.addEventListener('click', () => {
+          capturePengaturanDraft();
           const role = btn.dataset.roleOpt;
           state.settings.role = role;
           state.settings.schoolName = ROLE_PRESETS[role].school;
@@ -5757,13 +5948,25 @@
           state.calc.mapel = state.settings.mapel[0];
           render(); showToast(`Mode diubah ke ${ROLE_PRESETS[role].label}`);
         }));
-        document.querySelectorAll('.del-mapel-btn').forEach(btn => btn.addEventListener('click', () => { state.settings.mapel.splice(Number(btn.dataset.delMapel), 1); render(); }));
-        document.querySelectorAll('.del-ta-btn').forEach(b => b.addEventListener('click', () => { state.settings.teachingAssignments.splice(Number(b.dataset.delTa), 1); render(); }));
-        document.getElementById('btnAddTa').addEventListener('click', () => {
+        document.querySelectorAll('.del-mapel-btn').forEach(btn => btn.addEventListener('click', () => {
+          capturePengaturanDraft();
+          state.settings.mapel.splice(Number(btn.dataset.delMapel), 1);
+          render();
+        }));
+        document.querySelectorAll('.del-ta-btn').forEach(b => b.addEventListener('click', () => {
+          capturePengaturanDraft();
+          state.settings.teachingAssignments.splice(Number(b.dataset.delTa), 1);
+          render();
+        }));
+        const btnAddTa = document.getElementById('btnAddTa');
+        if (btnAddTa) btnAddTa.addEventListener('click', () => {
+          capturePengaturanDraft();
           const k = document.getElementById('newTaKelas').value.trim(), m = document.getElementById('newTaMapel').value.trim();
           if (k && m) { if (!state.settings.teachingAssignments) state.settings.teachingAssignments = []; state.settings.teachingAssignments.push({ kelas: k, mapel: m, isWali: k === state.settings.className }); render(); }
         });
-        document.getElementById('btnAddMapel').addEventListener('click', () => {
+        const btnAddMapel = document.getElementById('btnAddMapel');
+        if (btnAddMapel) btnAddMapel.addEventListener('click', () => {
+          capturePengaturanDraft();
           const val = document.getElementById('newMapelInp').value.trim();
           if (val) { state.settings.mapel.push(val); render(); }
         });
@@ -5825,19 +6028,9 @@
             restoreInp.value = '';
           }
         });
-        document.getElementById('btnSaveSettings').addEventListener('click', () => {
-          state.settings.schoolName = document.getElementById('setSchool').value.trim() || state.settings.schoolName;
-          state.settings.teacherName = document.getElementById('setTeacher').value.trim() || state.settings.teacherName;
-          state.settings.className = document.getElementById('setClass').value.trim() || state.settings.className;
-          state.settings.tahunAjaran = document.getElementById('setTA').value.trim() || state.settings.tahunAjaran;
-          state.settings.kktp = Number(document.getElementById('setKktp').value) || 75;
-          state.settings.weights = {
-            tugas: Number(document.getElementById('setWTugas').value) || 0,
-            sikap: Number(document.getElementById('setWSikap').value) || 0,
-            keterampilan: Number(document.getElementById('setWKet').value) || 0,
-            uts: Number(document.getElementById('setWUts').value) || 0,
-            uas: Number(document.getElementById('setWUas').value) || 0
-          };
+        const btnSaveSet = document.getElementById('btnSaveSettings');
+        if (btnSaveSet) btnSaveSet.addEventListener('click', () => {
+          capturePengaturanDraft();
           saveLocalState();
           render();
           showToast('Pengaturan berhasil disimpan!');

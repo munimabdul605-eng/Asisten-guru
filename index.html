@@ -2834,9 +2834,9 @@
     function getDriveSyncMeta() {
       try {
         const raw = localStorage.getItem(DRIVE_SYNC_META_KEY);
-        return raw ? JSON.parse(raw) : { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
+        return raw ? JSON.parse(raw) : { connected: false, email: '', name: '', accessToken: '', tokenObtainedAt: 0, fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
       } catch (e) {
-        return { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
+        return { connected: false, email: '', name: '', accessToken: '', tokenObtainedAt: 0, fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
       }
     }
     function saveDriveSyncMeta(patch) {
@@ -2941,6 +2941,7 @@
         saveDriveSyncMeta({
           connected: true,
           accessToken,
+          tokenObtainedAt: Date.now(),
           email: email || 'Akun Google Terhubung',
           name: name || '',
           needsReauth: false
@@ -2960,14 +2961,89 @@
           await cap.SocialLogin.logout({ provider: 'google' });
         }
       } catch (e) {}
-      saveDriveSyncMeta({ connected: false, accessToken: '', email: '', name: '', fileId: '', lastDriveModifiedTime: '', needsReauth: false });
+      saveDriveSyncMeta({ connected: false, accessToken: '', tokenObtainedAt: 0, email: '', name: '', fileId: '', lastDriveModifiedTime: '', needsReauth: false });
       render();
       showToast('Akun Google Drive diputuskan. Data lokal tetap aman.');
     }
+
+    let pendingDriveRefreshPromise = null;
+    async function refreshGoogleDriveTokenSilent() {
+      if (pendingDriveRefreshPromise) return pendingDriveRefreshPromise;
+      pendingDriveRefreshPromise = (async () => {
+        const meta = getDriveSyncMeta();
+        if (!meta.connected || !navigator.onLine) return '';
+        try {
+          let accessToken = '';
+          const cap = window.Capacitor && window.Capacitor.Plugins;
+          if (isNativeAppEnv() && cap && cap.SocialLogin && typeof cap.SocialLogin.refresh === 'function') {
+            await cap.SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } });
+            const res = await cap.SocialLogin.refresh({ provider: 'google' });
+            const r = (res && res.result) ? res.result : (res || {});
+            accessToken = (r.accessToken && (r.accessToken.token || r.accessToken)) || r.token || '';
+          } else if (!isNativeAppEnv()) {
+            await loadGoogleGsiScript();
+            accessToken = await new Promise((resolve) => {
+              let settled = false;
+              const finish = (tok) => { if (!settled) { settled = true; resolve(tok || ''); } };
+              const timer = setTimeout(() => finish(''), 8000);
+              try {
+                const client = window.google.accounts.oauth2.initTokenClient({
+                  client_id: GOOGLE_WEB_CLIENT_ID,
+                  scope: DRIVE_SYNC_SCOPE,
+                  hint: meta.email || undefined,
+                  callback: (resp) => {
+                    clearTimeout(timer);
+                    finish(resp && resp.access_token ? resp.access_token : '');
+                  },
+                  error_callback: () => {
+                    clearTimeout(timer);
+                    finish('');
+                  }
+                });
+                client.requestAccessToken({ prompt: '' });
+              } catch (e) {
+                clearTimeout(timer);
+                finish('');
+              }
+            });
+          }
+          if (accessToken) {
+            saveDriveSyncMeta({ accessToken, tokenObtainedAt: Date.now(), needsReauth: false });
+            return accessToken;
+          }
+          return '';
+        } catch (e) {
+          return '';
+        } finally {
+          pendingDriveRefreshPromise = null;
+        }
+      })();
+      return pendingDriveRefreshPromise;
+    }
+
+    async function driveAuthedFetch(url, options = {}) {
+      let meta = getDriveSyncMeta();
+      let token = meta.accessToken || '';
+      const tokenAgeMs = meta.tokenObtainedAt ? (Date.now() - Number(meta.tokenObtainedAt)) : Infinity;
+      if (!token || tokenAgeMs > 50 * 60 * 1000) {
+        const refreshed = await refreshGoogleDriveTokenSilent();
+        if (refreshed) token = refreshed;
+      }
+      const makeHeaders = (tok) => ({ ...(options.headers || {}), Authorization: 'Bearer ' + tok });
+      let res = await fetch(url, { ...options, headers: makeHeaders(token) });
+      if (res.status === 401) {
+        const refreshed = await refreshGoogleDriveTokenSilent();
+        if (refreshed) {
+          res = await fetch(url, { ...options, headers: makeHeaders(refreshed) });
+        }
+      }
+      return res;
+    }
+
     async function syncWithGoogleDrive(mode = 'auto') {
       const meta = getDriveSyncMeta();
       const isUserAction = mode === 'manual' || mode === 'pull' || mode === 'push';
-      if (!meta.connected || !meta.accessToken || !navigator.onLine) {
+      if (!meta.connected || (!meta.accessToken && meta.needsReauth) || !navigator.onLine) {
         if (isUserAction && !navigator.onLine) showToast('Sedang offline. Hubungkan internet untuk sinkronisasi.');
         return;
       }
@@ -2977,9 +3053,7 @@
         const listUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
           encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
           '&fields=' + encodeURIComponent('files(id,name,modifiedTime)');
-        const listRes = await fetch(listUrl, {
-          headers: { Authorization: 'Bearer ' + meta.accessToken }
-        });
+        const listRes = await driveAuthedFetch(listUrl);
         if (listRes.status === 401) {
           saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
           render();
@@ -2992,9 +3066,7 @@
 
         let drivePayload = null;
         if (existingFile && existingFile.id) {
-          const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existingFile.id)}?alt=media`, {
-            headers: { Authorization: 'Bearer ' + meta.accessToken }
-          });
+          const dlRes = await driveAuthedFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existingFile.id)}?alt=media`);
           if (dlRes.status === 401) {
             saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
             render();
@@ -3050,10 +3122,9 @@
             `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(fileMeta)}\r\n` +
             `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(bodyObj)}\r\n` +
             `--${boundary}--`;
-          const upRes = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,modifiedTime`, {
+          const upRes = await driveAuthedFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,modifiedTime`, {
             method: 'PATCH',
             headers: {
-              Authorization: 'Bearer ' + meta.accessToken,
               'Content-Type': `multipart/related; boundary=${boundary}`
             },
             body: multipartBody
@@ -3087,10 +3158,9 @@
           const uploadUrl = existingFile
             ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,modifiedTime`
             : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
-          const upRes = await fetch(uploadUrl, {
+          const upRes = await driveAuthedFetch(uploadUrl, {
             method: existingFile ? 'PATCH' : 'POST',
             headers: {
-              Authorization: 'Bearer ' + meta.accessToken,
               'Content-Type': `multipart/related; boundary=${boundary}`
             },
             body: multipartBody
@@ -3160,9 +3230,7 @@
         const metaUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
           encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
           '&fields=' + encodeURIComponent('files(id,modifiedTime)');
-        const res = await fetch(metaUrl, {
-          headers: { Authorization: 'Bearer ' + meta.accessToken }
-        });
+        const res = await driveAuthedFetch(metaUrl);
         if (res.status === 401) {
           saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
           if (state.view === 'pengaturan') render();

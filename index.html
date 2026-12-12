@@ -2307,6 +2307,89 @@
       100% { transform: translateX(220%); }
     }
 
+    /* ===== RESPONSIVE TABLET & DESKTOP LAYOUT ===== */
+    @media (min-width: 520px) and (max-width: 959px) {
+      .mobile-bottom-bar {
+        left: 50% !important;
+        right: auto !important;
+        width: calc(100% - 32px) !important;
+        max-width: 376px !important;
+        transform: translateX(-50%) !important;
+        bottom: 20px !important;
+      }
+      .aether-shell {
+        border: 1px solid rgba(20, 23, 31, 0.08) !important;
+        border-radius: 28px !important;
+      }
+      html.dark .aether-shell {
+        border-color: rgba(255, 255, 255, 0.08) !important;
+      }
+    }
+
+    @media (min-width: 960px) {
+      body {
+        background: var(--canvas-bg) !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .aether-shell {
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: 100dvh !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        display: flex !important;
+        flex-direction: row !important;
+      }
+      .aether-sidebar {
+        position: sticky !important;
+        top: 0 !important;
+        height: 100dvh !important;
+        width: 260px !important;
+        flex-shrink: 0 !important;
+        transform: none !important;
+        box-shadow: none !important;
+        background: var(--sheet-bg) !important;
+        border-right: 1px solid var(--border) !important;
+        padding: 20px 14px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        z-index: 20 !important;
+      }
+      .aether-sidebar .desktop-only {
+        display: block !important;
+      }
+      .side-collapse-btn.mobile-only,
+      .sidebar-backdrop,
+      .mobile-bottom-bar {
+        display: none !important;
+      }
+      .aether-main {
+        flex: 1 !important;
+        min-width: 0 !important;
+      }
+      .aether-topbar {
+        padding: 16px 32px 12px !important;
+      }
+      .aether-body {
+        padding: 16px 32px 48px !important;
+        max-width: 1180px !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+      }
+      .modal-box {
+        max-width: 560px !important;
+        border-radius: 24px !important;
+      }
+      .select-sheet-box {
+        max-width: 440px !important;
+        border-radius: 20px !important;
+        margin: auto !important;
+      }
+    }
+
   </style>
   <script defer src="./libs/jspdf.umd.min.js"></script>
   <script defer src="./libs/jspdf.plugin.autotable.min.js"></script>

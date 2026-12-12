@@ -2624,11 +2624,256 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.1';
+    const APP_VERSION = '1.0.2';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
     const LICENSE_STATE_KEY = 'asisten_guru_license_state';
+    const GOOGLE_WEB_CLIENT_ID = '48723932794-m3on9cvs3rjjmvodip0jo80ql7l2agde.apps.googleusercontent.com';
+    const DRIVE_SYNC_META_KEY = 'asisten_guru_drive_sync_meta';
+    const DRIVE_SYNC_FILENAME = 'asisten_guru_sync.json';
+    const DRIVE_SYNC_SCOPE = 'https://www.googleapis.com/auth/drive.appdata email profile';
+
+    let isApplyingDriveData = false;
+    let isDriveSyncing = false;
+    let driveAutoSyncTimer = null;
+
+    function getDriveSyncMeta() {
+      try {
+        const raw = localStorage.getItem(DRIVE_SYNC_META_KEY);
+        return raw ? JSON.parse(raw) : { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, needsReauth: false };
+      } catch (e) {
+        return { connected: false, email: '', name: '', accessToken: '', fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, needsReauth: false };
+      }
+    }
+    function saveDriveSyncMeta(patch) {
+      const next = { ...getDriveSyncMeta(), ...(patch || {}) };
+      try { localStorage.setItem(DRIVE_SYNC_META_KEY, JSON.stringify(next)); } catch (e) {}
+      return next;
+    }
+    function formatDriveSyncTime(ts) {
+      if (!ts) return 'Belum pernah';
+      try {
+        return new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return '-'; }
+    }
+    function scheduleDriveAutoSync() {
+      const meta = getDriveSyncMeta();
+      if (!meta.connected || !meta.accessToken || meta.needsReauth || !navigator.onLine) return;
+      clearTimeout(driveAutoSyncTimer);
+      driveAutoSyncTimer = setTimeout(() => {
+        syncWithGoogleDrive('auto');
+      }, 12000);
+    }
+    function loadGoogleGsiScript() {
+      return new Promise((resolve, reject) => {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+          resolve();
+          return;
+        }
+        if (!navigator.onLine) {
+          reject(new Error('Sedang offline. Hubungkan internet untuk masuk Google.'));
+          return;
+        }
+        const existing = document.getElementById('google-gsi-client-js');
+        if (existing) {
+          existing.addEventListener('load', () => resolve(), { once: true });
+          existing.addEventListener('error', () => reject(new Error('Gagal memuat layanan Google Sign-In.')), { once: true });
+          return;
+        }
+        const s = document.createElement('script');
+        s.id = 'google-gsi-client-js';
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.defer = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Gagal memuat Google Sign-In. Periksa koneksi internet.'));
+        document.head.appendChild(s);
+      });
+    }
+    async function connectGoogleDrive() {
+      if (!navigator.onLine) {
+        showToast('Hubungkan internet untuk menghubungkan Google Drive.');
+        return;
+      }
+      try {
+        let accessToken = '';
+        let email = '';
+        let name = '';
+        const cap = window.Capacitor && window.Capacitor.Plugins;
+        if (isNativeAppEnv() && cap && cap.SocialLogin) {
+          await cap.SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } });
+          const res = await cap.SocialLogin.login({
+            provider: 'google',
+            options: { scopes: ['https://www.googleapis.com/auth/drive.appdata', 'email', 'profile'] }
+          });
+          const r = (res && res.result) ? res.result : (res || {});
+          accessToken = (r.accessToken && (r.accessToken.token || r.accessToken)) || r.token || '';
+          const prof = r.profile || r.user || {};
+          email = prof.email || r.email || '';
+          name = prof.name || prof.displayName || r.name || '';
+        } else {
+          await loadGoogleGsiScript();
+          accessToken = await new Promise((resolve, reject) => {
+            try {
+              const client = window.google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_WEB_CLIENT_ID,
+                scope: DRIVE_SYNC_SCOPE,
+                callback: (resp) => {
+                  if (resp && resp.access_token) resolve(resp.access_token);
+                  else reject(new Error((resp && (resp.error_description || resp.error)) || 'Login Google dibatalkan.'));
+                },
+                error_callback: (err) => reject(new Error((err && err.message) || 'Gagal membuka jendela login Google.'))
+              });
+              client.requestAccessToken({ prompt: '' });
+            } catch (e) { reject(e); }
+          });
+        }
+        if (!accessToken) {
+          showToast('Token akses Google tidak diterima.');
+          return;
+        }
+        if (!email) {
+          try {
+            const uRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+              headers: { Authorization: 'Bearer ' + accessToken }
+            });
+            if (uRes.ok) {
+              const u = await uRes.json();
+              email = u.email || '';
+              name = u.name || '';
+            }
+          } catch (e) {}
+        }
+        saveDriveSyncMeta({
+          connected: true,
+          accessToken,
+          email: email || 'Akun Google Terhubung',
+          name: name || '',
+          needsReauth: false
+        });
+        showToast('Google Drive berhasil terhubung!');
+        render();
+        await syncWithGoogleDrive('manual');
+      } catch (err) {
+        showToast((err && err.message) || 'Gagal menghubungkan Google Drive.');
+      }
+    }
+    async function disconnectGoogleDrive() {
+      clearTimeout(driveAutoSyncTimer);
+      try {
+        const cap = window.Capacitor && window.Capacitor.Plugins;
+        if (isNativeAppEnv() && cap && cap.SocialLogin && typeof cap.SocialLogin.logout === 'function') {
+          await cap.SocialLogin.logout({ provider: 'google' });
+        }
+      } catch (e) {}
+      saveDriveSyncMeta({ connected: false, accessToken: '', email: '', name: '', fileId: '', needsReauth: false });
+      render();
+      showToast('Akun Google Drive diputuskan. Data lokal tetap aman.');
+    }
+    async function syncWithGoogleDrive(mode = 'auto') {
+      const meta = getDriveSyncMeta();
+      if (!meta.connected || !meta.accessToken || !navigator.onLine) {
+        if (mode === 'manual' && !navigator.onLine) showToast('Sedang offline. Hubungkan internet untuk sinkronisasi.');
+        return;
+      }
+      if (isDriveSyncing) return;
+      isDriveSyncing = true;
+      try {
+        const listUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
+          encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
+          '&fields=' + encodeURIComponent('files(id,name,modifiedTime)');
+        const listRes = await fetch(listUrl, {
+          headers: { Authorization: 'Bearer ' + meta.accessToken }
+        });
+        if (listRes.status === 401) {
+          saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
+          render();
+          if (mode === 'manual') showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+          return;
+        }
+        if (!listRes.ok) throw new Error('Gagal memeriksa file sinkronisasi di Drive.');
+        const listJson = await listRes.json();
+        const existingFile = Array.isArray(listJson.files) && listJson.files[0] ? listJson.files[0] : null;
+
+        let drivePayload = null;
+        if (existingFile && existingFile.id) {
+          const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existingFile.id)}?alt=media`, {
+            headers: { Authorization: 'Bearer ' + meta.accessToken }
+          });
+          if (dlRes.status === 401) {
+            saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
+            render();
+            if (mode === 'manual') showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            return;
+          }
+          if (dlRes.ok) {
+            try { drivePayload = await dlRes.json(); } catch (e) { drivePayload = null; }
+          }
+        }
+
+        const localUpdatedAt = Number(meta.lastUpdatedAt) || 0;
+        const driveUpdatedAt = Number(drivePayload && drivePayload.updatedAt) || 0;
+
+        if (!existingFile || !drivePayload || localUpdatedAt >= driveUpdatedAt) {
+          const updatedAt = localUpdatedAt || Date.now();
+          const boundary = '-------asistenGuruSync' + Date.now();
+          const fileMeta = existingFile ? { name: DRIVE_SYNC_FILENAME } : { name: DRIVE_SYNC_FILENAME, parents: ['appDataFolder'] };
+          const bodyObj = { app: 'Asisten Guru', version: APP_VERSION, updatedAt, data: state };
+          const multipartBody =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(fileMeta)}\r\n` +
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(bodyObj)}\r\n` +
+            `--${boundary}--`;
+          const uploadUrl = existingFile
+            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+          const upRes = await fetch(uploadUrl, {
+            method: existingFile ? 'PATCH' : 'POST',
+            headers: {
+              Authorization: 'Bearer ' + meta.accessToken,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body: multipartBody
+          });
+          if (upRes.status === 401) {
+            saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
+            render();
+            if (mode === 'manual') showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            return;
+          }
+          if (!upRes.ok) throw new Error('Gagal mengunggah data ke Google Drive.');
+          const upJson = await upRes.json();
+          saveDriveSyncMeta({
+            fileId: upJson.id || (existingFile && existingFile.id) || '',
+            lastUpdatedAt: updatedAt,
+            lastSyncedAt: Date.now(),
+            needsReauth: false
+          });
+          if (state.view === 'pengaturan') render();
+          if (mode === 'manual') showToast('Data berhasil disinkronkan ke Google Drive!');
+        } else if (drivePayload && drivePayload.data && typeof drivePayload.data === 'object') {
+          isApplyingDriveData = true;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(drivePayload.data));
+            restoreLocalState();
+          } finally {
+            isApplyingDriveData = false;
+          }
+          saveDriveSyncMeta({
+            fileId: existingFile.id,
+            lastUpdatedAt: driveUpdatedAt,
+            lastSyncedAt: Date.now(),
+            needsReauth: false
+          });
+          render();
+          if (mode === 'manual') showToast('Data terbaru berhasil dimuat dari Google Drive!');
+        }
+      } catch (err) {
+        if (mode === 'manual') showToast((err && err.message) || 'Sinkronisasi Google Drive gagal.');
+      } finally {
+        isDriveSyncing = false;
+      }
+    }
 
     function getOrCreateDeviceId() {
       let id = '';
@@ -2982,6 +3227,10 @@
           utsUasCalc: state.utsUasCalc,
           kasExpenses: state.kasExpenses
         }));
+        if (!isApplyingDriveData) {
+          saveDriveSyncMeta({ lastUpdatedAt: Date.now() });
+          scheduleDriveAutoSync();
+        }
       } catch (e) {}
     }
     function restoreLocalState() {
@@ -5475,6 +5724,35 @@
             </div>
           </div>
         </div>
+
+        ${(() => {
+          const dm = getDriveSyncMeta();
+          return `
+            <div class="panel">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">Sinkronisasi Google Drive (Pribadi Guru)</span>
+                <span class="pred-badge ${dm.connected ? (dm.needsReauth ? 'pred-C' : 'pred-A') : 'pred-B'}">${dm.connected ? (dm.needsReauth ? 'Perlu Login Ulang' : 'Terhubung') : 'Belum Terhubung'}</span>
+              </div>
+              ${!dm.connected ? `
+                <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
+                  Database Anda disimpan aman di ruang privat Google Drive pribadi Anda sendiri (<code>appDataFolder</code>), bukan di server pengembang. Tetap berjalan offline dan sinkron otomatis saat online.
+                </div>
+                <div>
+                  <button id="btnConnectDrive" type="button" class="sky-btn">Hubungkan Google Drive</button>
+                </div>
+              ` : `
+                <div class="panel-soft" style="gap:6px;font-size:12px;">
+                  <div class="sec-head" style="margin-bottom:0;"><span>Akun Google</span><strong>${escapeHtml(dm.email || 'Terhubung')}</strong></div>
+                  <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(dm.lastSyncedAt))}</strong></div>
+                </div>
+                <div class="g2">
+                  <button id="btnSyncDriveNow" type="button" class="dark-pill">${dm.needsReauth ? 'Hubungkan Ulang' : 'Sinkronkan Sekarang'}</button>
+                  <button id="btnDisconnectDrive" type="button" class="pill-btn">Putuskan Akun</button>
+                </div>
+              `}
+            </div>
+          `;
+        })()}
       `;
     }
 
@@ -6035,6 +6313,16 @@
           render();
           showToast('Pengaturan berhasil disimpan!');
         });
+        const btnConnDrive = document.getElementById('btnConnectDrive');
+        if (btnConnDrive) btnConnDrive.addEventListener('click', connectGoogleDrive);
+        const btnSyncNow = document.getElementById('btnSyncDriveNow');
+        if (btnSyncNow) btnSyncNow.addEventListener('click', () => {
+          const dm = getDriveSyncMeta();
+          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive();
+          else syncWithGoogleDrive('manual');
+        });
+        const btnDiscDrive = document.getElementById('btnDisconnectDrive');
+        if (btnDiscDrive) btnDiscDrive.addEventListener('click', disconnectGoogleDrive);
       }
     }
 
@@ -6380,6 +6668,7 @@
     renderLicenseGate();
     render();
     verifyLicense(false);
+    syncWithGoogleDrive('auto');
 
     (function dismissSplash() {
       const splash = document.getElementById('appSplashScreen');

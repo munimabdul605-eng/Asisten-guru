@@ -2051,9 +2051,6 @@
       background: #FFFFFF !important;
       color: #14171F !important;
     }
-    .toast-pill {
-      bottom: calc(80px + env(safe-area-inset-bottom)) !important;
-    }
 
 
     /* ===== CUSTOM BOTTOM-SHEET SELECT PICKER (NO DEFAULT OS POPUP) ===== */
@@ -2425,32 +2422,35 @@
     .toast-pill {
       position: fixed;
       z-index: 90;
-      width: min(400px, calc(100vw - 28px));
-      padding: 12px 14px;
-      border-radius: 16px;
+      width: min(368px, calc(100vw - 24px));
+      padding: 10px 13px;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      gap: 12px;
-      background: #14171F;
+      gap: 10px;
+      background: rgba(20, 23, 31, 0.96);
+      backdrop-filter: blur(12px);
       color: #FFFFFF;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
-      bottom: calc(84px + env(safe-area-inset-bottom));
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+      top: calc(10px + env(safe-area-inset-top));
+      bottom: auto;
       left: 50%;
       right: auto;
       transform: translate(-50%, 0);
       text-align: left;
       opacity: 1;
-      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
     html.dark .toast-pill {
-      background: #1F2430;
+      background: rgba(31, 36, 48, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.12);
     }
     .toast-pill.hidden { display: none !important; }
-    .toast-pill.toast-enter { opacity: 0; transform: translate(-50%, 10px); }
+    .toast-pill.toast-enter { opacity: 0; transform: translate(-50%, -12px); }
     @media (min-width: 960px) {
       .toast-pill {
+        top: auto;
         right: 24px;
         bottom: 24px;
         left: auto;
@@ -3974,6 +3974,14 @@
     };
 
     let toastTimer = null;
+    function hideToastImmediate() {
+      clearTimeout(toastTimer);
+      const el = document.getElementById('toastEl');
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('toast-enter');
+      }
+    }
     function showToast(msg, action) {
       const el = document.getElementById('toastEl');
       if (!el) return;
@@ -4030,7 +4038,7 @@
       el.classList.remove('hidden');
       requestAnimationFrame(() => el.classList.remove('toast-enter'));
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), action ? 5200 : 2800);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), action ? 2600 : 1700);
     }
     function escapeHtml(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -4463,7 +4471,7 @@
     async function saveCsvToDrive(fileName, rows, okMsg) {
       const csv = rowsToCsvString(rows);
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      await saveOrShareBlob(blob, fileName, 'text/csv', okMsg || ('File siap dibagikan / simpan ke Drive: ' + fileName), { forceShare: true });
+      await saveOrShareBlob(blob, fileName, 'text/csv', okMsg || { title: 'File Siap Dibagikan', subtitle: fileName }, { forceShare: true });
     }
     function scoreFromInstrument(val, mode) {
       const n = Number(val) || 0;
@@ -5063,6 +5071,7 @@
     }
 
     function navigate(nextView) {
+      hideToastImmediate();
       if (['beranda', 'absen', 'nilai', 'rekap', 'rapor', 'tabungan'].includes(state.view)) state.prevView = state.view;
       state.view = nextView;
       render();
@@ -5070,6 +5079,7 @@
     }
 
     function openModal(html) {
+      hideToastImmediate();
       document.getElementById('modalBox').innerHTML = html;
       document.getElementById('modalBackdrop').classList.remove('hidden');
     }
@@ -6357,10 +6367,12 @@
           });
         } else if (mode === 'file') {
           document.getElementById('btnDoImpFile').addEventListener('click', async () => {
+            const btnImp = document.getElementById('btnDoImpFile');
             const inp = document.getElementById('impFileInp');
             if (!inp || !inp.files.length) { showToast('Pilih file Excel/CSV/PDF/Foto dulu'); return; }
+            const prevTxt = btnImp ? btnImp.textContent : '';
             try {
-              showToast('Membaca file...');
+              if (btnImp) { btnImp.disabled = true; btnImp.textContent = 'Memproses...'; }
               const parsed = await parseFourFormatFile(inp.files[0], 'nilai');
               if (!parsed.length) { showToast('Data nilai tidak terbaca di file.'); return; }
               let matched = 0;
@@ -6382,6 +6394,8 @@
             } catch (err) {
               console.error('Impor Nilai Error:', err);
               showToast(err.message || 'Gagal membaca file');
+            } finally {
+              if (btnImp) { btnImp.disabled = false; btnImp.textContent = prevTxt; }
             }
           });
         } else {
@@ -6437,10 +6451,12 @@
         if (fInp.files[0]) document.getElementById('impSiswaFileName').textContent = fInp.files[0].name;
       });
       document.getElementById('btnRunImporSiswa').addEventListener('click', async () => {
+        const btnRun = document.getElementById('btnRunImporSiswa');
         if (!fInp.files.length) { showToast('Pilih file atau foto dulu'); return; }
         const targetKelas = document.getElementById('impSiswaKelas').value;
+        const prevTxt = btnRun ? btnRun.textContent : '';
         try {
-          showToast('Memproses daftar siswa...');
+          if (btnRun) { btnRun.disabled = true; btnRun.textContent = 'Memproses...'; }
           const rows = await parseFourFormatFile(fInp.files[0], 'siswa');
           if (!rows.length) { showToast('Tidak ada baris siswa yang terbaca.'); return; }
           rows.forEach(r => {
@@ -6457,6 +6473,8 @@
         } catch (err) {
           console.error('Impor Siswa Error:', err);
           showToast(err.message || 'Gagal impor data siswa');
+        } finally {
+          if (btnRun) { btnRun.disabled = false; btnRun.textContent = prevTxt; }
         }
       });
     }
@@ -6578,13 +6596,13 @@
         const fileName = `Kartu_QR_${s.id}_${s.nama.replace(/\s+/g, '_')}.png`;
         canvas.toBlob((pngBlob) => {
           if (pngBlob) {
-            saveOrShareBlob(pngBlob, fileName, 'image/png', 'Kartu QR PNG siap: ' + s.nama);
+            saveOrShareBlob(pngBlob, fileName, 'image/png', { title: 'Kartu QR Disimpan', subtitle: s.nama + ' · ' + fileName });
           } else {
             const a = document.createElement('a');
             a.href = canvas.toDataURL('image/png');
             a.download = fileName;
             a.click();
-            showToast('Kartu QR PNG berhasil diunduh!');
+            showToast({ title: 'Kartu QR Diunduh', subtitle: s.nama });
           }
         }, 'image/png');
       };
@@ -7603,7 +7621,7 @@
             summaryLines: [`Total Tercatat: ${rows.length}`, `Hadir: ${hadir}`]
           });
         });
-        document.getElementById('btnAbsenDrive').addEventListener('click', () => { const rows = [['Siswa','Mapel','Jam','Status','Ket'], ...state.todayAttendance.map(r => { const st = state.students.find(x => x.id === r.studentId); return [st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket]; })]; saveCsvToDrive(`Absensi_${todayIso()}.csv`, rows, 'Laporan Absensi tersimpan ke Google Drive!'); });
+        document.getElementById('btnAbsenDrive').addEventListener('click', () => { const rows = [['Siswa','Mapel','Jam','Status','Ket'], ...state.todayAttendance.map(r => { const st = state.students.find(x => x.id === r.studentId); return [st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket]; })]; saveCsvToDrive(`Absensi_${todayIso()}.csv`, rows, { title: 'Absensi Siap Dibagikan', subtitle: `Absensi_${todayIso()}.csv` }); });
         const btnResetAbsen = document.getElementById('btnResetAbsen');
         if (btnResetAbsen) btnResetAbsen.addEventListener('click', () => {
           const fk = state.absenFilter.kelas;
@@ -7680,7 +7698,7 @@
             summaryLines: [`Jumlah Siswa: ${rows.length}`]
           });
         });
-        document.getElementById('btnNilaiDrive').addEventListener('click', () => { const rows = [['Siswa','Mapel','Sikap','Keterampilan','Tugas'], ...getClassStudents(state.nilaiFilter.kelas).map(st => { const sc = state.dailyScores[st.id] || { sikap: 3, keterampilan: 3, tugas: 80 }; return [st.nama, state.nilaiFilter.mapel, sc.sikap, sc.keterampilan, sc.tugas]; })]; saveCsvToDrive(`Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv`, rows, 'Nilai diunggah ke Google Drive!'); });
+        document.getElementById('btnNilaiDrive').addEventListener('click', () => { const rows = [['Siswa','Mapel','Sikap','Keterampilan','Tugas'], ...getClassStudents(state.nilaiFilter.kelas).map(st => { const sc = state.dailyScores[st.id] || { sikap: 3, keterampilan: 3, tugas: 80 }; return [st.nama, state.nilaiFilter.mapel, sc.sikap, sc.keterampilan, sc.tugas]; })]; saveCsvToDrive(`Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv`, rows, { title: 'Nilai Siap Dibagikan', subtitle: `Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv` }); });
         document.getElementById('btnNilaiSheet').addEventListener('click', () => {
           const list = getClassStudents(state.nilaiFilter.kelas);
           const rows = list.map((st, i) => {
@@ -7752,7 +7770,7 @@
             summaryLines: [`Total Baris: ${rows.length}`]
           });
         });
-        document.getElementById('btnRekapDrive').addEventListener('click', () => { const list = getFilteredRekapRows(); const rows = state.rekapFilter.mode === 'nilai' ? [['Tanggal','Mapel','Siswa','Sikap','Keterampilan','Tugas'], ...list.map(r => { const st = state.students.find(x => x.id === r.studentId); return [r.tanggal, r.mapel, st ? st.nama : r.studentId, r.sikap, r.keterampilan, r.tugas]; })] : [['Tanggal','Mapel','Siswa','Status','Keterangan'], ...list.map(r => { const st = state.students.find(x => x.id === r.studentId); return [r.tanggal, r.mapel, st ? st.nama : r.studentId, r.status, r.ket]; })]; saveCsvToDrive(`Rekap_${state.rekapFilter.mode}_${todayIso()}.csv`, rows, 'Rekap tersimpan ke Google Drive!'); });
+        document.getElementById('btnRekapDrive').addEventListener('click', () => { const list = getFilteredRekapRows(); const rows = state.rekapFilter.mode === 'nilai' ? [['Tanggal','Mapel','Siswa','Sikap','Keterampilan','Tugas'], ...list.map(r => { const st = state.students.find(x => x.id === r.studentId); return [r.tanggal, r.mapel, st ? st.nama : r.studentId, r.sikap, r.keterampilan, r.tugas]; })] : [['Tanggal','Mapel','Siswa','Status','Keterangan'], ...list.map(r => { const st = state.students.find(x => x.id === r.studentId); return [r.tanggal, r.mapel, st ? st.nama : r.studentId, r.status, r.ket]; })]; saveCsvToDrive(`Rekap_${state.rekapFilter.mode}_${todayIso()}.csv`, rows, { title: 'Rekap Siap Dibagikan', subtitle: `Rekap_${state.rekapFilter.mode}_${todayIso()}.csv` }); });
         document.getElementById('btnRekapCSV').addEventListener('click', () => {
           const list = getFilteredRekapRows();
           const isNilai = state.rekapFilter.mode === 'nilai';
@@ -8246,7 +8264,7 @@
               const sc = calcRaporFinal(bucket[st.id]);
               return [st.nama, sc !== null ? Number(sc).toFixed(2) : '-', getPredikatInfo(sc).text];
             })];
-            saveCsvToDrive(`Nilai_${mp}_${kls}_${todayIso()}.csv`, rows, 'Nilai Mapel siap dibagikan / simpan ke Drive!');
+            saveCsvToDrive(`Nilai_${mp}_${kls}_${todayIso()}.csv`, rows, { title: 'Nilai Mapel Siap Dibagikan', subtitle: `Nilai_${mp}_${kls}_${todayIso()}.csv` });
           } else {
             const legerKelas = state.raporFilter.legerKelas || state.settings.className;
             const waliSt = getClassStudents(legerKelas);
@@ -8255,7 +8273,7 @@
               const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
               return [st.nama, ...mps.map(m => (state.smpFinalScores[st.id] || {})[m] ?? '-'), avg !== null ? avg : '-'];
             })];
-            saveCsvToDrive(`Leger_Rapor_${legerKelas}_${todayIso()}.csv`, rows, 'Leger Rapor siap dibagikan / simpan ke Drive!');
+            saveCsvToDrive(`Leger_Rapor_${legerKelas}_${todayIso()}.csv`, rows, { title: 'Leger Siap Dibagikan', subtitle: `Leger_Rapor_${legerKelas}_${todayIso()}.csv` });
           }
         });
 
@@ -8412,7 +8430,7 @@
             const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
             return [s.nama, s.kelas || state.settings.className, ent.pg, ent.esai, ent.half, calcUtsUasScore(ent, uc).toFixed(1)];
           })];
-          saveCsvToDrive(`Nilai_${uc.jenis}_${todayIso()}.csv`, rows, `Backup Nilai ${uc.jenis} tersimpan ke Google Drive!`);
+          saveCsvToDrive(`Nilai_${uc.jenis}_${todayIso()}.csv`, rows, { title: `Nilai ${uc.jenis} Siap Dibagikan`, subtitle: `Nilai_${uc.jenis}_${todayIso()}.csv` });
         });
       }
 

@@ -20,7 +20,7 @@ function copyRecursive(src, dest) {
 fs.rmSync(wwwDir, { recursive: true, force: true });
 fs.mkdirSync(wwwDir, { recursive: true });
 
-const items = ['index.html', 'manifest.json', 'sw.js', 'logo.png', 'libs'];
+const items = ['index.html', 'manifest.json', 'sw.js', 'logo.png', 'logo-dark.png', 'icon-apple-180.png', 'icon-192.png', 'icon-512.png', 'libs'];
 for (const item of items) {
   const srcPath = path.join(root, item);
   if (!fs.existsSync(srcPath)) {

@@ -55,12 +55,15 @@ if (!manifest.includes('androidx.core.content.FileProvider')) {
 
 fs.writeFileSync(manifestPath, manifest, 'utf8');
 
-// 3. Configure Adaptive Icon (API 26+) & Legacy Launcher Icons using official logo.png
-const logoSrc = path.join(root, 'logo.png');
+// 3. Configure Adaptive Icon (API 26+) & Legacy Launcher Icons using logo-dark.png + icon-512.png (black logo on solid white)
+const logoDarkSrc = path.join(root, 'logo-dark.png');
+const icon512Src = path.join(root, 'icon-512.png');
+const logoSrc = fs.existsSync(logoDarkSrc) ? logoDarkSrc : path.join(root, 'logo.png');
+const legacyIconSrc = fs.existsSync(icon512Src) ? icon512Src : logoSrc;
 if (fs.existsSync(logoSrc)) {
   const resDir = path.join(androidMain, 'res');
 
-  // 3a. Copy logo.png to drawable/app_logo_mark.png
+  // 3a. Copy logo-dark.png to drawable/app_logo_mark.png
   const drawableDir = path.join(resDir, 'drawable');
   fs.mkdirSync(drawableDir, { recursive: true });
   fs.copyFileSync(logoSrc, path.join(drawableDir, 'app_logo_mark.png'));
@@ -71,12 +74,12 @@ if (fs.existsSync(logoSrc)) {
     if (fs.existsSync(oldFg)) fs.unlinkSync(oldFg);
   }
 
-  // 3c. Background color (#14171F obsidian) matching white logo.png contrast
+  // 3c. Background color (#FFFFFF solid white) matching black logo-dark.png contrast
   const valuesDir = path.join(resDir, 'values');
   fs.mkdirSync(valuesDir, { recursive: true });
   fs.writeFileSync(path.join(valuesDir, 'ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#14171F</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
 `, 'utf8');
 
@@ -109,14 +112,14 @@ if (fs.existsSync(logoSrc)) {
       for (const iconName of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
         const iconPath = path.join(targetDir, iconName);
         if (fs.existsSync(iconPath)) {
-          fs.copyFileSync(logoSrc, iconPath);
+          fs.copyFileSync(legacyIconSrc, iconPath);
         }
       }
     }
   }
-  console.log('[PATCH] Configured Adaptive & Legacy Android launcher icons with logo.png');
+  console.log('[PATCH] Configured Adaptive & Legacy Android launcher icons with logo-dark.png & icon-512.png');
 
-  // 4. Replace default Capacitor splash screens with clean branded splash matching #appSplashScreen
+  // 4. Replace default Capacitor splash screens with clean white branded splash
   for (const dir of fs.readdirSync(resDir)) {
     if (dir.startsWith('drawable')) {
       const oldSplash = path.join(resDir, dir, 'splash.png');
@@ -128,16 +131,10 @@ if (fs.existsSync(logoSrc)) {
     <item android:drawable="@android:color/white" />
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#F5F6F4" />
+            <solid android:color="#FFFFFF" />
         </shape>
     </item>
-    <item android:width="84dp" android:height="84dp" android:gravity="center">
-        <shape android:shape="rectangle">
-            <solid android:color="#14171F" />
-            <corners android:radius="24dp" />
-        </shape>
-    </item>
-    <item android:width="52dp" android:height="52dp" android:gravity="center" android:drawable="@drawable/app_logo_mark" />
+    <item android:width="76dp" android:height="76dp" android:gravity="center" android:drawable="@drawable/app_logo_mark" />
 </layer-list>
 `;
   fs.writeFileSync(path.join(drawableDir, 'splash.xml'), splashXml, 'utf8');

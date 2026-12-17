@@ -2510,6 +2510,220 @@
     .toast-close-btn:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
     .ag-word-wrap { display: inline-block; overflow: hidden; vertical-align: bottom; }
     .ag-word-inner { display: inline-block; will-change: transform, opacity; }
+    /* v1.0.11 Compact Mobile-First Kalkulator Rapor & Weight Panel */
+    .rp-seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--muted-bg);
+      padding: 4px;
+      border-radius: 14px;
+    }
+    .rp-seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      min-height: 38px !important;
+      padding: 6px 10px !important;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .rp-seg-btn.active {
+      background: #14171F;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+    html.dark .rp-seg-btn.active {
+      background: #FFFFFF;
+      color: #14171F;
+    }
+    .rp-util-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .rp-desc-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--muted-bg);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .rp-section-box {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      background: var(--sheet-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wc-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wc-act-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .wc-preset-row {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 1px;
+    }
+    .wc-preset-row::-webkit-scrollbar { display: none; }
+    .wc-preset-row > button {
+      flex: 1 0 auto;
+      white-space: nowrap;
+      min-height: 30px !important;
+      padding: 4px 9px !important;
+      font-size: 11px !important;
+    }
+    .wc-comp-list {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--sheet-bg);
+    }
+    .wc-comp-row {
+      min-height: 36px;
+      padding: 3px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .wc-comp-row:last-child { border-bottom: none; }
+    .wc-comp-row.is-off {
+      background: var(--muted-bg);
+      opacity: 0.72;
+    }
+    .wc-comp-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .wc-weight-inp {
+      width: 58px !important;
+      min-height: 28px !important;
+      padding: 2px 6px !important;
+      font-size: 12.5px !important;
+      font-weight: 800;
+      text-align: center;
+      border-radius: 8px !important;
+    }
+    @media (min-width: 760px) {
+      .wc-comp-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .wc-comp-row:nth-child(odd) {
+        border-right: 1px solid var(--border);
+      }
+    }
+    .rp-filter-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rp-filter-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .rp-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 760px) {
+      .rp-stats-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    .rp-stat-cell {
+      background: var(--muted-bg);
+      border-radius: 12px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .rp-stat-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rp-stat-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+    .rp-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rp-actions-main {
+      display: grid;
+      grid-template-columns: 32fr 68fr;
+      gap: 8px;
+    }
+    .rp-actions-util {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .rp-actions-main > button,
+    .rp-actions-util > button {
+      min-height: 42px;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .wc-act-row > button {
+      font-size: 11px !important;
+      white-space: nowrap;
+      padding: 6px 8px !important;
+    }
+    .rp-filter-pair .ed-select,
+    .rp-filter-pair .ed-input {
+      font-size: 12.5px !important;
+      padding-left: 10px !important;
+      min-height: 40px !important;
+    }
+    .rp-filter-pair select.ed-select {
+      padding-right: 26px !important;
+      background-position: right 8px center !important;
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -4747,31 +4961,31 @@
       const sumW = getActiveWeightSum();
       const is100 = Math.abs(sumW - 100) < 0.01;
       return `
-        <div class="sec-head" style="margin-bottom:6px;">
-          <span style="font-size:13px;font-weight:800;">Komponen Pembobotan Nilai (%)</span>
-          <div class="mdta-toolbar-group">
-            <span data-wc-total class="pred-badge ${is100 ? 'pred-A' : 'pred-D'}">Total: ${sumW}%</span>
-            <button id="btnBalanceWeights" type="button" class="pill-btn btn-sm">Seimbangkan 100%</button>
-            <button id="btnAddWeightComp" type="button" class="sky-btn btn-sm">+ Komponen</button>
-          </div>
+        <div class="wc-head-row">
+          <span style="font-size:13px;font-weight:800;white-space:nowrap;">Bobot Nilai (%)</span>
+          <span data-wc-total class="pred-badge ${is100 ? 'pred-A' : 'pred-D'}">Total: ${sumW}%</span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-          <button type="button" data-wc-preset="km" class="wc-preset-btn pill-btn btn-sm">Kurikulum Merdeka</button>
-          <button type="button" data-wc-preset="standar5" class="wc-preset-btn pill-btn btn-sm">Standar 5 Komponen</button>
-          <button type="button" data-wc-preset="plus_hadir" class="wc-preset-btn pill-btn btn-sm">Plus Kehadiran</button>
+        <div class="wc-act-row">
+          <button id="btnBalanceWeights" type="button" class="pill-btn btn-sm">Seimbangkan 100%</button>
+          <button id="btnAddWeightComp" type="button" class="sky-btn btn-sm">+ Komponen</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;">
+        <div class="wc-preset-row">
+          <button type="button" data-wc-preset="km" class="wc-preset-btn pill-btn btn-sm" title="Kurikulum Merdeka">Kur. Merdeka</button>
+          <button type="button" data-wc-preset="standar5" class="wc-preset-btn pill-btn btn-sm" title="Standar 5 Komponen">Standar 5</button>
+          <button type="button" data-wc-preset="plus_hadir" class="wc-preset-btn pill-btn btn-sm" title="Plus Kehadiran">Plus Hadir</button>
+        </div>
+        <div class="wc-comp-list">
           ${comps.map(c => `
-            <div style="padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:${c.enabled ? 'var(--sheet-bg)' : 'var(--muted-bg)'};opacity:${c.enabled ? '1' : '0.68'};display:flex;flex-direction:column;gap:6px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;min-width:0;">
-                  <input type="checkbox" data-wc-toggle="${escapeHtml(c.key)}" class="wc-toggle" ${c.enabled ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--sky-cta);"/>
+            <div class="wc-comp-row ${c.enabled ? '' : 'is-off'}">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+                <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer;min-width:0;flex:1;">
+                  <input type="checkbox" data-wc-toggle="${escapeHtml(c.key)}" class="wc-toggle" ${c.enabled ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;accent-color:var(--sky-cta);"/>
                   <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.label)}</span>
                 </label>
-                ${c.custom ? `<button type="button" data-wc-del="${escapeHtml(c.key)}" class="wc-del-btn" style="border:none;background:transparent;color:var(--danger-text);font-weight:800;cursor:pointer;padding:0 4px;">&times;</button>` : ''}
+                ${c.custom ? `<button type="button" data-wc-del="${escapeHtml(c.key)}" class="wc-del-btn" style="border:none;background:transparent;color:var(--danger-text);font-weight:800;cursor:pointer;padding:0 4px;flex-shrink:0;">&times;</button>` : ''}
               </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input type="number" min="0" max="100" data-wc-key="${escapeHtml(c.key)}" value="${c.enabled ? c.weight : 0}" ${c.enabled ? '' : 'disabled'} class="wc-weight-inp ed-input" style="padding:5px 8px;font-size:13px;font-weight:800;text-align:center;"/>
+              <div class="wc-comp-right">
+                <input type="number" min="0" max="100" data-wc-key="${escapeHtml(c.key)}" value="${c.enabled ? c.weight : 0}" ${c.enabled ? '' : 'disabled'} class="wc-weight-inp ed-input"/>
                 <span style="font-size:11.5px;font-weight:700;color:var(--text-sub);">%</span>
               </div>
             </div>
@@ -6061,25 +6275,20 @@
       state.raporMeta = state.raporMeta || { tpByKey: {}, mapelDesc: {}, waliNotes: {} };
 
       const tabHeaderHtml = `
-        <div class="sec-head" style="margin-bottom:0;">
-          <div>
-            <div class="mdta-title">Kalkulator Rapor Terpadu</div>
-          </div>
-          <div class="mdta-toolbar-group">
-            <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--muted-bg);border:1px solid var(--border);font-size:12px;font-weight:700;cursor:pointer;">
-              <input id="toggleRaporDesc" type="checkbox" ${enableDesc ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--sky-cta);"/>
-              <span>Aktifkan Deskripsi Rapor</span>
-            </label>
-            ${activeTab === 'mapel'
-              ? `<button id="btnSyncRekap" type="button" class="pill-btn">&#8635; Tarik Nilai</button>`
-              : `<button id="btnLegerPullMapel" type="button" class="pill-btn">&#8635; Tarik Mapel</button>
-                 <button id="btnImporEksternal" type="button" class="dark-pill">Impor Nilai</button>`
-            }
-          </div>
+        <div class="mdta-title" style="white-space:nowrap;">Kalkulator Rapor Terpadu</div>
+        <div class="rp-seg-tabs">
+          <button type="button" data-rp-tab="mapel" class="rp-tab-btn rp-seg-btn ${activeTab === 'mapel' ? 'active' : ''}">Nilai Mapel</button>
+          <button type="button" data-rp-tab="leger" class="rp-tab-btn rp-seg-btn ${activeTab === 'leger' ? 'active' : ''}">Leger Wali</button>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" data-rp-tab="mapel" class="rp-tab-btn ${activeTab === 'mapel' ? 'dark-pill' : 'pill-btn'}">Nilai Mapel</button>
-          <button type="button" data-rp-tab="leger" class="rp-tab-btn ${activeTab === 'leger' ? 'dark-pill' : 'pill-btn'}">Leger Wali</button>
+        <div class="rp-util-row">
+          <label class="rp-desc-toggle">
+            <input id="toggleRaporDesc" type="checkbox" ${enableDesc ? 'checked' : ''} style="width:14px;height:14px;flex-shrink:0;accent-color:var(--sky-cta);"/>
+            <span>Aktifkan Deskripsi Rapor</span>
+          </label>
+          ${activeTab === 'mapel'
+            ? `<button id="btnSyncRekap" type="button" class="pill-btn btn-sm" style="flex-shrink:0;">&#8635; Tarik Nilai</button>`
+            : `<button id="btnLegerPullMapel" type="button" class="pill-btn btn-sm" style="flex-shrink:0;">&#8635; Tarik Mapel</button>`
+          }
         </div>
       `;
 
@@ -6117,50 +6326,76 @@
         return `
           <div class="panel">
             ${tabHeaderHtml}
-            <div class="mdta-subpanel">
+            <div class="rp-section-box">
               ${renderWeightConfigPanel()}
-              <div class="mdta-grid-3">
-                <div>
-                  <label class="field-label">Pilih Kelas</label>
-                  <select id="rpKelas" class="ed-select">${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
+            </div>
+
+            <div class="rp-section-box">
+              <div class="rp-filter-stack">
+                <div class="rp-filter-pair">
+                  <div>
+                    <label class="field-label">Pilih Kelas</label>
+                    <select id="rpKelas" class="ed-select">${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
+                  </div>
+                  <div>
+                    <label class="field-label">Pilih Mata Pelajaran</label>
+                    <select id="rpMapel" class="ed-select">${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === activeMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
+                  </div>
                 </div>
                 <div>
-                  <label class="field-label">Pilih Mata Pelajaran</label>
-                  <select id="rpMapel" class="ed-select">${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === activeMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
+                  <label class="field-label">Cari Siswa</label>
+                  <input id="rpSearch" type="text" value="${escapeHtml(state.raporFilter.search || '')}" placeholder="Cari nama siswa..." class="ed-input"/>
                 </div>
-                <div>
-                  <label class="field-label">Cari Siswa &middot; Semester</label>
-                  <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.9fr;gap:6px;">
-                    <input id="rpSearch" type="text" value="${escapeHtml(state.raporFilter.search || '')}" placeholder="Cari nama..." class="ed-input"/>
+                <div class="rp-filter-pair">
+                  <div>
+                    <label class="field-label">Semester</label>
                     <select id="rpSemester" class="ed-select">
                       <option value="Ganjil" ${(state.raporFilter.semester || 'Ganjil') === 'Ganjil' ? 'selected' : ''}>Ganjil</option>
                       <option value="Genap" ${state.raporFilter.semester === 'Genap' ? 'selected' : ''}>Genap</option>
                     </select>
+                  </div>
+                  <div>
+                    <label class="field-label">Tahun Ajaran</label>
                     <input id="rpTahunAjaran" type="text" value="${escapeHtml(state.raporFilter.tahunAjaran || '2026/2027')}" class="ed-input"/>
                   </div>
                 </div>
               </div>
               ${enableDesc ? `
                 <div>
-                  <label class="field-label">Tujuan Pembelajaran (TP) / Materi Semester Ini (Opsional, maks 300 karakter deskripsi)</label>
-                  <input id="rpTpInput" type="text" value="${escapeHtml(tpText)}" placeholder="Contoh: memahami operasi pecahan, bangun datar, dan penyajian data" class="ed-input"/>
+                  <label class="field-label">Tujuan Pembelajaran (TP) / Materi (Maks 300 karakter)</label>
+                  <input id="rpTpInput" type="text" value="${escapeHtml(tpText)}" placeholder="Contoh: memahami operasi pecahan, bangun datar..." class="ed-input"/>
                 </div>
               ` : ''}
             </div>
 
-            <div class="mdta-toolbar">
-              <div class="mdta-toolbar-group">
-                <button id="btnRaporWARingkas" type="button" class="pill-btn">WA Ringkas</button>
-                <button id="btnRaporCsvRingkas" type="button" class="pill-btn">Unduh Excel</button>
-                <button id="btnRaporPdfRingkas" type="button" class="pill-btn">Unduh PDF</button>
-                <button id="btnRaporCsvLengkap" type="button" class="pill-btn">Excel Lengkap</button>
-                <button id="btnRaporPdfLengkap" type="button" class="pill-btn">PDF Lengkap</button>
-                <button id="btnRaporTemplateErapor" type="button" class="sky-btn">Template e-Rapor</button>
-                <button id="btnRaporDrive" type="button" class="pill-btn">Bagikan</button>
+            <div class="rp-stats-grid">
+              <div class="rp-stat-cell">
+                <span class="rp-stat-lbl">Jumlah Siswa</span>
+                <span class="rp-stat-val">${visible.length}</span>
               </div>
-              <div class="mdta-toolbar-group">
-                <button id="btnRaporReset" type="button" class="danger-btn">Reset Nilai</button>
+              <div class="rp-stat-cell">
+                <span class="rp-stat-lbl">Dinilai</span>
+                <span class="rp-stat-val" data-rp-stat="rated">${rated.length}</span>
+              </div>
+              <div class="rp-stat-cell">
+                <span class="rp-stat-lbl">Rata-rata</span>
+                <span class="rp-stat-val" data-rp-stat="avg">${avgNilai}</span>
+              </div>
+              <div class="rp-stat-cell">
+                <span class="rp-stat-lbl">Tuntas / Bimbingan</span>
+                <span class="rp-stat-val"><span data-rp-stat="tuntas">${rated.length > 0 ? countTuntas : '—'}</span> / <span data-rp-stat="bimbingan">${rated.length > 0 ? countBimbingan : '—'}</span></span>
+              </div>
+            </div>
+
+            <div class="rp-actions-stack">
+              <div class="rp-actions-main">
+                <button id="btnRaporReset" type="button" class="danger-btn">Reset</button>
                 <button id="btnRaporSaveDb" type="button" class="mdta-primary-btn">Simpan Rapor</button>
+              </div>
+              <div class="rp-actions-util">
+                <button id="btnRaporMenuPdf" type="button" class="pill-btn">PDF</button>
+                <button id="btnRaporMenuExcel" type="button" class="pill-btn">Excel</button>
+                <button id="btnRaporMenuShare" type="button" class="pill-btn">Bagikan</button>
               </div>
             </div>
 
@@ -6253,17 +6488,6 @@
                 `;
               }).join('')}
             </div>
-
-            <div class="mdta-stats-bar">
-              <div class="mdta-stats-items">
-                <span>Jumlah Siswa: <strong>${visible.length}</strong></span>
-                <span>Dinilai: <strong data-rp-stat="rated">${rated.length}</strong></span>
-                <span>Rata-rata Nilai: <strong data-rp-stat="avg">${avgNilai}</strong></span>
-                <span>Tuntas (A/B/C): <strong data-rp-stat="tuntas">${rated.length > 0 ? countTuntas : '—'}</strong></span>
-                <span>Perlu Bimbingan (D): <strong data-rp-stat="bimbingan">${rated.length > 0 ? countBimbingan : '—'}</strong></span>
-              </div>
-              <span style="font-size:11px;color:var(--text-sub);font-weight:600;">Setor Ringkas (1 Nilai Akhir) atau Rincian Lengkap ke Wali Kelas.</span>
-            </div>
           </div>
         `;
       }
@@ -6299,45 +6523,70 @@
       return `
         <div class="panel">
           ${tabHeaderHtml}
-          <div class="mdta-subpanel">
+          <div class="rp-section-box">
             <div class="sec-head" style="margin-bottom:0;">
-              <span style="font-size:13px;font-weight:800;">Leger Rapor Wali Kelas: Rekap Nilai Akhir Lintas Mapel</span>
-              <span class="sec-meta">${(state.settings.mapel || []).length} mapel</span>
+              <span style="font-size:13px;font-weight:800;">Leger Lintas Mapel (${(state.settings.mapel || []).length} mapel)</span>
+              <button id="btnImporEksternal" type="button" class="dark-pill btn-sm">Impor Nilai</button>
             </div>
-            <div class="mdta-grid-3">
-              <div>
-                <label class="field-label">Kelas Leger</label>
-                <select id="rpLegerKelas" class="ed-select">${legerKelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeLegerKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
+            <div class="rp-filter-stack">
+              <div class="rp-filter-pair">
+                <div>
+                  <label class="field-label">Kelas Leger</label>
+                  <select id="rpLegerKelas" class="ed-select">${legerKelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeLegerKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
+                </div>
+                <div>
+                  <label class="field-label">Filter Mata Pelajaran</label>
+                  <select id="rpMapel" class="ed-select">${legerMapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === activeLegerMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
+                </div>
               </div>
               <div>
-                <label class="field-label">Filter Mata Pelajaran</label>
-                <select id="rpMapel" class="ed-select">${legerMapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === activeLegerMapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
+                <label class="field-label">Cari Siswa</label>
+                <input id="rpSearch" type="text" value="${escapeHtml(state.raporFilter.search || '')}" placeholder="Cari nama siswa..." class="ed-input"/>
               </div>
-              <div>
-                <label class="field-label">Cari Siswa &middot; Semester</label>
-                <div style="display:grid;grid-template-columns:1.2fr 0.8fr 0.9fr;gap:6px;">
-                  <input id="rpSearch" type="text" value="${escapeHtml(state.raporFilter.search || '')}" placeholder="Cari nama..." class="ed-input"/>
+              <div class="rp-filter-pair">
+                <div>
+                  <label class="field-label">Semester</label>
                   <select id="rpSemester" class="ed-select">
                     <option value="Ganjil" ${(state.raporFilter.semester || 'Ganjil') === 'Ganjil' ? 'selected' : ''}>Ganjil</option>
                     <option value="Genap" ${state.raporFilter.semester === 'Genap' ? 'selected' : ''}>Genap</option>
                   </select>
+                </div>
+                <div>
+                  <label class="field-label">Tahun Ajaran</label>
                   <input id="rpTahunAjaran" type="text" value="${escapeHtml(state.raporFilter.tahunAjaran || '2026/2027')}" class="ed-input"/>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="mdta-toolbar">
-            <div class="mdta-toolbar-group">
-              <button id="btnRaporWA" type="button" class="pill-btn">WA Leger</button>
-              <button id="btnRaporSheet" type="button" class="pill-btn">Unduh Excel</button>
-              <button id="btnRaporPDF" type="button" class="pill-btn">Unduh PDF</button>
-              <button id="btnRaporTemplateErapor" type="button" class="sky-btn">Template e-Rapor</button>
-              <button id="btnRaporDrive" type="button" class="pill-btn">Bagikan</button>
+          <div class="rp-stats-grid">
+            <div class="rp-stat-cell">
+              <span class="rp-stat-lbl">Jumlah Siswa</span>
+              <span class="rp-stat-val">${visibleLeger.length}</span>
             </div>
-            <div class="mdta-toolbar-group">
-              <button id="btnRaporReset" type="button" class="danger-btn">Reset Leger</button>
+            <div class="rp-stat-cell">
+              <span class="rp-stat-lbl">Dinilai</span>
+              <span class="rp-stat-val" data-rp-stat="rated">${ratedLeger.length}</span>
+            </div>
+            <div class="rp-stat-cell">
+              <span class="rp-stat-lbl">Rata-rata</span>
+              <span class="rp-stat-val" data-rp-stat="avg">${avgLeger}</span>
+            </div>
+            <div class="rp-stat-cell">
+              <span class="rp-stat-lbl">Tuntas / Bimbingan</span>
+              <span class="rp-stat-val"><span data-rp-stat="tuntas">${ratedLeger.length > 0 ? tuntasLeger : '—'}</span> / <span data-rp-stat="bimbingan">${ratedLeger.length > 0 ? bimbinganLeger : '—'}</span></span>
+            </div>
+          </div>
+
+          <div class="rp-actions-stack">
+            <div class="rp-actions-main">
+              <button id="btnRaporReset" type="button" class="danger-btn">Reset</button>
               <button id="btnRaporSaveDb" type="button" class="mdta-primary-btn">Simpan Rapor</button>
+            </div>
+            <div class="rp-actions-util">
+              <button id="btnRaporMenuPdf" type="button" class="pill-btn">PDF</button>
+              <button id="btnRaporMenuExcel" type="button" class="pill-btn">Excel</button>
+              <button id="btnRaporMenuShare" type="button" class="pill-btn">Bagikan</button>
             </div>
           </div>
 
@@ -6423,17 +6672,6 @@
                 </div>
               `;
             }).join('')}
-          </div>
-
-          <div class="mdta-stats-bar">
-            <div class="mdta-stats-items">
-              <span>Jumlah Siswa: <strong>${visibleLeger.length}</strong></span>
-              <span>Dinilai: <strong data-rp-stat="rated">${ratedLeger.length}</strong></span>
-              <span>Rata-rata Nilai: <strong data-rp-stat="avg">${avgLeger}</strong></span>
-              <span>Tuntas (A/B/C): <strong data-rp-stat="tuntas">${ratedLeger.length > 0 ? tuntasLeger : '—'}</strong></span>
-              <span>Perlu Bimbingan (D): <strong data-rp-stat="bimbingan">${ratedLeger.length > 0 ? bimbinganLeger : '—'}</strong></span>
-            </div>
-            <span style="font-size:11px;color:var(--text-sub);font-weight:600;">Nilai tersimpan otomatis masuk ke Rekap &amp; Database.</span>
           </div>
         </div>
       `;
@@ -8208,144 +8446,174 @@
 
         document.querySelectorAll('.btn-copy-desc').forEach(btn => btn.addEventListener('click', () => copyText(btn.dataset.copyDesc, 'Catatan e-Rapor disalin!')));
 
-        // Ekspor Sub-tab 1: Setor Ringkas & Rincian Lengkap
-        const btnWARingkas = document.getElementById('btnRaporWARingkas');
-        if (btnWARingkas) btnWARingkas.addEventListener('click', () => {
-          const kls = state.raporFilter.kelas || state.settings.className;
+        const runRaporExport = (actKey) => {
+          const isMapel = state.raporTab === 'mapel';
+          const kls = (isMapel ? state.raporFilter.kelas : state.raporFilter.legerKelas) || state.settings.className;
           const mp = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
-          const bucket = getMapelRaporBucket(kls, mp);
-          const lines = [`*SETOR NILAI MAPEL: ${mp} (${kls})*`, `${state.raporFilter.semester || 'Ganjil'} ${state.raporFilter.tahunAjaran || '2026/2027'}`, ''];
-          getClassStudents(kls).forEach((st, i) => {
-            const sc = calcRaporFinal(bucket[st.id]);
-            const pred = getPredikatInfo(sc);
-            lines.push(`${i + 1}. ${st.nama}: *${sc !== null ? Number(sc).toFixed(1) : '—'}* (${pred.code})`);
-          });
-          copyText(lines.join('\n'), 'Format WA Ringkas disalin!');
-        });
-
-        const btnCsvRingkas = document.getElementById('btnRaporCsvRingkas');
-        if (btnCsvRingkas) btnCsvRingkas.addEventListener('click', () => {
-          const kls = state.raporFilter.kelas || state.settings.className;
-          const mp = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
-          const bucket = getMapelRaporBucket(kls, mp);
-          const students = getClassStudents(kls);
-          const rows = students.map((st, i) => {
-            const sc = calcRaporFinal(bucket[st.id]);
-            return [i + 1, st.nisn || '-', st.nama, sc !== null ? Number(sc).toFixed(2) : '-', getPredikatInfo(sc).text];
-          });
-          exportExcelFormal(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mp}_${kls}.xlsx`, {
-            kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
-        });
-
-        const btnPdfRingkas = document.getElementById('btnRaporPdfRingkas');
-        if (btnPdfRingkas) btnPdfRingkas.addEventListener('click', () => {
-          const kls = state.raporFilter.kelas || state.settings.className;
-          const mp = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
-          const bucket = getMapelRaporBucket(kls, mp);
-          const students = getClassStudents(kls);
-          const rows = students.map((st, i) => {
-            const sc = calcRaporFinal(bucket[st.id]);
-            return [i + 1, st.nisn || '-', st.nama, sc !== null ? Number(sc).toFixed(2) : '—', getPredikatInfo(sc).text];
-          });
-          exportPDF(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mp}_${kls}.pdf`, {
-            kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
-        });
-
-        const btnCsvLengkap = document.getElementById('btnRaporCsvLengkap');
-        if (btnCsvLengkap) btnCsvLengkap.addEventListener('click', () => {
-          const kls = state.raporFilter.kelas || state.settings.className;
-          const mp = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
-          const bucket = getMapelRaporBucket(kls, mp);
-          const activeComps = getActiveWeightComponents();
           const includeDesc = !!state.settings.enableRaporDesc;
-          const mKey = getMapelRaporKey(kls, mp);
-          const tpText = (state.raporMeta && state.raporMeta.tpByKey && state.raporMeta.tpByKey[mKey]) || '';
-          const customDescs = (state.raporMeta && state.raporMeta.mapelDesc && state.raporMeta.mapelDesc[mKey]) || {};
-          const headers = ['No', 'NISN', 'Nama Peserta Didik', ...activeComps.map(c => c.short || c.label), 'Nilai Akhir', 'Predikat', ...(includeDesc ? ['Capaian Kompetensi'] : [])];
-          const rows = getClassStudents(kls).map((st, i) => {
-            const r = bucket[st.id] || {};
-            const sc = calcRaporFinal(r);
-            const compVals = activeComps.map(c => { const v = getComponentScoreVal(r, c.key); return hasNumericScore(v) ? v : '-'; });
-            const base = [i + 1, st.nisn || '-', st.nama, ...compVals, sc !== null ? Number(sc).toFixed(2) : '-', getPredikatInfo(sc).text];
-            if (includeDesc) {
-              const d = Object.prototype.hasOwnProperty.call(customDescs, st.id) ? customDescs[st.id] : generateTpCompetencyDesc(st.nama, sc, mp, tpText);
-              base.push(d);
-            }
-            return base;
-          });
-          exportExcelFormal(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mp}_${kls}.xlsx`, {
-            kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
-        });
 
-        const btnPdfLengkap = document.getElementById('btnRaporPdfLengkap');
-        if (btnPdfLengkap) btnPdfLengkap.addEventListener('click', () => {
-          const kls = state.raporFilter.kelas || state.settings.className;
-          const mp = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
-          const bucket = getMapelRaporBucket(kls, mp);
-          const activeComps = getActiveWeightComponents();
-          const includeDesc = !!state.settings.enableRaporDesc;
-          const mKey = getMapelRaporKey(kls, mp);
-          const tpText = (state.raporMeta && state.raporMeta.tpByKey && state.raporMeta.tpByKey[mKey]) || '';
-          const customDescs = (state.raporMeta && state.raporMeta.mapelDesc && state.raporMeta.mapelDesc[mKey]) || {};
-          const headers = ['No', 'NISN', 'Nama Peserta Didik', ...activeComps.map(c => c.short || c.label), 'Nilai Akhir', 'Predikat', ...(includeDesc ? ['Capaian Kompetensi'] : [])];
-          const rows = getClassStudents(kls).map((st, i) => {
-            const r = bucket[st.id] || {};
-            const sc = calcRaporFinal(r);
-            const compVals = activeComps.map(c => { const v = getComponentScoreVal(r, c.key); return hasNumericScore(v) ? v : '-'; });
-            const base = [i + 1, st.nisn || '-', st.nama, ...compVals, sc !== null ? Number(sc).toFixed(2) : '—', getPredikatInfo(sc).text];
-            if (includeDesc) {
-              const d = Object.prototype.hasOwnProperty.call(customDescs, st.id) ? customDescs[st.id] : generateTpCompetencyDesc(st.nama, sc, mp, tpText);
-              base.push(d);
-            }
-            return base;
-          });
-          exportPDF(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mp}_${kls}.pdf`, {
-            kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
-        });
-
-        const btnTemplateErapor = document.getElementById('btnRaporTemplateErapor');
-        if (btnTemplateErapor) btnTemplateErapor.addEventListener('click', () => {
-          if (state.raporTab === 'mapel') {
-            const kls = state.raporFilter.kelas || state.settings.className;
-            const mp = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
+          if (actKey === 'wa_ringkas') {
             const bucket = getMapelRaporBucket(kls, mp);
+            const lines = [`*SETOR NILAI MAPEL: ${mp} (${kls})*`, `${state.raporFilter.semester || 'Ganjil'} ${state.raporFilter.tahunAjaran || '2026/2027'}`, ''];
+            getClassStudents(kls).forEach((st, i) => {
+              const sc = calcRaporFinal(bucket[st.id]);
+              const pred = getPredikatInfo(sc);
+              lines.push(`${i + 1}. ${st.nama}: *${sc !== null ? Number(sc).toFixed(1) : '—'}* (${pred.code})`);
+            });
+            copyText(lines.join('\n'), 'Format WA Ringkas disalin!');
+          } else if (actKey === 'csv_ringkas' || actKey === 'pdf_ringkas') {
+            const bucket = getMapelRaporBucket(kls, mp);
+            const students = getClassStudents(kls);
+            const isPdf = actKey === 'pdf_ringkas';
+            const rows = students.map((st, i) => {
+              const sc = calcRaporFinal(bucket[st.id]);
+              return [i + 1, st.nisn || '-', st.nama, sc !== null ? Number(sc).toFixed(2) : (isPdf ? '—' : '-'), getPredikatInfo(sc).text];
+            });
+            const meta = { kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
+            if (isPdf) exportPDF(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mp}_${kls}.pdf`, meta);
+            else exportExcelFormal(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mp}_${kls}.xlsx`, meta);
+          } else if (actKey === 'csv_lengkap' || actKey === 'pdf_lengkap') {
+            const bucket = getMapelRaporBucket(kls, mp);
+            const activeComps = getActiveWeightComponents();
             const mKey = getMapelRaporKey(kls, mp);
             const tpText = (state.raporMeta && state.raporMeta.tpByKey && state.raporMeta.tpByKey[mKey]) || '';
             const customDescs = (state.raporMeta && state.raporMeta.mapelDesc && state.raporMeta.mapelDesc[mKey]) || {};
-            exportTemplateEraporXlsx(kls, mp, getClassStudents(kls), (st) => calcRaporFinal(bucket[st.id]), (st, sc) => (
-              Object.prototype.hasOwnProperty.call(customDescs, st.id) ? customDescs[st.id] : generateTpCompetencyDesc(st.nama, sc, mp, tpText)
-            ));
-          } else {
-            const legerKelas = state.raporFilter.legerKelas || state.settings.className;
+            const isPdf = actKey === 'pdf_lengkap';
+            const headers = ['No', 'NISN', 'Nama Peserta Didik', ...activeComps.map(c => c.short || c.label), 'Nilai Akhir', 'Predikat', ...(includeDesc ? ['Capaian Kompetensi'] : [])];
+            const rows = getClassStudents(kls).map((st, i) => {
+              const r = bucket[st.id] || {};
+              const sc = calcRaporFinal(r);
+              const compVals = activeComps.map(c => { const v = getComponentScoreVal(r, c.key); return hasNumericScore(v) ? v : '-'; });
+              const base = [i + 1, st.nisn || '-', st.nama, ...compVals, sc !== null ? Number(sc).toFixed(2) : (isPdf ? '—' : '-'), getPredikatInfo(sc).text];
+              if (includeDesc) {
+                base.push(Object.prototype.hasOwnProperty.call(customDescs, st.id) ? customDescs[st.id] : generateTpCompetencyDesc(st.nama, sc, mp, tpText));
+              }
+              return base;
+            });
+            const meta = { kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
+            if (isPdf) exportPDF(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mp}_${kls}.pdf`, meta);
+            else exportExcelFormal(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mp}_${kls}.xlsx`, meta);
+          } else if (actKey === 'erapor') {
+            if (isMapel) {
+              const bucket = getMapelRaporBucket(kls, mp);
+              const mKey = getMapelRaporKey(kls, mp);
+              const tpText = (state.raporMeta && state.raporMeta.tpByKey && state.raporMeta.tpByKey[mKey]) || '';
+              const customDescs = (state.raporMeta && state.raporMeta.mapelDesc && state.raporMeta.mapelDesc[mKey]) || {};
+              exportTemplateEraporXlsx(kls, mp, getClassStudents(kls), (st) => calcRaporFinal(bucket[st.id]), (st, sc) => (
+                Object.prototype.hasOwnProperty.call(customDescs, st.id) ? customDescs[st.id] : generateTpCompetencyDesc(st.nama, sc, mp, tpText)
+              ));
+            } else {
+              const mpFilter = state.raporFilter.mapel || 'Seluruh Mapel';
+              const waliNotes = (state.raporMeta && state.raporMeta.waliNotes) || {};
+              exportTemplateEraporXlsx(kls, mpFilter, getClassStudents(kls), (st) => calcSmpAvg(st.id, mpFilter), (st, sc) => (
+                waliNotes[st.id] || generateWaliNoteDraft(st.nama, sc, calcStudentHadirPct(st.id, kls))
+              ));
+            }
+          } else if (actKey === 'wa_leger') {
             const mpFilter = state.raporFilter.mapel || 'Seluruh Mapel';
+            const lines = [`*LEGER NILAI RAPOR: ${kls}*`, `Mapel: ${mpFilter} | ${state.raporFilter.semester || 'Ganjil'} ${state.raporFilter.tahunAjaran || '2026/2027'}`, ''];
+            getClassStudents(kls).forEach((st, i) => {
+              const sc = calcSmpAvg(st.id, mpFilter);
+              const pred = getPredikatInfo(sc);
+              lines.push(`${i + 1}. ${st.nama}: *${sc !== null ? Number(sc).toFixed(1) : '—'}* (${pred.code})`);
+            });
+            copyText(lines.join('\n'), 'Format Rekap WA disalin!');
+          } else if (actKey === 'leger_pdf' || actKey === 'leger_xlsx') {
+            const waliSt = getClassStudents(kls);
+            const mps = state.settings.mapel || [];
             const waliNotes = (state.raporMeta && state.raporMeta.waliNotes) || {};
-            exportTemplateEraporXlsx(legerKelas, mpFilter, getClassStudents(legerKelas), (st) => calcSmpAvg(st.id, mpFilter), (st, sc) => (
-              waliNotes[st.id] || generateWaliNoteDraft(st.nama, sc, calcStudentHadirPct(st.id, legerKelas))
-            ));
+            const isPdf = actKey === 'leger_pdf';
+            const headers = ['No', 'NISN', 'Nama Peserta Didik', ...mps, 'Rata-Rata', 'Predikat', ...(includeDesc ? ['Catatan Wali Kelas'] : [])];
+            const rows = waliSt.map((st, i) => {
+              const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
+              const base = [i + 1, st.nisn || '-', st.nama, ...mps.map(m => hasNumericScore((state.smpFinalScores[st.id] || {})[m]) ? (state.smpFinalScores[st.id] || {})[m] : (isPdf ? '—' : '-')), avg !== null ? avg : (isPdf ? '—' : '-'), getPredikatInfo(avg).text];
+              if (includeDesc) base.push(waliNotes[st.id] || '');
+              return base;
+            });
+            const meta = { kelas: kls, mapel: 'Seluruh Mata Pelajaran', semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
+            if (isPdf) exportPDF(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${kls}.pdf`, meta);
+            else exportExcelFormal(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${kls}.xlsx`, meta);
+          } else if (actKey === 'drive') {
+            if (isMapel) {
+              const bucket = getMapelRaporBucket(kls, mp);
+              const rows = [['Nama Siswa', 'Nilai Akhir', 'Predikat'], ...getClassStudents(kls).map(st => {
+                const sc = calcRaporFinal(bucket[st.id]);
+                return [st.nama, sc !== null ? Number(sc).toFixed(2) : '-', getPredikatInfo(sc).text];
+              })];
+              saveCsvToDrive(`Nilai_${mp}_${kls}_${todayIso()}.csv`, rows, { title: 'Nilai Mapel Siap Dibagikan', subtitle: `Nilai_${mp}_${kls}_${todayIso()}.csv` });
+            } else {
+              const waliSt = getClassStudents(kls);
+              const mps = state.settings.mapel || [];
+              const rows = [['Nama Siswa', ...mps, 'Rata-Rata'], ...waliSt.map(st => {
+                const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
+                return [st.nama, ...mps.map(m => (state.smpFinalScores[st.id] || {})[m] ?? '-'), avg !== null ? avg : '-'];
+              })];
+              saveCsvToDrive(`Leger_Rapor_${kls}_${todayIso()}.csv`, rows, { title: 'Leger Siap Dibagikan', subtitle: `Leger_Rapor_${kls}_${todayIso()}.csv` });
+            }
           }
-        });
+        };
 
-        // Ekspor Sub-tab 2: Leger Wali Kelas
-        const btnRaporWA = document.getElementById('btnRaporWA');
-        if (btnRaporWA) btnRaporWA.addEventListener('click', () => {
-          const legerKelas = state.raporFilter.legerKelas || state.settings.className;
-          const mpFilter = state.raporFilter.mapel || 'Seluruh Mapel';
-          const lines = [`*LEGER NILAI RAPOR: ${legerKelas}*`, `Mapel: ${mpFilter} | ${state.raporFilter.semester || 'Ganjil'} ${state.raporFilter.tahunAjaran || '2026/2027'}`, ''];
-          getClassStudents(legerKelas).forEach((st, i) => {
-            const sc = calcSmpAvg(st.id, mpFilter);
-            const pred = getPredikatInfo(sc);
-            lines.push(`${i + 1}. ${st.nama}: *${sc !== null ? Number(sc).toFixed(1) : '—'}* (${pred.code})`);
+        const openRaporExportSheet = (kind) => {
+          const isMapel = state.raporTab === 'mapel';
+          const titleMap = { pdf: 'Pilih Format PDF', excel: 'Pilih Format Excel', share: 'Bagikan & Salin Format' };
+          const items = kind === 'pdf'
+            ? (isMapel
+              ? [
+                  { key: 'pdf_ringkas', label: 'PDF Ringkas', sub: 'Nama siswa, nilai akhir & predikat' },
+                  { key: 'pdf_lengkap', label: 'PDF Lengkap', sub: 'Dengan rincian komponen & capaian TP' }
+                ]
+              : [
+                  { key: 'leger_pdf', label: 'PDF Lengkap (Leger)', sub: 'Rekap seluruh mata pelajaran & rata-rata' }
+                ])
+            : kind === 'excel'
+            ? (isMapel
+              ? [
+                  { key: 'csv_ringkas', label: 'Excel Ringkas (.xlsx)', sub: 'Setor 1 nilai akhir ke wali kelas' },
+                  { key: 'csv_lengkap', label: 'Excel Lengkap (.xlsx)', sub: 'Semua komponen nilai & capaian TP' },
+                  { key: 'erapor', label: 'Template e-Rapor (.xlsx)', sub: 'Format siap unggah ke aplikasi e-Rapor' }
+                ]
+              : [
+                  { key: 'leger_xlsx', label: 'Excel Leger Lengkap (.xlsx)', sub: 'Rekap lintas seluruh mata pelajaran' },
+                  { key: 'erapor', label: 'Template e-Rapor (.xlsx)', sub: 'Format siap unggah ke aplikasi e-Rapor' }
+                ])
+            : [
+                { key: isMapel ? 'wa_ringkas' : 'wa_leger', label: 'WA Ringkas', sub: 'Salin rekap rapi siap kirim ke WhatsApp' },
+                { key: 'drive', label: 'Bagikan File / Drive (.csv)', sub: 'Kirim file lewat menu Share perangkat' },
+                { key: 'erapor', label: 'Template e-Rapor (.xlsx)', sub: 'Unduh format impor resmi e-Rapor' }
+              ];
+
+          openModal(`
+            <div class="sec-head" style="margin-bottom:12px;">
+              <div>
+                <div style="font-size:15px;font-weight:800;">${escapeHtml(titleMap[kind] || 'Ekspor Rapor')}</div>
+                <div style="font-size:11.5px;color:var(--text-sub);">${isMapel ? 'Olah Nilai Mapel' : 'Leger Wali Kelas'}</div>
+              </div>
+              <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${items.map(it => `
+                <button type="button" data-rp-exp="${escapeHtml(it.key)}" class="rp-exp-opt-btn select-sheet-opt" style="flex-direction:column;align-items:flex-start;gap:2px;">
+                  <span style="font-size:13.5px;font-weight:800;">${escapeHtml(it.label)}</span>
+                  <span style="font-size:11px;color:var(--text-sub);font-weight:500;">${escapeHtml(it.sub)}</span>
+                </button>
+              `).join('')}
+            </div>
+          `);
+          document.querySelectorAll('.rp-exp-opt-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const k = btn.dataset.rpExp;
+              closeModal();
+              runRaporExport(k);
+            });
           });
-          copyText(lines.join('\n'), 'Format Rekap WA disalin!');
-        });
+        };
+
+        const btnMenuPdf = document.getElementById('btnRaporMenuPdf');
+        if (btnMenuPdf) btnMenuPdf.addEventListener('click', () => openRaporExportSheet('pdf'));
+        const btnMenuExcel = document.getElementById('btnRaporMenuExcel');
+        if (btnMenuExcel) btnMenuExcel.addEventListener('click', () => openRaporExportSheet('excel'));
+        const btnMenuShare = document.getElementById('btnRaporMenuShare');
+        if (btnMenuShare) btnMenuShare.addEventListener('click', () => openRaporExportSheet('share'));
 
         const btnRaporReset = document.getElementById('btnRaporReset');
         if (btnRaporReset) btnRaporReset.addEventListener('click', () => {
@@ -8375,68 +8643,6 @@
               }
             });
           }
-        });
-
-        const btnRaporPDF = document.getElementById('btnRaporPDF');
-        if (btnRaporPDF) btnRaporPDF.addEventListener('click', () => {
-          const legerKelas = state.raporFilter.legerKelas || state.settings.className;
-          const waliSt = getClassStudents(legerKelas);
-          const mps = state.settings.mapel || [];
-          const includeDesc = !!state.settings.enableRaporDesc;
-          const waliNotes = (state.raporMeta && state.raporMeta.waliNotes) || {};
-          const headers = ['No', 'NISN', 'Nama Peserta Didik', ...mps, 'Rata-Rata', 'Predikat', ...(includeDesc ? ['Catatan Wali Kelas'] : [])];
-          const rows = waliSt.map((st, i) => {
-            const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
-            const base = [i + 1, st.nisn || '-', st.nama, ...mps.map(m => hasNumericScore((state.smpFinalScores[st.id] || {})[m]) ? (state.smpFinalScores[st.id] || {})[m] : '—'), avg !== null ? avg : '—', getPredikatInfo(avg).text];
-            if (includeDesc) base.push(waliNotes[st.id] || '');
-            return base;
-          });
-          exportPDF(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${legerKelas}.pdf`, {
-            kelas: legerKelas, mapel: 'Seluruh Mata Pelajaran', semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
-        });
-
-        document.getElementById('btnRaporDrive').addEventListener('click', () => {
-          if (state.raporTab === 'mapel') {
-            const kls = state.raporFilter.kelas || state.settings.className;
-            const mp = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
-            const bucket = getMapelRaporBucket(kls, mp);
-            const rows = [['Nama Siswa', 'Nilai Akhir', 'Predikat'], ...getClassStudents(kls).map(st => {
-              const sc = calcRaporFinal(bucket[st.id]);
-              return [st.nama, sc !== null ? Number(sc).toFixed(2) : '-', getPredikatInfo(sc).text];
-            })];
-            saveCsvToDrive(`Nilai_${mp}_${kls}_${todayIso()}.csv`, rows, { title: 'Nilai Mapel Siap Dibagikan', subtitle: `Nilai_${mp}_${kls}_${todayIso()}.csv` });
-          } else {
-            const legerKelas = state.raporFilter.legerKelas || state.settings.className;
-            const waliSt = getClassStudents(legerKelas);
-            const mps = state.settings.mapel || [];
-            const rows = [['Nama Siswa', ...mps, 'Rata-Rata'], ...waliSt.map(st => {
-              const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
-              return [st.nama, ...mps.map(m => (state.smpFinalScores[st.id] || {})[m] ?? '-'), avg !== null ? avg : '-'];
-            })];
-            saveCsvToDrive(`Leger_Rapor_${legerKelas}_${todayIso()}.csv`, rows, { title: 'Leger Siap Dibagikan', subtitle: `Leger_Rapor_${legerKelas}_${todayIso()}.csv` });
-          }
-        });
-
-        const btnRaporSheet = document.getElementById('btnRaporSheet');
-        if (btnRaporSheet) btnRaporSheet.addEventListener('click', () => {
-          const legerKelas = state.raporFilter.legerKelas || state.settings.className;
-          const waliSt = getClassStudents(legerKelas);
-          const mps = state.settings.mapel || [];
-          const includeDesc = !!state.settings.enableRaporDesc;
-          const waliNotes = (state.raporMeta && state.raporMeta.waliNotes) || {};
-          const headers = ['No', 'NISN', 'Nama Peserta Didik', ...mps, 'Rata-Rata', 'Predikat', ...(includeDesc ? ['Catatan Wali Kelas'] : [])];
-          const rows = waliSt.map((st, i) => {
-            const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
-            const base = [i + 1, st.nisn || '-', st.nama, ...mps.map(m => (state.smpFinalScores[st.id] || {})[m] ?? '-'), avg !== null ? avg : '-', getPredikatInfo(avg).text];
-            if (includeDesc) base.push(waliNotes[st.id] || '');
-            return base;
-          });
-          exportExcelFormal(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${legerKelas}.xlsx`, {
-            kelas: legerKelas, mapel: 'Seluruh Mata Pelajaran', semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
         });
 
         const btnRaporSaveDb = document.getElementById('btnRaporSaveDb');

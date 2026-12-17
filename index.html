@@ -2724,22 +2724,41 @@
           <div class="aether-logo-mark" style="width:40px;height:40px;"><img src="./logo.png" alt="Logo Asisten Guru" /></div>
           <div>
             <div id="licTitle" style="font-size:16px;font-weight:800;">Aktivasi Lisensi Asisten Guru</div>
-            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.0</span> &middot; Offline-First</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.11</span> &middot; Offline-First</div>
           </div>
         </div>
-        <div style="font-size:12.5px;color:var(--text-sub);line-height:1.45;">
-          Masukkan kode lisensi resmi Anda. Setelah aktif, seluruh fitur administrasi kelas dapat digunakan <strong>100% offline</strong> pada perangkat ini.
+        <div style="padding:10px 12px;border-radius:14px;background:var(--muted-bg);font-size:11px;color:var(--text-sub);display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span>Perangkat</span>
+            <strong id="licDeviceLabelText" style="color:var(--text-main);"></strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span>ID Perangkat</span>
+            <strong id="licDeviceIdText" style="font-family:monospace;color:var(--text-main);font-size:10.5px;word-break:break-all;text-align:right;"></strong>
+          </div>
         </div>
-        <div style="padding:10px 12px;border-radius:14px;background:var(--muted-bg);font-size:11px;color:var(--text-sub);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span>ID Perangkat</span>
-          <strong id="licDeviceIdText" style="font-family:monospace;color:var(--text-main);"></strong>
+        <div id="licFormPanel" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:12.5px;color:var(--text-sub);line-height:1.45;">
+            Masukkan kode lisensi resmi Anda. Setelah aktif, seluruh fitur administrasi kelas dapat digunakan <strong>100% offline</strong> pada perangkat ini.
+          </div>
+          <div>
+            <label class="field-label">Kode Lisensi</label>
+            <input id="licInputCode" type="text" placeholder="Contoh: AG26-XXXX-XXXX" class="ed-input" style="font-weight:700;letter-spacing:0.5px;text-transform:uppercase;"/>
+            <div id="licErrorText" class="hidden" style="color:var(--danger-text);font-size:11.5px;font-weight:700;margin-top:6px;"></div>
+          </div>
+          <button id="btnActivateLicense" type="button" class="dark-pill" style="width:100%;">Aktifkan Sekarang</button>
         </div>
-        <div>
-          <label class="field-label">Kode Lisensi</label>
-          <input id="licInputCode" type="text" placeholder="Contoh: AG26-XXXX-XXXX" class="ed-input" style="font-weight:700;letter-spacing:0.5px;text-transform:uppercase;"/>
-          <div id="licErrorText" class="hidden" style="color:var(--danger-text);font-size:11.5px;font-weight:700;margin-top:6px;"></div>
+        <div id="licLimitPanel" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="padding:10px 12px;border-radius:14px;background:var(--butter-card);color:var(--butter-text);font-size:12px;font-weight:700;line-height:1.4;">
+            <span id="licLimitHeadline">Kuota perangkat aktif penuh.</span>
+            <div style="font-weight:500;margin-top:3px;font-size:11.5px;">Pilih perangkat lama yang ingin diganti untuk memindahkan lisensi ke perangkat ini:</div>
+          </div>
+          <div id="licLimitDevicesList" style="display:flex;flex-direction:column;gap:8px;max-height:210px;overflow-y:auto;"></div>
+          <div id="licSwapQuotaInfo" style="font-size:11.5px;color:var(--text-sub);font-weight:600;text-align:center;"></div>
+          <div id="licLimitErrorText" class="hidden" style="color:var(--danger-text);font-size:11.5px;font-weight:700;"></div>
+          <button id="btnReplaceLicenseDevice" type="button" class="dark-pill" style="width:100%;">Pindahkan Lisensi ke Perangkat Ini</button>
+          <button id="btnBackToLicenseInput" type="button" class="pill-btn" style="width:100%;">Ganti Kode Lisensi</button>
         </div>
-        <button id="btnActivateLicense" type="button" class="dark-pill" style="width:100%;">Aktifkan Sekarang</button>
       </div>
     </div>
 
@@ -2748,7 +2767,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.10';
+    const APP_VERSION = '1.0.11';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -3731,7 +3750,60 @@
       }
     }
 
+    let cachedNativeDeviceId = '';
+    let cachedNativeDeviceModel = '';
+    let pendingDeviceLimitState = null;
+
+    function getDeviceLabel() {
+      if (isNativeAppEnv()) {
+        return cachedNativeDeviceModel ? ('Android · ' + cachedNativeDeviceModel) : 'Android App';
+      }
+      const ua = (navigator && navigator.userAgent) ? navigator.userAgent : '';
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      let browser = 'Browser';
+      if (/Edg\//i.test(ua)) browser = 'Edge';
+      else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+      else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Chrome';
+      else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+      return isMobile ? ('Web Mobile ' + browser) : ('Web Desktop ' + browser);
+    }
+
+    async function initNativeDeviceIdentity() {
+      if (!isNativeAppEnv()) return;
+      const cap = window.Capacitor && window.Capacitor.Plugins;
+      const devPlugin = cap && cap.Device;
+      if (!devPlugin) return;
+      try {
+        if (typeof devPlugin.getInfo === 'function') {
+          const infoPromise = devPlugin.getInfo().then((info) => {
+            if (info && info.model) cachedNativeDeviceModel = String(info.model).trim();
+          }).catch(() => {});
+          await Promise.race([infoPromise, new Promise(r => setTimeout(r, 900))]);
+        }
+        if (typeof devPlugin.getId === 'function') {
+          const idRes = await Promise.race([
+            devPlugin.getId(),
+            new Promise(r => setTimeout(() => r(null), 1200))
+          ]);
+          const nativeId = idRes && idRes.identifier ? String(idRes.identifier).trim() : '';
+          if (nativeId) {
+            const lic = getLicenseState();
+            const existingLocalId = (() => { try { return localStorage.getItem(DEVICE_ID_KEY) || ''; } catch (e) { return ''; } })();
+            // Preserve existing activated ID on smooth APK upgrade, use stable native ID on fresh/reinstall
+            if (!(lic && lic.active && lic.deviceId && existingLocalId && lic.deviceId === existingLocalId)) {
+              cachedNativeDeviceId = nativeId;
+              try { localStorage.setItem(DEVICE_ID_KEY, nativeId); } catch (e) {}
+            } else {
+              cachedNativeDeviceId = existingLocalId;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
     function getOrCreateDeviceId() {
+      if (cachedNativeDeviceId) return cachedNativeDeviceId;
       let id = '';
       try { id = localStorage.getItem(DEVICE_ID_KEY) || ''; } catch (e) {}
       if (!id) {
@@ -3793,15 +3865,76 @@
       }
       banner.classList.remove('hidden');
     }
-    function renderLicenseGate() {
+    function formatDeviceLastSeen(ts) {
+      if (!ts) return 'Baru saja';
+      try {
+        return new Date(Number(ts)).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return '-'; }
+    }
+    function renderLicenseLimitPanel() {
+      const formPanel = document.getElementById('licFormPanel');
+      const limitPanel = document.getElementById('licLimitPanel');
+      if (!formPanel || !limitPanel) return;
+      if (!pendingDeviceLimitState) {
+        formPanel.classList.remove('hidden');
+        limitPanel.classList.add('hidden');
+        return;
+      }
+      formPanel.classList.add('hidden');
+      limitPanel.classList.remove('hidden');
+      const { devices, maxDevice, swapsRemaining, selectedReplaceId } = pendingDeviceLimitState;
+      const headEl = document.getElementById('licLimitHeadline');
+      if (headEl) headEl.textContent = `Kuota perangkat aktif penuh (${(devices || []).length}/${maxDevice || 1} terpakai).`;
+      const listEl = document.getElementById('licLimitDevicesList');
+      if (listEl) {
+        listEl.innerHTML = (devices || []).map(d => {
+          const isSel = d.id === selectedReplaceId;
+          const shortId = d.id && d.id.length > 14 ? (d.id.slice(0, 6) + '...' + d.id.slice(-4)) : (d.id || '-');
+          return `
+            <button type="button" data-replace-dev="${escapeHtml(d.id)}" class="lic-dev-opt" style="width:100%;text-align:left;padding:10px 12px;border-radius:14px;border:2px solid ${isSel ? 'var(--sky-cta)' : 'var(--border)'};background:${isSel ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:inherit;">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:800;">${escapeHtml(d.label || 'Perangkat')}</div>
+                <div style="font-size:10.5px;color:var(--text-sub);margin-top:2px;">Terakhir aktif: ${escapeHtml(formatDeviceLastSeen(d.lastSeenAt))} &middot; <span style="font-family:monospace;">${escapeHtml(shortId)}</span></div>
+              </div>
+              <span style="width:18px;height:18px;border-radius:50%;border:2px solid ${isSel ? 'var(--sky-cta)' : 'var(--text-muted)'};background:${isSel ? 'var(--sky-cta)' : 'transparent'};flex-shrink:0;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;">${isSel ? '✓' : ''}</span>
+            </button>
+          `;
+        }).join('');
+        listEl.querySelectorAll('.lic-dev-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!pendingDeviceLimitState) return;
+            pendingDeviceLimitState.selectedReplaceId = btn.dataset.replaceDev;
+            renderLicenseLimitPanel();
+          });
+        });
+      }
+      const quotaEl = document.getElementById('licSwapQuotaInfo');
+      if (quotaEl) {
+        quotaEl.textContent = swapsRemaining > 0
+          ? `Sisa kuota pindah perangkat (30 hari): ${swapsRemaining}x`
+          : 'Kuota pindah perangkat 30 hari sudah habis. Hubungi admin untuk reset.';
+      }
+      const btnReplace = document.getElementById('btnReplaceLicenseDevice');
+      if (btnReplace) btnReplace.disabled = swapsRemaining <= 0 || !pendingDeviceLimitState.selectedReplaceId;
+    }
+    function renderLicenseGate(errMessage = '') {
       const overlay = document.getElementById('licenseGateOverlay');
       if (!overlay) return;
       const locked = shouldLockApp();
       overlay.classList.toggle('hidden', !locked);
       const devEl = document.getElementById('licDeviceIdText');
       if (devEl) devEl.textContent = getOrCreateDeviceId();
+      const lblEl = document.getElementById('licDeviceLabelText');
+      if (lblEl) lblEl.textContent = getDeviceLabel();
       const verEl = document.getElementById('licAppVerText');
       if (verEl) verEl.textContent = APP_VERSION;
+      const errEl = document.getElementById('licErrorText');
+      if (errEl) {
+        if (errMessage) { errEl.textContent = errMessage; errEl.classList.remove('hidden'); }
+        else if (!locked) { errEl.classList.add('hidden'); }
+      }
+      if (!locked) pendingDeviceLimitState = null;
+      renderLicenseLimitPanel();
     }
     async function verifyLicense(force = false) {
       const lic = getLicenseState();
@@ -3814,8 +3947,10 @@
         return { ok: true, offline: true };
       }
       const now = Date.now();
-      const sevenDays = 7 * 24 * 60 * 60 * 1000;
-      if (!force && lic.lastVerifiedAt && (now - Number(lic.lastVerifiedAt)) < sevenDays) {
+      const verifyIntervalMs = 6 * 60 * 60 * 1000;
+      let sessionDone = false;
+      try { sessionDone = sessionStorage.getItem('__ag_lic_verified') === '1'; } catch (e) {}
+      if (!force && sessionDone && lic.lastVerifiedAt && (now - Number(lic.lastVerifiedAt)) < verifyIntervalMs) {
         if (lic.latestVersion) showUpdateBanner(lic);
         return { ok: true, cached: true };
       }
@@ -3828,16 +3963,20 @@
             action: 'verifyLicense',
             licenseCode: lic.licenseCode,
             deviceId: getOrCreateDeviceId(),
+            deviceLabel: getDeviceLabel(),
             appVersion: APP_VERSION
           })
         });
         const data = await res.json();
         if (data && data.ok) {
+          try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
           const updated = {
             ...lic,
             active: true,
             buyerName: data.buyerName || lic.buyerName || '',
             status: data.status || 'AKTIF',
+            maxDevice: data.maxDevice || lic.maxDevice || 1,
+            activeCount: data.activeCount || lic.activeCount || 1,
             latestVersion: data.latestVersion || APP_VERSION,
             apkUrl: data.apkUrl || '',
             releaseNote: data.releaseNote || '',
@@ -3851,10 +3990,14 @@
           }
           return { ok: true, data: updated };
         } else {
+          try { sessionStorage.removeItem('__ag_lic_verified'); } catch (e) {}
           clearLicenseState();
-          renderLicenseGate();
-          showToast((data && data.error) || 'Lisensi tidak aktif / diblokir.');
-          return { ok: false };
+          const msg = (data && data.code === 'DEVICE_REPLACED')
+            ? 'Lisensi telah dipindahkan ke perangkat lain.'
+            : ((data && data.error) || 'Lisensi tidak aktif / diblokir.');
+          renderLicenseGate(msg);
+          showToast(msg);
+          return { ok: false, code: data && data.code };
         }
       } catch (err) {
         if (force) showToast('Gagal menghubungi server lisensi.');
@@ -7360,13 +7503,18 @@
             <div class="panel-soft" style="gap:6px;font-size:12px;">
               <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(getLicenseState().licenseCode))}</strong></div>
               <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(getLicenseState().buyerName || state.settings.teacherName || 'Guru')}</strong></div>
-              <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>Perangkat</span><strong>${escapeHtml(getDeviceLabel())}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:10.5px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
+              ${getLicenseState().active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(getLicenseState().activeCount || 1))} / ${escapeHtml(String(getLicenseState().maxDevice || 1))} aktif</strong></div>` : ''}
               <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
             </div>
             <div class="g2">
               <button id="btnCheckUpdate" type="button" class="sky-btn">Cek Update</button>
-              <button id="btnResetLicense" type="button" class="pill-btn">Reset / Ganti Lisensi</button>
+              <button id="btnResetLicense" type="button" class="pill-btn">Reset Lokal</button>
             </div>
+            ${getLicenseState().active ? `
+              <button id="btnDeactivateLicense" type="button" class="danger-btn" style="width:100%;">Lepas Lisensi dari Perangkat Ini</button>
+            ` : ''}
           </div>
 
           <div class="panel">
@@ -8625,15 +8773,59 @@
         const btnResetLic = document.getElementById('btnResetLicense');
         if (btnResetLic) btnResetLic.addEventListener('click', () => {
           openConfirmModal({
-            title: 'Reset / Ganti Lisensi',
-            message: 'Status lisensi di perangkat ini akan dihapus dan layar aktivasi akan ditampilkan kembali.',
-            confirmText: 'Reset Lisensi',
+            title: 'Reset Lisensi Lokal',
+            message: 'Status lisensi di perangkat ini akan dihapus dari memori lokal dan layar aktivasi akan ditampilkan kembali.',
+            confirmText: 'Reset Lokal',
             danger: true,
             onConfirm: () => {
               clearLicenseState();
               renderLicenseGate();
               render();
-              showToast('Lisensi perangkat direset.');
+              showToast('Lisensi lokal perangkat direset.');
+            }
+          });
+        });
+        const btnDeactivateLic = document.getElementById('btnDeactivateLicense');
+        if (btnDeactivateLic) btnDeactivateLic.addEventListener('click', () => {
+          const lic = getLicenseState();
+          if (!lic || !lic.active || !lic.licenseCode) return;
+          openConfirmModal({
+            title: 'Lepas Lisensi dari Perangkat Ini?',
+            message: 'Slot perangkat ini akan dihapus dari server agar lisensi langsung dapat digunakan di perangkat lain.',
+            confirmText: 'Ya, Lepas Lisensi',
+            danger: true,
+            onConfirm: async () => {
+              if (!LICENSE_SERVER_URL) {
+                clearLicenseState(); renderLicenseGate(); render(); showToast('Lisensi dilepas.');
+                return;
+              }
+              if (!navigator.onLine) {
+                showToast('Hubungkan internet untuk melepas slot lisensi dari server.');
+                return;
+              }
+              try {
+                const res = await fetch(LICENSE_SERVER_URL, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({
+                    action: 'deactivateLicense',
+                    licenseCode: lic.licenseCode,
+                    deviceId: getOrCreateDeviceId()
+                  })
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                  try { sessionStorage.removeItem('__ag_lic_verified'); } catch (e) {}
+                  clearLicenseState();
+                  renderLicenseGate('Lisensi dilepas dari perangkat ini. Slot kini kosong.');
+                  render();
+                  showToast('Lisensi dilepas dari perangkat ini.');
+                } else {
+                  showToast((data && data.error) || 'Gagal melepas lisensi.');
+                }
+              } catch (err) {
+                showToast('Gagal menghubungi server lisensi.');
+              }
             }
           });
         });
@@ -9036,34 +9228,52 @@
         _btnActivateLic.textContent = 'Mengaktifkan...';
         if (errEl) errEl.classList.add('hidden');
         try {
+          const devId = getOrCreateDeviceId();
           const res = await fetch(LICENSE_SERVER_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'activateLicense',
               licenseCode: code,
-              deviceId: getOrCreateDeviceId(),
+              deviceId: devId,
+              deviceLabel: getDeviceLabel(),
               appVersion: APP_VERSION
             })
           });
           const data = await res.json();
           if (data && data.ok) {
+            pendingDeviceLimitState = null;
             const licObj = {
               active: true,
               licenseCode: code,
-              deviceId: getOrCreateDeviceId(),
+              deviceId: devId,
               buyerName: data.buyerName || '',
               status: data.status || 'AKTIF',
+              maxDevice: data.maxDevice || 1,
+              activeCount: data.activeCount || 1,
               latestVersion: data.latestVersion || APP_VERSION,
               apkUrl: data.apkUrl || '',
               releaseNote: data.releaseNote || '',
               lastVerifiedAt: Date.now()
             };
+            try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
             saveLicenseState(licObj);
             renderLicenseGate();
             showUpdateBanner(licObj);
             render();
             showToast('Lisensi berhasil diaktifkan!');
+          } else if (data && data.code === 'DEVICE_LIMIT_REACHED') {
+            const devList = Array.isArray(data.devices) ? data.devices : [];
+            pendingDeviceLimitState = {
+              licenseCode: code,
+              devices: devList,
+              maxDevice: Number(data.maxDevice) || 1,
+              swapsRemaining: Number(data.swapsRemaining ?? 0),
+              selectedReplaceId: (devList[0] && devList[0].id) || ''
+            };
+            const limErr = document.getElementById('licLimitErrorText');
+            if (limErr) limErr.classList.add('hidden');
+            renderLicenseLimitPanel();
           } else {
             if (errEl) { errEl.textContent = (data && data.error) || 'Kode lisensi tidak valid.'; errEl.classList.remove('hidden'); }
           }
@@ -9076,14 +9286,89 @@
       });
     }
 
+    const _btnReplaceLic = document.getElementById('btnReplaceLicenseDevice');
+    if (_btnReplaceLic) {
+      _btnReplaceLic.addEventListener('click', async () => {
+        if (!pendingDeviceLimitState || !pendingDeviceLimitState.selectedReplaceId) return;
+        const limErr = document.getElementById('licLimitErrorText');
+        if (limErr) limErr.classList.add('hidden');
+        _btnReplaceLic.disabled = true;
+        _btnReplaceLic.textContent = 'Memindahkan Lisensi...';
+        try {
+          const devId = getOrCreateDeviceId();
+          const res = await fetch(LICENSE_SERVER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'replaceLicenseDevice',
+              licenseCode: pendingDeviceLimitState.licenseCode,
+              deviceId: devId,
+              deviceLabel: getDeviceLabel(),
+              replaceDeviceId: pendingDeviceLimitState.selectedReplaceId,
+              appVersion: APP_VERSION
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            const code = pendingDeviceLimitState.licenseCode;
+            pendingDeviceLimitState = null;
+            const licObj = {
+              active: true,
+              licenseCode: code,
+              deviceId: devId,
+              buyerName: data.buyerName || '',
+              status: data.status || 'AKTIF',
+              maxDevice: data.maxDevice || 1,
+              activeCount: data.activeCount || 1,
+              latestVersion: data.latestVersion || APP_VERSION,
+              apkUrl: data.apkUrl || '',
+              releaseNote: data.releaseNote || '',
+              lastVerifiedAt: Date.now()
+            };
+            try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
+            saveLicenseState(licObj);
+            renderLicenseGate();
+            showUpdateBanner(licObj);
+            render();
+            showToast('Lisensi berhasil dipindahkan ke perangkat ini!');
+          } else if (data && data.code === 'DEVICE_LIMIT_REACHED' && Array.isArray(data.devices)) {
+            pendingDeviceLimitState.devices = data.devices;
+            pendingDeviceLimitState.selectedReplaceId = (data.devices[0] && data.devices[0].id) || '';
+            pendingDeviceLimitState.swapsRemaining = Number(data.swapsRemaining ?? pendingDeviceLimitState.swapsRemaining);
+            renderLicenseLimitPanel();
+            if (limErr) { limErr.textContent = data.error || 'Daftar perangkat diperbarui.'; limErr.classList.remove('hidden'); }
+          } else {
+            if (limErr) { limErr.textContent = (data && data.error) || 'Gagal memindahkan lisensi.'; limErr.classList.remove('hidden'); }
+          }
+        } catch (err) {
+          if (limErr) { limErr.textContent = 'Gagal menghubungi server lisensi. Periksa koneksi internet.'; limErr.classList.remove('hidden'); }
+        } finally {
+          _btnReplaceLic.disabled = pendingDeviceLimitState ? (pendingDeviceLimitState.swapsRemaining <= 0) : false;
+          _btnReplaceLic.textContent = 'Pindahkan Lisensi ke Perangkat Ini';
+        }
+      });
+    }
+
+    const _btnBackLic = document.getElementById('btnBackToLicenseInput');
+    if (_btnBackLic) {
+      _btnBackLic.addEventListener('click', () => {
+        pendingDeviceLimitState = null;
+        renderLicenseLimitPanel();
+      });
+    }
+
     restoreLocalState();
     renderLicenseGate();
     render();
+    (async () => {
+      await initNativeDeviceIdentity();
+      renderLicenseGate();
+      verifyLicense(false);
+    })();
     window.addEventListener('load', () => {
       initDesktopLenis();
       runViewEntranceAnimations();
     });
-    verifyLicense(false);
     syncWithGoogleDrive('auto');
     setInterval(checkDriveUpdatesSilent, 5000);
     window.addEventListener('focus', checkDriveUpdatesSilent);

@@ -8,11 +8,15 @@
  * ============================================================================
  */
 
+const INACTIVE_EXPIRE_DAYS = 30;
+const MAX_DEVICE_SWAPS_PER_30D = 3;
+
 const LIC_CONFIG = {
   SHEET_LISENSI: 'Lisensi',
   SHEET_CONFIG: 'Config',
   TIMEZONE: 'Asia/Jakarta',
   DEFAULT_AI_QUOTA: 20,
+  DEFAULT_MAX_DEVICE: 1,
   GEMINI_MODEL: 'gemini-2.5-flash'
 };
 
@@ -32,11 +36,14 @@ function setupLicenseSheets() {
   if (!shLic) shLic = ss.insertSheet(LIC_CONFIG.SHEET_LISENSI);
   const licHeaders = [
     'Kode_Lisensi', 'Nama_Pembeli', 'No_WA', 'Status', 'Device_ID',
-    'Expired', 'AI_Quota_Harian', 'AI_Used_Today', 'AI_Last_Date', 'Activated_At'
+    'Expired', 'AI_Quota_Harian', 'AI_Used_Today', 'AI_Last_Date',
+    'Activated_At', 'Max_Device', 'Swap_Log'
   ];
   if (shLic.getLastRow() === 0) {
     shLic.getRange(1, 1, 1, licHeaders.length).setValues([licHeaders]).setFontWeight('bold');
     shLic.setFrozenRows(1);
+  } else {
+    ensureLicenseColumns_(shLic);
   }
 
   let shCfg = ss.getSheetByName(LIC_CONFIG.SHEET_CONFIG);
@@ -54,13 +61,23 @@ function setupLicenseSheets() {
   SpreadsheetApp.getUi().alert('Tab Lisensi & Config berhasil disiapkan!');
 }
 
+function ensureLicenseColumns_(sh) {
+  if (!sh || sh.getLastRow() === 0) return;
+  const h11 = String(sh.getRange(1, 11).getValue() || '').trim();
+  const h12 = String(sh.getRange(1, 12).getValue() || '').trim();
+  if (!h11) sh.getRange(1, 11).setValue('Max_Device').setFontWeight('bold');
+  if (!h12) sh.getRange(1, 12).setValue('Swap_Log').setFontWeight('bold');
+}
+
 function generateBatchCodes() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
-  if (!sh) {
+  let sheet = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
+  if (!sheet) {
     setupLicenseSheets();
+    sheet = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
+  } else {
+    ensureLicenseColumns_(sheet);
   }
-  const sheet = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const randBlock = () => {
     let s = '';
@@ -70,9 +87,9 @@ function generateBatchCodes() {
   const rows = [];
   for (let i = 0; i < 10; i++) {
     const code = 'AG26-' + randBlock() + '-' + randBlock();
-    rows.push([code, '', '', 'AKTIF', '', 'SEUMUR_HIDUP', LIC_CONFIG.DEFAULT_AI_QUOTA, 0, '', '']);
+    rows.push([code, '', '', 'AKTIF', '', 'SEUMUR_HIDUP', LIC_CONFIG.DEFAULT_AI_QUOTA, 0, '', '', LIC_CONFIG.DEFAULT_MAX_DEVICE, '']);
   }
-  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 10).setValues(rows);
+  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 12).setValues(rows);
   SpreadsheetApp.getUi().alert('10 kode lisensi baru berhasil dibuat!');
 }
 
@@ -90,6 +107,7 @@ function resetSelectedDeviceId() {
   }
   sheet.getRange(row, 5).setValue('');
   sheet.getRange(row, 10).setValue('');
+  sheet.getRange(row, 12).setValue('');
   SpreadsheetApp.getUi().alert('Device_ID pada baris ' + row + ' berhasil direset. Pembeli dapat mengaktifkan ulang di HP baru.');
 }
 
@@ -120,6 +138,8 @@ function doPost(e) {
   try {
     if (action === 'activateLicense') return handleActivateLicense_(req);
     if (action === 'verifyLicense') return handleVerifyLicense_(req);
+    if (action === 'replaceLicenseDevice') return handleReplaceLicenseDevice_(req);
+    if (action === 'deactivateLicense') return handleDeactivateLicense_(req);
     if (action === 'geminiParseFile') return handleGeminiParseFile_(req);
     if (action === 'updateReleaseConfig') return handleUpdateReleaseConfig_(req);
     return jsonResp(false, { error: 'Action tidak dikenal: ' + action });
@@ -152,18 +172,21 @@ function findLicenseRow_(sh, codeInput) {
   for (let i = 1; i < vals.length; i++) {
     const rowCode = String(vals[i][0] || '').trim().toUpperCase();
     if (rowCode === target) {
+      const maxDevRaw = Number(vals[i][10]);
       return {
         rowNum: i + 1,
         code: rowCode,
         buyerName: String(vals[i][1] || '').trim(),
         wa: String(vals[i][2] || '').trim(),
         status: String(vals[i][3] || '').trim().toUpperCase(),
-        deviceId: String(vals[i][4] || '').trim(),
+        deviceIdRaw: String(vals[i][4] || '').trim(),
         expired: String(vals[i][5] || '').trim(),
         aiQuota: Number(vals[i][6]) || LIC_CONFIG.DEFAULT_AI_QUOTA,
         aiUsed: Number(vals[i][7]) || 0,
         aiLastDate: String(vals[i][8] || '').trim(),
-        activatedAt: String(vals[i][9] || '').trim()
+        activatedAt: String(vals[i][9] || '').trim(),
+        maxDevice: (!isNaN(maxDevRaw) && maxDevRaw >= 1) ? Math.floor(maxDevRaw) : LIC_CONFIG.DEFAULT_MAX_DEVICE,
+        swapLogRaw: String(vals[i][11] || '').trim()
       };
     }
   }
@@ -177,9 +200,109 @@ function isExpired_(expStr) {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && today > s;
 }
 
+function parseTimestampFallback_(strVal) {
+  if (!strVal) return 0;
+  const s = String(strVal).trim();
+  const isoTry = Date.parse(s.replace(' ', 'T') + (s.indexOf('T') < 0 ? '+07:00' : ''));
+  return !isNaN(isoTry) ? isoTry : 0;
+}
+
+function parseActiveDevices_(rawCell, fallbackActivatedStr, nowMs) {
+  const tsNow = nowMs || Date.now();
+  const raw = String(rawCell || '').trim();
+  if (!raw) return [];
+
+  if (raw.charAt(0) === '[') {
+    try {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        const seen = {};
+        const out = [];
+        for (let i = 0; i < arr.length; i++) {
+          const item = arr[i];
+          if (!item || typeof item !== 'object') continue;
+          const id = String(item.id || '').trim();
+          if (!id || seen[id]) continue;
+          seen[id] = true;
+          out.push({
+            id: id,
+            label: String(item.label || 'Perangkat').trim() || 'Perangkat',
+            lastSeenAt: Number(item.lastSeenAt) || tsNow,
+            activatedAt: Number(item.activatedAt) || tsNow
+          });
+        }
+        return out;
+      }
+    } catch (e) {}
+  }
+
+  // Backward-compatible legacy string IDs separated by comma, semicolon, or newline
+  const parts = raw.split(/[,;\r\n]+/);
+  const legacyActMs = parseTimestampFallback_(fallbackActivatedStr) || tsNow;
+  const seen = {};
+  const legacyOut = [];
+  for (let i = 0; i < parts.length; i++) {
+    const id = String(parts[i] || '').trim();
+    if (!id || seen[id]) continue;
+    seen[id] = true;
+    legacyOut.push({
+      id: id,
+      label: 'Perangkat Terdaftar',
+      lastSeenAt: tsNow,
+      activatedAt: legacyActMs
+    });
+  }
+  return legacyOut;
+}
+
+function pruneExpiredDevices_(devices, nowMs) {
+  const cutoff = (nowMs || Date.now()) - INACTIVE_EXPIRE_DAYS * 24 * 60 * 60 * 1000;
+  return (devices || []).filter(function (d) {
+    return (Number(d.lastSeenAt) || 0) >= cutoff;
+  });
+}
+
+function parseSwapLog_(rawCell, nowMs) {
+  const cutoff = (nowMs || Date.now()) - 30 * 24 * 60 * 60 * 1000;
+  const raw = String(rawCell || '').trim();
+  if (!raw) return [];
+  let arr = [];
+  if (raw.charAt(0) === '[') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) arr = parsed;
+    } catch (e) {}
+  } else {
+    arr = raw.split(/[,;\s]+/);
+  }
+  return arr
+    .map(function (v) { return Number(v) || 0; })
+    .filter(function (ts) { return ts >= cutoff; });
+}
+
+function getSwapsRemaining_(swapLog) {
+  return Math.max(0, MAX_DEVICE_SWAPS_PER_30D - (swapLog ? swapLog.length : 0));
+}
+
+function writeActiveDevicesCell_(sh, rowNum, devices) {
+  const val = devices && devices.length ? JSON.stringify(devices) : '';
+  sh.getRange(rowNum, 5).setValue(val);
+}
+
+function formatPublicDevices_(devices) {
+  return (devices || []).map(function (d) {
+    return {
+      id: d.id,
+      label: d.label || 'Perangkat',
+      lastSeenAt: Number(d.lastSeenAt) || 0
+    };
+  });
+}
+
 function handleActivateLicense_(req) {
   const code = String(req.licenseCode || '').trim().toUpperCase();
   const deviceId = String(req.deviceId || '').trim();
+  const deviceLabel = String(req.deviceLabel || '').trim() || 'Perangkat';
   if (!code || !deviceId) return jsonResp(false, { error: 'Kode lisensi dan ID Perangkat wajib diisi.' });
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -191,14 +314,51 @@ function handleActivateLicense_(req) {
   if (lic.status !== 'AKTIF') return jsonResp(false, { error: 'Kode lisensi berstatus ' + (lic.status || 'NONAKTIF') + '.' });
   if (isExpired_(lic.expired)) return jsonResp(false, { error: 'Masa berlaku lisensi telah berakhir (' + lic.expired + ').' });
 
-  if (lic.deviceId && lic.deviceId !== deviceId) {
-    return jsonResp(false, { error: 'Kode lisensi sudah digunakan di perangkat lain.' });
+  const nowMs = Date.now();
+  const nowStr = Utilities.formatDate(new Date(nowMs), LIC_CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
+  let devices = parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, nowMs);
+
+  let existingIdx = -1;
+  for (let i = 0; i < devices.length; i++) {
+    if (devices[i].id === deviceId) {
+      existingIdx = i;
+      break;
+    }
   }
 
-  if (!lic.deviceId) {
-    const nowStr = Utilities.formatDate(new Date(), LIC_CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
-    sh.getRange(lic.rowNum, 5).setValue(deviceId);
-    sh.getRange(lic.rowNum, 10).setValue(nowStr);
+  if (existingIdx >= 0) {
+    devices[existingIdx].lastSeenAt = nowMs;
+    if (deviceLabel && deviceLabel !== 'Perangkat') {
+      devices[existingIdx].label = deviceLabel;
+    }
+    writeActiveDevicesCell_(sh, lic.rowNum, devices);
+    if (!lic.activatedAt) sh.getRange(lic.rowNum, 10).setValue(nowStr);
+  } else {
+    const beforePruneLen = devices.length;
+    devices = pruneExpiredDevices_(devices, nowMs);
+    if (devices.length !== beforePruneLen) {
+      writeActiveDevicesCell_(sh, lic.rowNum, devices);
+    }
+
+    if (devices.length >= lic.maxDevice) {
+      const swapLog = parseSwapLog_(lic.swapLogRaw, nowMs);
+      return jsonResp(false, {
+        code: 'DEVICE_LIMIT_REACHED',
+        error: 'Kuota perangkat aktif penuh.',
+        devices: formatPublicDevices_(devices),
+        maxDevice: lic.maxDevice,
+        swapsRemaining: getSwapsRemaining_(swapLog)
+      });
+    }
+
+    devices.push({
+      id: deviceId,
+      label: deviceLabel,
+      lastSeenAt: nowMs,
+      activatedAt: nowMs
+    });
+    writeActiveDevicesCell_(sh, lic.rowNum, devices);
+    if (!lic.activatedAt) sh.getRange(lic.rowNum, 10).setValue(nowStr);
   }
 
   const cfg = getConfigMap_(ss);
@@ -206,6 +366,8 @@ function handleActivateLicense_(req) {
     licenseCode: lic.code,
     buyerName: lic.buyerName,
     status: lic.status,
+    maxDevice: lic.maxDevice,
+    activeCount: devices.length,
     latestVersion: cfg.latestVersion,
     apkUrl: cfg.apkUrl,
     releaseNote: cfg.releaseNote
@@ -215,6 +377,7 @@ function handleActivateLicense_(req) {
 function handleVerifyLicense_(req) {
   const code = String(req.licenseCode || '').trim().toUpperCase();
   const deviceId = String(req.deviceId || '').trim();
+  const deviceLabel = String(req.deviceLabel || '').trim();
   if (!code || !deviceId) return jsonResp(false, { error: 'Data verifikasi tidak lengkap.' });
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -225,17 +388,134 @@ function handleVerifyLicense_(req) {
   if (!lic) return jsonResp(false, { error: 'Kode lisensi tidak valid.' });
   if (lic.status !== 'AKTIF') return jsonResp(false, { status: lic.status, error: 'Lisensi ' + lic.status + '.' });
   if (isExpired_(lic.expired)) return jsonResp(false, { status: 'EXPIRED', error: 'Lisensi kedaluwarsa.' });
-  if (lic.deviceId && lic.deviceId !== deviceId) {
-    return jsonResp(false, { error: 'Perangkat tidak cocok dengan lisensi terdaftar.' });
+
+  const nowMs = Date.now();
+  const devices = parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, nowMs);
+  let foundIdx = -1;
+  for (let i = 0; i < devices.length; i++) {
+    if (devices[i].id === deviceId) {
+      foundIdx = i;
+      break;
+    }
   }
+
+  if (foundIdx < 0) {
+    return jsonResp(false, {
+      code: 'DEVICE_REPLACED',
+      error: 'Lisensi telah dipindahkan ke perangkat lain.'
+    });
+  }
+
+  devices[foundIdx].lastSeenAt = nowMs;
+  if (deviceLabel) devices[foundIdx].label = deviceLabel;
+  writeActiveDevicesCell_(sh, lic.rowNum, devices);
 
   const cfg = getConfigMap_(ss);
   return jsonResp(true, {
     buyerName: lic.buyerName,
     status: lic.status,
+    maxDevice: lic.maxDevice,
+    activeCount: devices.length,
     latestVersion: cfg.latestVersion,
     apkUrl: cfg.apkUrl,
     releaseNote: cfg.releaseNote
+  });
+}
+
+function handleReplaceLicenseDevice_(req) {
+  const code = String(req.licenseCode || '').trim().toUpperCase();
+  const deviceId = String(req.deviceId || '').trim();
+  const deviceLabel = String(req.deviceLabel || '').trim() || 'Perangkat';
+  const replaceDeviceId = String(req.replaceDeviceId || '').trim();
+  if (!code || !deviceId || !replaceDeviceId) {
+    return jsonResp(false, { error: 'Kode lisensi, ID perangkat baru, dan perangkat lama wajib diisi.' });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
+  if (!sh) return jsonResp(false, { error: 'Tab Lisensi belum disiapkan.' });
+  ensureLicenseColumns_(sh);
+
+  const lic = findLicenseRow_(sh, code);
+  if (!lic) return jsonResp(false, { error: 'Kode lisensi tidak ditemukan.' });
+  if (lic.status !== 'AKTIF') return jsonResp(false, { error: 'Kode lisensi berstatus ' + (lic.status || 'NONAKTIF') + '.' });
+  if (isExpired_(lic.expired)) return jsonResp(false, { error: 'Masa berlaku lisensi telah berakhir (' + lic.expired + ').' });
+
+  const nowMs = Date.now();
+  const nowStr = Utilities.formatDate(new Date(nowMs), LIC_CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
+  const swapLog = parseSwapLog_(lic.swapLogRaw, nowMs);
+  if (swapLog.length >= MAX_DEVICE_SWAPS_PER_30D) {
+    return jsonResp(false, {
+      code: 'SWAP_LIMIT_REACHED',
+      error: 'Batas pindah perangkat mandiri (' + MAX_DEVICE_SWAPS_PER_30D + 'x dalam 30 hari) telah tercapai. Hubungi admin untuk bantuan.',
+      swapsRemaining: 0
+    });
+  }
+
+  let devices = pruneExpiredDevices_(parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, nowMs), nowMs);
+  const replacedExists = devices.some(function (d) { return d.id === replaceDeviceId; });
+  devices = devices.filter(function (d) { return d.id !== replaceDeviceId && d.id !== deviceId; });
+
+  if (!replacedExists && devices.length >= lic.maxDevice) {
+    return jsonResp(false, {
+      code: 'DEVICE_LIMIT_REACHED',
+      error: 'Daftar perangkat berubah. Pilih kembali perangkat yang ingin diganti.',
+      devices: formatPublicDevices_(devices),
+      maxDevice: lic.maxDevice,
+      swapsRemaining: getSwapsRemaining_(swapLog)
+    });
+  }
+
+  devices.push({
+    id: deviceId,
+    label: deviceLabel,
+    lastSeenAt: nowMs,
+    activatedAt: nowMs
+  });
+
+  swapLog.push(nowMs);
+  writeActiveDevicesCell_(sh, lic.rowNum, devices);
+  sh.getRange(lic.rowNum, 12).setValue(JSON.stringify(swapLog));
+  if (!lic.activatedAt) sh.getRange(lic.rowNum, 10).setValue(nowStr);
+
+  const cfg = getConfigMap_(ss);
+  return jsonResp(true, {
+    licenseCode: lic.code,
+    buyerName: lic.buyerName,
+    status: lic.status,
+    maxDevice: lic.maxDevice,
+    activeCount: devices.length,
+    swapsRemaining: getSwapsRemaining_(swapLog),
+    latestVersion: cfg.latestVersion,
+    apkUrl: cfg.apkUrl,
+    releaseNote: cfg.releaseNote
+  });
+}
+
+function handleDeactivateLicense_(req) {
+  const code = String(req.licenseCode || '').trim().toUpperCase();
+  const deviceId = String(req.deviceId || '').trim();
+  if (!code || !deviceId) {
+    return jsonResp(false, { error: 'Kode lisensi dan ID Perangkat wajib diisi.' });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
+  if (!sh) return jsonResp(false, { error: 'Tab Lisensi belum disiapkan.' });
+
+  const lic = findLicenseRow_(sh, code);
+  if (!lic) return jsonResp(false, { error: 'Kode lisensi tidak ditemukan.' });
+
+  const nowMs = Date.now();
+  const devices = parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, nowMs).filter(function (d) {
+    return d.id !== deviceId;
+  });
+  writeActiveDevicesCell_(sh, lic.rowNum, devices);
+
+  return jsonResp(true, {
+    licenseCode: lic.code,
+    activeCount: devices.length,
+    maxDevice: lic.maxDevice
   });
 }
 
@@ -247,8 +527,10 @@ function handleGeminiParseFile_(req) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
   const lic = sh ? findLicenseRow_(sh, code) : null;
-  if (!lic || lic.status !== 'AKTIF' || isExpired_(lic.expired) || (lic.deviceId && lic.deviceId !== deviceId)) {
-    return jsonResp(false, { error: 'Lisensi tidak aktif atau tidak cocok dengan perangkat ini.' });
+  const activeDevices = lic ? parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, Date.now()) : [];
+  const isDeviceAllowed = activeDevices.some(function (d) { return d.id === deviceId; });
+  if (!lic || lic.status !== 'AKTIF' || isExpired_(lic.expired) || !isDeviceAllowed) {
+    return jsonResp(false, { error: 'Lisensi tidak aktif atau tidak terdaftar pada perangkat ini.' });
   }
 
   const today = Utilities.formatDate(new Date(), LIC_CONFIG.TIMEZONE, 'yyyy-MM-dd');

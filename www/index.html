@@ -816,7 +816,8 @@
     .ed-row.clickable:hover { background: var(--muted-bg); }
     .ed-row.filled { background: var(--muted-bg); }
 
-    .hero-split, .bottom-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+    .hero-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+    .bottom-split { display: flex; flex-direction: column; gap: 16px; }
     .pastel-trio, .rubric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -826,7 +827,7 @@
     .dark-pill, .sky-btn {
       background: #14151A;
       color: #FFFFFF;
-      border: none;
+      border: 1.5px solid transparent;
       border-radius: var(--radius-pill);
       padding: 10px 18px;
       min-height: 40px;
@@ -838,10 +839,10 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: opacity 180ms var(--ease-out);
+      transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), opacity 180ms var(--ease-out);
     }
-    html.dark .dark-pill, html.dark .sky-btn { background: #FFFFFF; color: #12141A; }
-    .dark-pill:hover, .sky-btn:hover { opacity: 0.88; }
+    html.dark .dark-pill { background: #FFFFFF; color: #12141A; }
+    .dark-pill:hover { opacity: 0.88; }
     .pill-btn {
       background: var(--sheet-bg);
       color: var(--text-main);
@@ -1543,16 +1544,60 @@
     }
 
     /* Active Buttons & Surfaces */
-    .rail-btn.active, .dark-pill, .sky-btn, .seg-btn.active {
+    .rail-btn.active, .dark-pill, .seg-btn.active {
       background: #14171F !important;
       color: #FFFFFF !important;
     }
     html.dark .rail-btn.active,
     html.dark .dark-pill,
-    html.dark .sky-btn,
     html.dark .seg-btn.active {
       background: #FFFFFF !important;
       color: #14171F !important;
+    }
+    .sky-btn {
+      background: #2563EB !important;
+      color: #FFFFFF !important;
+      border: 1.5px solid rgba(37, 99, 235, 0.95) !important;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    }
+    .sky-btn:hover:not(:disabled) {
+      background: #1D4ED8 !important;
+      border-color: #1D4ED8 !important;
+      opacity: 1 !important;
+    }
+    .sky-btn:disabled {
+      background: rgba(148, 163, 184, 0.22) !important;
+      color: var(--text-sub) !important;
+      border: 1.5px solid var(--border) !important;
+      box-shadow: none !important;
+      cursor: not-allowed !important;
+      opacity: 1 !important;
+    }
+    .dark-cta .sky-btn {
+      background: #2563EB !important;
+      color: #FFFFFF !important;
+      border: 1.5px solid rgba(147, 197, 253, 0.65) !important;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .dark-cta .sky-btn:disabled {
+      background: rgba(255, 255, 255, 0.10) !important;
+      color: rgba(255, 255, 255, 0.72) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: none !important;
+      cursor: not-allowed !important;
+      opacity: 1 !important;
+    }
+    .dark-cta .dark-cta-sub {
+      background: rgba(255, 255, 255, 0.12) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    }
+    .dark-cta .g3 > button,
+    .dark-cta .g2 > button {
+      font-size: 12px !important;
+      padding: 8px 6px !important;
+      white-space: nowrap;
+      min-height: 40px;
     }
     .sheet, .aether-card {
       background: var(--sheet-bg) !important;
@@ -3045,7 +3090,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.14';
+    const APP_VERSION = '1.0.15';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -6049,11 +6094,11 @@
           <div class="dark-cta">
             <h3>Simpan ke <span class="tilted">Rekap</span> & Drive</h3>
 
-            <button id="btnSubmitAbsenRekap" type="button" class="sky-btn" style="width:100%;" ${state.todayAttendance.length === 0 ? 'disabled style="opacity:0.45;cursor:not-allowed;width:100%;"' : ''}>Simpan ke Rekap</button>
+            <button id="btnSubmitAbsenRekap" type="button" class="sky-btn" style="width:100%;" ${state.todayAttendance.length === 0 ? 'disabled' : ''}>Simpan ke Rekap</button>
             <div class="g3" style="position:relative;z-index:2;">
-              <button id="btnAbsenPDF" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Unduh PDF</button>
-              <button id="btnAbsenExcel" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Unduh Excel</button>
-              <button id="btnAbsenDrive" type="button" class="pill-btn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.15);">Bagikan</button>
+              <button id="btnAbsenPDF" type="button" class="pill-btn dark-cta-sub">Unduh PDF</button>
+              <button id="btnAbsenExcel" type="button" class="pill-btn dark-cta-sub">Unduh Excel</button>
+              <button id="btnAbsenDrive" type="button" class="pill-btn dark-cta-sub">Bagikan</button>
             </div>
             <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);position:relative;z-index:2;">
               <button id="btnResetAbsen" type="button" class="danger-btn" style="width:100%;">Reset Absensi</button>
@@ -6774,18 +6819,6 @@
               </div>
             </div>
 
-            <div class="rp-actions-stack">
-              <div class="rp-actions-main">
-                <button id="btnRaporReset" type="button" class="danger-btn">Reset</button>
-                <button id="btnRaporSaveDb" type="button" class="mdta-primary-btn">Simpan Rapor</button>
-              </div>
-              <div class="rp-actions-util">
-                <button id="btnRaporMenuPdf" type="button" class="pill-btn">PDF</button>
-                <button id="btnRaporMenuExcel" type="button" class="pill-btn">Excel</button>
-                <button id="btnRaporMenuShare" type="button" class="pill-btn">Bagikan</button>
-              </div>
-            </div>
-
             <div class="mdta-table-wrap">
               <table class="mdta-table">
                 <thead>
@@ -6874,6 +6907,19 @@
                   </div>
                 `;
               }).join('')}
+            </div>
+          </div>
+
+          <div class="dark-cta">
+            <h3>Simpan &amp; Ekspor <span class="tilted">Nilai Mapel</span></h3>
+            <button id="btnRaporSaveDb" type="button" class="sky-btn" style="width:100%;">Simpan Rapor</button>
+            <div class="g3" style="position:relative;z-index:2;">
+              <button id="btnRaporMenuPdf" type="button" class="pill-btn dark-cta-sub">Unduh PDF</button>
+              <button id="btnRaporMenuExcel" type="button" class="pill-btn dark-cta-sub">Unduh Excel</button>
+              <button id="btnRaporMenuShare" type="button" class="pill-btn dark-cta-sub">Bagikan</button>
+            </div>
+            <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);position:relative;z-index:2;">
+              <button id="btnRaporReset" type="button" class="danger-btn" style="width:100%;">Reset Nilai Mapel</button>
             </div>
           </div>
         `;
@@ -6965,18 +7011,6 @@
             </div>
           </div>
 
-          <div class="rp-actions-stack">
-            <div class="rp-actions-main">
-              <button id="btnRaporReset" type="button" class="danger-btn">Reset</button>
-              <button id="btnRaporSaveDb" type="button" class="mdta-primary-btn">Simpan Rapor</button>
-            </div>
-            <div class="rp-actions-util">
-              <button id="btnRaporMenuPdf" type="button" class="pill-btn">PDF</button>
-              <button id="btnRaporMenuExcel" type="button" class="pill-btn">Excel</button>
-              <button id="btnRaporMenuShare" type="button" class="pill-btn">Bagikan</button>
-            </div>
-          </div>
-
           <div class="mdta-table-wrap">
             <table class="mdta-table">
               <thead>
@@ -7059,6 +7093,19 @@
                 </div>
               `;
             }).join('')}
+          </div>
+        </div>
+
+        <div class="dark-cta">
+          <h3>Simpan &amp; Ekspor <span class="tilted">Leger Rapor</span></h3>
+          <button id="btnRaporSaveDb" type="button" class="sky-btn" style="width:100%;">Simpan Rapor</button>
+          <div class="g3" style="position:relative;z-index:2;">
+            <button id="btnRaporMenuPdf" type="button" class="pill-btn dark-cta-sub">Unduh PDF</button>
+            <button id="btnRaporMenuExcel" type="button" class="pill-btn dark-cta-sub">Unduh Excel</button>
+            <button id="btnRaporMenuShare" type="button" class="pill-btn dark-cta-sub">Bagikan</button>
+          </div>
+          <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);position:relative;z-index:2;">
+            <button id="btnRaporReset" type="button" class="danger-btn" style="width:100%;">Reset Leger Rapor</button>
           </div>
         </div>
       `;
@@ -7471,6 +7518,133 @@
       return { totalTab, tabActive, activeBk, berkasCount };
     }
 
+    function getPencatatanExportPayload() {
+      const sub = state.tabunganSub || 'tabungan';
+      const t = getKasTotals();
+      const tgl = todayIso();
+      const safeSlug = (s) => String(s || 'Data').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Data';
+      const students = state.students || [];
+
+      const clsLabel = state.settings.className ? ` ${state.settings.className}` : '';
+      const clsParen = state.settings.className ? ` (${state.settings.className})` : '';
+
+      if (sub === 'tabungan') {
+        const total = students.reduce((a, s) => a + getStudentSaldo(s), 0);
+        return {
+          sub,
+          ctaLabel: 'Tabungan',
+          resetLabel: 'Reset Tabungan',
+          waPreview: `Update Pencatatan${clsLabel}: Tabungan ${formatRp(t.totalTab)} (${t.tabActive}/${students.length} penabung aktif).`,
+          title: 'Laporan Tabungan Siswa',
+          pdfFile: `Laporan_Tabungan_${tgl}.pdf`,
+          xlsxFile: `Laporan_Tabungan_${tgl}.xlsx`,
+          csvFile: `Laporan_Tabungan_${tgl}.csv`,
+          pdfHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan'],
+          pdfRows: students.map((st, i) => [i + 1, st.nisn || '-', st.nama, formatRp(getStudentSaldo(st))]),
+          xlsxHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan (Rp)'],
+          xlsxRows: students.map((st, i) => [i + 1, st.nisn || '-', st.nama, getStudentSaldo(st)]),
+          summaryLines: [`Jumlah Siswa: ${students.length}`, `Total Saldo: ${formatRp(total)}`]
+        };
+      }
+
+      if (sub === 'berkas') {
+        const bkList = state.berkasCategories || [];
+        const bk = bkList.find(b => b.id === state.activeBerkasId) || bkList[0] || { id: 'b1', name: 'Berkas' };
+        const sudah = students.filter(st => !!(st.berkas && st.berkas[bk.id])).length;
+        const belum = students.length - sudah;
+        const slug = safeSlug(bk.name);
+        const rows = students.map((st, i) => [
+          i + 1,
+          st.nisn || '-',
+          st.nama,
+          (st.berkas && st.berkas[bk.id]) ? 'Sudah/Lengkap' : 'Belum'
+        ]);
+        return {
+          sub,
+          ctaLabel: 'Berkas',
+          resetLabel: 'Reset Berkas',
+          waPreview: `Update Berkas "${bk.name}"${clsParen}: ${sudah}/${students.length} siswa sudah lengkap (${belum} belum).`,
+          title: `Laporan Ceklis Berkas — ${bk.name}`,
+          pdfFile: `Laporan_Berkas_${slug}_${tgl}.pdf`,
+          xlsxFile: `Laporan_Berkas_${slug}_${tgl}.xlsx`,
+          csvFile: `Laporan_Berkas_${slug}_${tgl}.csv`,
+          pdfHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Status'],
+          pdfRows: rows,
+          xlsxHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Status'],
+          xlsxRows: rows,
+          summaryLines: [`Jumlah Siswa: ${students.length}`, `Sudah Lengkap: ${sudah}`, `Belum Lengkap: ${belum}`]
+        };
+      }
+
+      const customRec = (state.customRecords || []).find(c => c.id === sub);
+      if (customRec) {
+        const slug = safeSlug(customRec.name);
+        if (customRec.kind === 'money') {
+          const entries = Array.isArray(customRec.entries) ? customRec.entries : [];
+          const net = entries.reduce((a, e) => a + (e.jenis === 'masuk' ? Number(e.nominal || 0) : -Number(e.nominal || 0)), 0);
+          return {
+            sub,
+            ctaLabel: customRec.name,
+            resetLabel: `Reset ${customRec.name}`,
+            waPreview: `Update ${customRec.name}${clsParen}: ${entries.length} entri tercatat · Total saldo ${formatRp(net)}.`,
+            title: `Laporan ${customRec.name}`,
+            pdfFile: `Laporan_${slug}_${tgl}.pdf`,
+            xlsxFile: `Laporan_${slug}_${tgl}.xlsx`,
+            csvFile: `Laporan_${slug}_${tgl}.csv`,
+            pdfHeaders: ['No', 'Tanggal', 'Siswa / Keterangan', 'Jenis', 'Nominal'],
+            pdfRows: entries.map((e, i) => {
+              const stObj = students.find(x => x.id === e.studentId);
+              const label = (stObj ? stObj.nama + ' · ' : '') + (e.ket || '-');
+              return [i + 1, e.tanggal || '-', label, e.jenis === 'masuk' ? 'Masuk' : 'Keluar', (e.jenis === 'masuk' ? '+ ' : '- ') + formatRp(e.nominal)];
+            }),
+            xlsxHeaders: ['No', 'Tanggal', 'Siswa / Keterangan', 'Jenis', 'Nominal (Rp)'],
+            xlsxRows: entries.map((e, i) => {
+              const stObj = students.find(x => x.id === e.studentId);
+              const label = (stObj ? stObj.nama + ' · ' : '') + (e.ket || '-');
+              return [i + 1, e.tanggal || '-', label, e.jenis === 'masuk' ? 'Masuk' : 'Keluar', e.jenis === 'masuk' ? Number(e.nominal || 0) : -Number(e.nominal || 0)];
+            }),
+            summaryLines: [`Jumlah Entri: ${entries.length}`, `Total Saldo: ${formatRp(net)}`]
+          };
+        }
+        const checks = (customRec.checks && typeof customRec.checks === 'object') ? customRec.checks : {};
+        const sudah = students.filter(st => !!checks[st.id]).length;
+        const belum = students.length - sudah;
+        const rows = students.map((st, i) => [i + 1, st.nisn || '-', st.nama, checks[st.id] ? 'Sudah' : 'Belum']);
+        return {
+          sub,
+          ctaLabel: customRec.name,
+          resetLabel: `Reset ${customRec.name}`,
+          waPreview: `Update ${customRec.name}${clsParen}: ${sudah}/${students.length} siswa sudah (${belum} belum).`,
+          title: `Laporan ${customRec.name}`,
+          pdfFile: `Laporan_${slug}_${tgl}.pdf`,
+          xlsxFile: `Laporan_${slug}_${tgl}.xlsx`,
+          csvFile: `Laporan_${slug}_${tgl}.csv`,
+          pdfHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Status'],
+          pdfRows: rows,
+          xlsxHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Status'],
+          xlsxRows: rows,
+          summaryLines: [`Jumlah Siswa: ${students.length}`, `Sudah Tercatat: ${sudah}`, `Belum: ${belum}`]
+        };
+      }
+
+      const total = students.reduce((a, s) => a + getStudentSaldo(s), 0);
+      return {
+        sub: 'tabungan',
+        ctaLabel: 'Tabungan',
+        resetLabel: 'Reset Tabungan',
+        waPreview: `Update Pencatatan${clsLabel}: Tabungan ${formatRp(t.totalTab)} (${t.tabActive}/${students.length} aktif).`,
+        title: 'Laporan Tabungan Siswa',
+        pdfFile: `Laporan_Tabungan_${tgl}.pdf`,
+        xlsxFile: `Laporan_Tabungan_${tgl}.xlsx`,
+        csvFile: `Laporan_Tabungan_${tgl}.csv`,
+        pdfHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan'],
+        pdfRows: students.map((st, i) => [i + 1, st.nisn || '-', st.nama, formatRp(getStudentSaldo(st))]),
+        xlsxHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan (Rp)'],
+        xlsxRows: students.map((st, i) => [i + 1, st.nisn || '-', st.nama, getStudentSaldo(st)]),
+        summaryLines: [`Jumlah Siswa: ${students.length}`, `Total Saldo: ${formatRp(total)}`]
+      };
+    }
+
     function renderTabungan() {
       const t = getKasTotals();
       const totalS = state.students.length || 1;
@@ -7489,7 +7663,8 @@
         return true;
       };
       const shownStudents = state.students.filter(filterStudent);
-      const waPreview = `Update Pencatatan ${state.settings.className}: Tabungan ${formatRp(t.totalTab)} (${t.tabActive}/${state.students.length} aktif) · Berkas lengkap ${t.berkasCount}/${state.students.length}.`;
+      const exportInfo = getPencatatanExportPayload();
+      const waPreview = exportInfo.waPreview;
 
       return `
         <section class="edu-hero-shell">
@@ -7529,11 +7704,6 @@
               `).join('')}
             </div>
           ` : ''}
-          <div class="kas-util-row">
-            <button id="btnKasPDF" type="button" class="pill-btn">PDF</button>
-            <button id="btnKasExcel" type="button" class="pill-btn">Excel</button>
-            <button id="btnResetTabungan" type="button" class="danger-btn">Reset</button>
-          </div>
         </div>
 
         <div class="bottom-split">
@@ -7656,9 +7826,17 @@
           </div>
 
           <div class="dark-cta">
-            <h3>Salin Rekap ke <span class="tilted">Grup WA</span></h3>
+            <h3>Simpan &amp; Ekspor <span class="tilted">${escapeHtml(exportInfo.ctaLabel)}</span></h3>
             <p>${escapeHtml(waPreview)}</p>
             <button id="btnCopyKasWa" type="button" data-wa-msg="${escapeHtml(waPreview)}" class="sky-btn" style="width:100%;">Salin ke Grup WA</button>
+            <div class="g3" style="position:relative;z-index:2;">
+              <button id="btnKasPDF" type="button" class="pill-btn dark-cta-sub">Unduh PDF</button>
+              <button id="btnKasExcel" type="button" class="pill-btn dark-cta-sub">Unduh Excel</button>
+              <button id="btnKasShare" type="button" class="pill-btn dark-cta-sub">Bagikan</button>
+            </div>
+            <div style="margin-top:4px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);position:relative;z-index:2;">
+              <button id="btnResetTabungan" type="button" class="danger-btn" style="width:100%;">${escapeHtml(exportInfo.resetLabel)}</button>
+            </div>
           </div>
         </div>
       `;
@@ -9251,21 +9429,27 @@
       const btnKasPdf = document.getElementById('btnKasPDF');
       if (btnKasPdf) {
         btnKasPdf.addEventListener('click', () => {
-          const rows = state.students.map((st, i) => [i + 1, st.nisn || '-', st.nama, formatRp(getStudentSaldo(st))]);
-          const total = state.students.reduce((a, s) => a + getStudentSaldo(s), 0);
-          exportPDF('Laporan Pencatatan & Tabungan Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan'], rows, `Laporan_Pencatatan_${todayIso()}.pdf`, {
-            summaryLines: [`Jumlah Siswa: ${rows.length}`, `Total Saldo: ${formatRp(total)}`]
+          const exp = getPencatatanExportPayload();
+          exportPDF(exp.title, exp.pdfHeaders, exp.pdfRows, exp.pdfFile, {
+            summaryLines: exp.summaryLines
           });
         });
       }
       const btnKasExcel = document.getElementById('btnKasExcel');
       if (btnKasExcel) {
         btnKasExcel.addEventListener('click', () => {
-          const rows = state.students.map((st, i) => [i + 1, st.nisn || '-', st.nama, getStudentSaldo(st)]);
-          const total = state.students.reduce((a, s) => a + getStudentSaldo(s), 0);
-          exportExcelFormal('Laporan Pencatatan & Tabungan Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan (Rp)'], rows, `Pencatatan_Tabungan_${todayIso()}.xlsx`, {
-            summaryLines: [`Jumlah Siswa: ${rows.length}`, `Total Saldo: ${formatRp(total)}`]
+          const exp = getPencatatanExportPayload();
+          exportExcelFormal(exp.title, exp.xlsxHeaders, exp.xlsxRows, exp.xlsxFile, {
+            summaryLines: exp.summaryLines
           });
+        });
+      }
+      const btnKasShare = document.getElementById('btnKasShare');
+      if (btnKasShare) {
+        btnKasShare.addEventListener('click', () => {
+          const exp = getPencatatanExportPayload();
+          const csvRows = [exp.pdfHeaders, ...exp.pdfRows];
+          saveCsvToDrive(exp.csvFile, csvRows, { title: exp.title, subtitle: exp.csvFile });
         });
       }
       const btnResetTabungan = document.getElementById('btnResetTabungan');

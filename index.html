@@ -3348,7 +3348,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.24';
+    const APP_VERSION = '1.0.25';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -8115,7 +8115,8 @@
     function openEditStudentModal(sid) {
       const s = state.students.find(x => x.id === sid);
       if (!s) return;
-      const kelasList = getManagedClasses();
+      const curKelas = (s.kelas || state.settings.className || '').trim();
+      const kelasList = Array.from(new Set([...getManagedClasses(), curKelas].filter(Boolean)));
       openModal(`
         <div class="sec-head" style="margin-bottom:12px;">
           <div style="font-size:15px;font-weight:800;">Edit Data Siswa</div>
@@ -8124,7 +8125,14 @@
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div><label class="field-label">Nama Lengkap</label><input id="edNama" type="text" value="${escapeHtml(s.nama)}" class="ed-input"/></div>
           <div class="g2">
-            <div><label class="field-label">Kelas</label><input id="edKelas" list="edKelasList" type="text" value="${escapeHtml(s.kelas || state.settings.className || '')}" placeholder="Kelas (mis: 5A)" class="ed-input"/><datalist id="edKelasList">${kelasList.map(k => `<option value="${escapeHtml(k)}"></option>`).join('')}</datalist></div>
+            <div>
+              <label class="field-label">Kelas</label>
+              <select id="edKelas" class="ed-select">
+                ${kelasList.map(k => `<option value="${escapeHtml(k)}" ${k === curKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+                <option value="__NEW_CLASS__" ${kelasList.length === 0 ? 'selected' : ''}>+ Tambah Kelas Baru...</option>
+              </select>
+              <input id="edKelasCustom" type="text" placeholder="Ketik nama kelas baru (mis: 8C)" class="ed-input ${kelasList.length ? 'hidden' : ''}" style="margin-top:6px;"/>
+            </div>
             <div><label class="field-label">NISN</label><input id="edNisn" type="text" value="${escapeHtml(s.nisn)}" class="ed-input"/></div>
           </div>
           <div class="g2">
@@ -8134,9 +8142,26 @@
           <button id="btnSaveEditStudent" type="button" class="dark-pill" style="width:100%;">Simpan Perubahan</button>
         </div>
       `);
+      const edSel = document.getElementById('edKelas');
+      const edCust = document.getElementById('edKelasCustom');
+      if (edSel && edCust) {
+        edSel.addEventListener('change', () => {
+          const isNew = edSel.value === '__NEW_CLASS__';
+          edCust.classList.toggle('hidden', !isNew);
+          if (isNew) edCust.focus();
+        });
+      }
       document.getElementById('btnSaveEditStudent').addEventListener('click', () => {
+        const chosenKelas = edSel && edSel.value === '__NEW_CLASS__'
+          ? (edCust ? edCust.value.trim() : '')
+          : (edSel ? edSel.value : curKelas);
+        if (edSel && edSel.value === '__NEW_CLASS__' && !chosenKelas) {
+          showToast('Nama kelas baru wajib diisi!');
+          if (edCust) edCust.focus();
+          return;
+        }
         s.nama = document.getElementById('edNama').value.trim() || s.nama;
-        s.kelas = document.getElementById('edKelas').value.trim();
+        s.kelas = chosenKelas || s.kelas || '';
         s.nisn = document.getElementById('edNisn').value.trim() || s.nisn;
         s.ortu = document.getElementById('edOrtu').value.trim() || s.ortu;
         s.wa = document.getElementById('edWa').value.trim() || s.wa;
@@ -8145,8 +8170,8 @@
     }
 
     function openAddCustomStudentModal() {
-      const kelasList = getManagedClasses();
-      const defaultKelas = (state.dataSiswaKelas && state.dataSiswaKelas !== 'Semua Kelas') ? state.dataSiswaKelas : (state.settings.className || '');
+      const defaultKelas = (state.dataSiswaKelas && state.dataSiswaKelas !== 'Semua Kelas') ? state.dataSiswaKelas : (state.settings.className || '').trim();
+      const kelasList = Array.from(new Set([...getManagedClasses(), defaultKelas].filter(Boolean)));
       openModal(`
         <div class="sec-head" style="margin-bottom:12px;">
           <div>
@@ -8156,10 +8181,13 @@
           <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <div class="g2">
-            <input id="csNama" type="text" placeholder="Nama Lengkap Siswa *" class="ed-input"/>
-            <input id="csKelas" list="csKelasList" type="text" value="${escapeHtml(defaultKelas)}" placeholder="Kelas (mis: 5A)" class="ed-input"/>
-            <datalist id="csKelasList">${kelasList.map(k => `<option value="${escapeHtml(k)}"></option>`).join('')}</datalist>
+          <input id="csNama" type="text" placeholder="Nama Lengkap Siswa *" class="ed-input"/>
+          <div>
+            <select id="csKelas" aria-label="Pilih Kelas" class="ed-select">
+              ${kelasList.map(k => `<option value="${escapeHtml(k)}" ${k === defaultKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+              <option value="__NEW_CLASS__" ${kelasList.length === 0 ? 'selected' : ''}>+ Tambah Kelas Baru...</option>
+            </select>
+            <input id="csKelasCustom" type="text" placeholder="Ketik nama kelas baru (mis: 8C)" class="ed-input ${kelasList.length ? 'hidden' : ''}" style="margin-top:6px;"/>
           </div>
           <div class="g2">
             <input id="csNisn" type="text" placeholder="NISN" class="ed-input"/>
@@ -8176,11 +8204,26 @@
           <button id="btnSaveCustomStudent" type="button" class="dark-pill" style="width:100%;">Simpan Siswa Baru</button>
         </div>
       `);
+      const csSel = document.getElementById('csKelas');
+      const csCust = document.getElementById('csKelasCustom');
+      if (csSel && csCust) {
+        csSel.addEventListener('change', () => {
+          const isNew = csSel.value === '__NEW_CLASS__';
+          csCust.classList.toggle('hidden', !isNew);
+          if (isNew) csCust.focus();
+        });
+      }
       document.getElementById('btnSaveCustomStudent').addEventListener('click', () => {
         const nama = document.getElementById('csNama').value.trim();
         if (!nama) { showToast('Nama siswa wajib diisi!'); return; }
+        const customVal = csCust ? csCust.value.trim() : '';
+        if (csSel && csSel.value === '__NEW_CLASS__' && kelasList.length > 0 && !customVal) {
+          showToast('Nama kelas baru wajib diisi!');
+          if (csCust) csCust.focus();
+          return;
+        }
         const newId = generateNextStudentId();
-        const targetKelas = document.getElementById('csKelas').value.trim() || defaultKelas;
+        const targetKelas = (csSel && csSel.value === '__NEW_CLASS__') ? (customVal || defaultKelas) : (csSel ? csSel.value : defaultKelas);
         const cLbl = document.getElementById('csCustomLbl').value.trim();
         const cVal = document.getElementById('csCustomVal').value.trim();
         state.students.push({

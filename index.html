@@ -818,6 +818,7 @@
     .ed-row.filled { background: var(--muted-bg); }
 
     .hero-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+    .settings-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
     .bottom-split { display: flex; flex-direction: column; gap: 16px; }
     .pastel-trio, .rubric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -2677,6 +2678,9 @@
       .g4, .mdta-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 12px; }
       .rubric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px; }
       .hero-split { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px; align-items: start; }
+      .hero-split.profil-split { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) !important; align-items: start; }
+      .hero-split.penilaian-split { align-items: stretch !important; }
+      .hero-split.penilaian-split > .panel { height: 100%; }
       .aether-sidebar .desktop-only {
         display: block !important;
       }
@@ -3344,7 +3348,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.23';
+    const APP_VERSION = '1.0.24';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -8942,7 +8946,7 @@
           : 'GR';
         return `
           ${tabsHtml}
-          <div class="hero-split">
+          <div class="hero-split profil-split">
             <div class="panel">
               <div class="sec-title">Identitas Sekolah &amp; Profil Guru</div>
               <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
@@ -8979,29 +8983,30 @@
               </div>
             </div>
 
-            <div class="panel">
-              <div class="sec-title">Opsi Status Guru (2 Mode)</div>
-              <div class="g2">
-                <button type="button" data-role-opt="sd" class="role-opt-btn" style="text-align:left;padding:14px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === 'sd' ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === 'sd' ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
-                  <div style="font-size:13px;font-weight:800;">Guru Wali SD</div>
-                  <div style="font-size:10.5px;color:var(--text-sub);margin-top:3px;">1 rombel tetap · Multi-mapel SD</div>
-                </button>
-                <button type="button" data-role-opt="smp" class="role-opt-btn" style="text-align:left;padding:14px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === 'smp' ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === 'smp' ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
-                  <div style="font-size:13px;font-weight:800;">Guru Wali SMP/SMA</div>
-                  <div style="font-size:10.5px;color:var(--text-sub);margin-top:3px;">Kelas binaan · Mapel SMP/SMA</div>
-                </button>
+            <div class="settings-col">
+              <div class="panel">
+                <div class="sec-title">Opsi Status Guru (2 Mode)</div>
+                <div class="g2">
+                  <button type="button" data-role-opt="sd" class="role-opt-btn" style="text-align:left;padding:14px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === 'sd' ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === 'sd' ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
+                    <div style="font-size:13px;font-weight:800;">Guru Wali SD</div>
+                    <div style="font-size:10.5px;color:var(--text-sub);margin-top:3px;">1 rombel tetap · Multi-mapel SD</div>
+                  </button>
+                  <button type="button" data-role-opt="smp" class="role-opt-btn" style="text-align:left;padding:14px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === 'smp' ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === 'smp' ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
+                    <div style="font-size:13px;font-weight:800;">Guru Wali SMP/SMA</div>
+                    <div style="font-size:10.5px;color:var(--text-sub);margin-top:3px;">Kelas binaan · Mapel SMP/SMA</div>
+                  </button>
+                </div>
               </div>
+              <button id="btnSaveSettings" type="button" class="dark-pill" style="width:100%;padding:13px 22px;">Simpan Pengaturan</button>
             </div>
           </div>
-
-          <button id="btnSaveSettings" type="button" class="dark-pill" style="max-width:280px;padding:13px 22px;">Simpan Pengaturan</button>
         `;
       }
 
       if (activeTab === 'penilaian') {
         return `
           ${tabsHtml}
-          <div class="hero-split">
+          <div class="hero-split penilaian-split">
             <div class="panel">
               <div class="sec-head" style="margin-bottom:0;">
                 <span class="sec-title">KKTP &amp; Bobot Nilai Rapor</span>
@@ -9053,157 +9058,159 @@
       return `
         ${tabsHtml}
         <div class="hero-split">
-          <div class="panel">
-            <div class="sec-head" style="margin-bottom:0;">
-              <span class="sec-title">Status Lisensi &amp; Aplikasi</span>
-              <span class="pred-badge ${getLicenseState().active ? 'pred-A' : 'pred-C'}">${getLicenseState().active ? 'Lisensi Aktif' : 'Offline Lokal'}</span>
-            </div>
-            <div class="panel-soft" style="gap:6px;font-size:12px;">
-              <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(getLicenseState().licenseCode))}</strong></div>
-              <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(getLicenseState().buyerName || state.settings.teacherName || 'Guru')}</strong></div>
-              <div class="sec-head" style="margin-bottom:0;"><span>Perangkat</span><strong>${escapeHtml(getDeviceLabel())}</strong></div>
-              <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:10.5px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
-              ${getLicenseState().active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(getLicenseState().activeCount || 1))} / ${escapeHtml(String(getLicenseState().maxDevice || 1))} aktif</strong></div>` : ''}
-              <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
-            </div>
-            <div class="g2">
-              <button id="btnCheckUpdate" type="button" class="sky-btn">Cek Update</button>
-              <button id="btnResetLicense" type="button" class="pill-btn">Reset Lokal</button>
-            </div>
-            ${getLicenseState().active ? `
-              <button id="btnDeactivateLicense" type="button" class="danger-btn" style="width:100%;">Lepas Lisensi dari Perangkat Ini</button>
-            ` : ''}
-          </div>
-
-          <div class="panel">
-            <div class="sec-head" style="margin-bottom:0;">
-              <span class="sec-title">Cadangkan &amp; Pulihkan Data</span>
-              <span class="sec-meta">Format .JSON</span>
-            </div>
-            <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-              Simpan seluruh data siswa, absensi, nilai, rapor, dan tabungan menjadi 1 file cadangan sebelum ganti perangkat atau hapus aplikasi.
-            </div>
-            <div class="g2">
-              <button id="btnBackupJson" type="button" class="dark-pill">Cadangkan Data (.json)</button>
-              <label class="pill-btn" style="cursor:pointer;">
-                <input id="restoreJsonInp" type="file" accept=".json,application/json" class="hidden"/>
-                Pulihkan Data (.json)
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-split">
-        ${(() => {
-          const dm = getDriveSyncMeta();
-          return `
+          <div class="settings-col">
             <div class="panel">
               <div class="sec-head" style="margin-bottom:0;">
-                <span class="sec-title">Sinkronisasi Google Drive (Pribadi Guru)</span>
-                <span class="pred-badge ${dm.connected ? (dm.needsReauth ? 'pred-C' : 'pred-A') : 'pred-B'}">${dm.connected ? (dm.needsReauth ? 'Perlu Login Ulang' : 'Terhubung') : 'Belum Terhubung'}</span>
+                <span class="sec-title">Status Lisensi &amp; Aplikasi</span>
+                <span class="pred-badge ${getLicenseState().active ? 'pred-A' : 'pred-C'}">${getLicenseState().active ? 'Lisensi Aktif' : 'Offline Lokal'}</span>
               </div>
-              ${!dm.connected ? `
-                <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-                  Database Anda disimpan aman di ruang privat Google Drive pribadi Anda sendiri (<code>appDataFolder</code>), bukan di server pengembang. Tetap berjalan offline dan sinkron otomatis saat online.
-                </div>
-                <div>
-                  <button id="btnConnectDrive" type="button" class="sky-btn">Hubungkan Google Drive</button>
-                </div>
-              ` : `
-                <div class="panel-soft" style="gap:6px;font-size:12px;">
-                  <div class="sec-head" style="margin-bottom:0;"><span>Akun Google</span><strong>${escapeHtml(dm.email || 'Terhubung')}</strong></div>
-                  <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(dm.lastSyncedAt))}</strong></div>
-                </div>
-                <div class="g2">
-                  <button id="btnSyncDriveNow" type="button" class="dark-pill">${dm.needsReauth ? 'Hubungkan Ulang' : 'Sinkronkan Sekarang'}</button>
-                  <button id="btnDisconnectDrive" type="button" class="pill-btn">Putuskan Akun</button>
-                </div>
-                <div class="g2" style="margin-top:6px;">
-                  <button id="btnPullDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Ambil dari Drive</button>
-                  <button id="btnPushDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Kirim ke Drive</button>
-                </div>
-              `}
+              <div class="panel-soft" style="gap:6px;font-size:12px;">
+                <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(getLicenseState().licenseCode))}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(getLicenseState().buyerName || state.settings.teacherName || 'Guru')}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Perangkat</span><strong>${escapeHtml(getDeviceLabel())}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:10.5px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
+                ${getLicenseState().active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(getLicenseState().activeCount || 1))} / ${escapeHtml(String(getLicenseState().maxDevice || 1))} aktif</strong></div>` : ''}
+                <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
+              </div>
+              <div class="g2">
+                <button id="btnCheckUpdate" type="button" class="sky-btn">Cek Update</button>
+                <button id="btnResetLicense" type="button" class="pill-btn">Reset Lokal</button>
+              </div>
+              ${getLicenseState().active ? `
+                <button id="btnDeactivateLicense" type="button" class="danger-btn" style="width:100%;">Lepas Lisensi dari Perangkat Ini</button>
+              ` : ''}
             </div>
-          `;
-        })()}
 
-        ${(() => {
-          const isConn = p2pState.status === 'connected';
-          const isWaiting = p2pState.status === 'waiting';
-          const isHost = p2pState.status === 'hosting';
-          const isBusy = p2pState.status === 'connecting';
-          const hasActiveSession = isConn || isWaiting;
-          const badgeCls = isConn ? 'pred-A' : (isWaiting || isHost || isBusy ? 'pred-C' : 'pred-B');
-          const badgeTxt = isConn
-            ? 'Tersambung Real-Time'
-            : isWaiting
-              ? 'Sesi aktif • Menunggu perangkat'
-              : isHost
-                ? 'Menunggu Pasangan'
-                : isBusy
-                  ? 'Menyambungkan...'
-                  : 'Tidak Terhubung';
-          const peerStatusText = isConn
-            ? 'Perangkat lain aktif'
-            : (!navigator.onLine ? 'Offline · Perubahan antre lokal' : 'Menunggu perangkat lain aktif');
-          return `
-            <div class="panel">
-              <div class="sec-head" style="margin-bottom:0;">
-                <span class="sec-title">Sambung Perangkat Langsung (QR / Kode 6 Digit)</span>
-                <span class="pred-badge ${badgeCls}">${badgeTxt}</span>
-              </div>
-              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-                Sinkronkan HP &amp; Laptop secara langsung (terenkripsi End-to-End, bisa beda Wi-Fi/jarak jauh) dan gabungkan perubahan otomatis tanpa menimpa data.
-              </div>
-              ${hasActiveSession ? `
-                <div class="panel-soft" style="gap:6px;font-size:12px;">
-                  <div class="sec-head" style="margin-bottom:0;"><span>Kode Sesi</span><strong style="font-family:monospace;">${escapeHtml(p2pState.code || '-')}</strong></div>
-                  <div class="sec-head" style="margin-bottom:0;"><span>Status Perangkat</span><strong>${escapeHtml(peerStatusText)}</strong></div>
-                  <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(p2pState.lastSyncAt))}</strong></div>
-                  <div class="sec-head" style="margin-bottom:0;"><span>Peer Terakhir Aktif</span><strong>${escapeHtml(p2pState.peerLastSeenAt ? formatDriveSyncTime(p2pState.peerLastSeenAt) : '-')}</strong></div>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  <button id="btnP2pSyncNow" type="button" class="sky-btn" style="flex:1;">Sinkronkan Sekarang</button>
-                  <button id="btnP2pCopyCode" type="button" class="pill-btn">Salin Kode</button>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Putuskan Koneksi</button>
-                  ${!isNativeAppEnv() ? `<button id="btnP2pDisconnectWipe" type="button" class="danger-btn" style="flex:1;">Putus &amp; Hapus Lokal</button>` : ''}
-                </div>
-              ` : `
-                <div style="display:flex;gap:8px;">
-                  <button type="button" data-p2p-tab="host" class="p2p-tab-btn ${p2pState.tab === 'host' ? 'dark-pill' : 'pill-btn'}" style="flex:1;">Mode Host</button>
-                  <button type="button" data-p2p-tab="guest" class="p2p-tab-btn ${p2pState.tab === 'guest' ? 'dark-pill' : 'pill-btn'}" style="flex:1;">Mode Tamu</button>
-                </div>
-                ${p2pState.tab === 'host' ? `
-                  ${isHost && p2pState.code ? `
-                    <div class="panel-soft" style="align-items:center;text-align:center;gap:10px;padding:16px;">
-                      <div style="font-size:11px;font-weight:700;color:var(--text-sub);">KODE SAMBUNG 6 DIGIT</div>
-                      <div style="font-size:28px;font-weight:800;letter-spacing:0.18em;font-family:monospace;">${escapeHtml(p2pState.code)}</div>
-                      <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code + (p2pState.brokerIndex === 1 ? '|b1' : ''))}</div>
-                      ${p2pState.brokerIndex === 1 ? `<div style="font-size:10.5px;color:var(--text-sub);font-weight:700;">Relay Cadangan Aktif (HiveMQ) · Gunakan Scan QR</div>` : ''}
-                      <div style="display:flex;gap:8px;width:100%;">
-                        <button id="btnP2pCopyCode" type="button" class="sky-btn" style="flex:1;">Salin Kode</button>
-                        <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Batalkan</button>
-                      </div>
+            ${(() => {
+              const dm = getDriveSyncMeta();
+              return `
+                <div class="panel">
+                  <div class="sec-head" style="margin-bottom:0;">
+                    <span class="sec-title">Sinkronisasi Google Drive (Pribadi Guru)</span>
+                    <span class="pred-badge ${dm.connected ? (dm.needsReauth ? 'pred-C' : 'pred-A') : 'pred-B'}">${dm.connected ? (dm.needsReauth ? 'Perlu Login Ulang' : 'Terhubung') : 'Belum Terhubung'}</span>
+                  </div>
+                  ${!dm.connected ? `
+                    <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
+                      Database Anda disimpan aman di ruang privat Google Drive pribadi Anda sendiri (<code>appDataFolder</code>), bukan di server pengembang. Tetap berjalan offline dan sinkron otomatis saat online.
+                    </div>
+                    <div>
+                      <button id="btnConnectDrive" type="button" class="sky-btn">Hubungkan Google Drive</button>
                     </div>
                   ` : `
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                      <button id="btnP2pStartHost" type="button" class="sky-btn" style="flex:1;" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Membuat Kode...' : 'Buat Kode QR'}</button>
-                      ${isBusy ? `<button id="btnP2pDisconnect" type="button" class="pill-btn">Batalkan</button>` : ''}
+                    <div class="panel-soft" style="gap:6px;font-size:12px;">
+                      <div class="sec-head" style="margin-bottom:0;"><span>Akun Google</span><strong>${escapeHtml(dm.email || 'Terhubung')}</strong></div>
+                      <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(dm.lastSyncedAt))}</strong></div>
+                    </div>
+                    <div class="g2">
+                      <button id="btnSyncDriveNow" type="button" class="dark-pill">${dm.needsReauth ? 'Hubungkan Ulang' : 'Sinkronkan Sekarang'}</button>
+                      <button id="btnDisconnectDrive" type="button" class="pill-btn">Putuskan Akun</button>
+                    </div>
+                    <div class="g2" style="margin-top:6px;">
+                      <button id="btnPullDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Ambil dari Drive</button>
+                      <button id="btnPushDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Kirim ke Drive</button>
                     </div>
                   `}
-                ` : `
-                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input id="p2pCodeInp" type="text" inputmode="numeric" maxlength="6" value="${escapeHtml(p2pState.code)}" placeholder="Masukkan 6 digit kode..." class="ed-input" style="flex:1;min-width:160px;font-family:monospace;letter-spacing:0.12em;font-weight:800;"/>
-                    <button id="btnP2pConnect" type="button" class="dark-pill" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Menyambung...' : 'Sambungkan'}</button>
-                    ${isBusy ? `<button id="btnP2pDisconnect" type="button" class="pill-btn">Batalkan</button>` : `<button id="btnP2pScanQr" type="button" class="sky-btn">Scan QR</button>`}
-                  </div>
-                `}
-              `}
+                </div>
+              `;
+            })()}
+          </div>
+
+          <div class="settings-col">
+            <div class="panel">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">Cadangkan &amp; Pulihkan Data</span>
+                <span class="sec-meta">Format .JSON</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
+                Simpan seluruh data siswa, absensi, nilai, rapor, dan tabungan menjadi 1 file cadangan sebelum ganti perangkat atau hapus aplikasi.
+              </div>
+              <div class="g2">
+                <button id="btnBackupJson" type="button" class="dark-pill">Cadangkan Data (.json)</button>
+                <label class="pill-btn" style="cursor:pointer;">
+                  <input id="restoreJsonInp" type="file" accept=".json,application/json" class="hidden"/>
+                  Pulihkan Data (.json)
+                </label>
+              </div>
             </div>
-          `;
-        })()}
+
+            ${(() => {
+              const isConn = p2pState.status === 'connected';
+              const isWaiting = p2pState.status === 'waiting';
+              const isHost = p2pState.status === 'hosting';
+              const isBusy = p2pState.status === 'connecting';
+              const hasActiveSession = isConn || isWaiting;
+              const badgeCls = isConn ? 'pred-A' : (isWaiting || isHost || isBusy ? 'pred-C' : 'pred-B');
+              const badgeTxt = isConn
+                ? 'Tersambung Real-Time'
+                : isWaiting
+                  ? 'Sesi aktif • Menunggu perangkat'
+                  : isHost
+                    ? 'Menunggu Pasangan'
+                    : isBusy
+                      ? 'Menyambungkan...'
+                      : 'Tidak Terhubung';
+              const peerStatusText = isConn
+                ? 'Perangkat lain aktif'
+                : (!navigator.onLine ? 'Offline · Perubahan antre lokal' : 'Menunggu perangkat lain aktif');
+              return `
+                <div class="panel">
+                  <div class="sec-head" style="margin-bottom:0;">
+                    <span class="sec-title">Sambung Perangkat Langsung (QR / Kode 6 Digit)</span>
+                    <span class="pred-badge ${badgeCls}">${badgeTxt}</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
+                    Sinkronkan HP &amp; Laptop secara langsung (terenkripsi End-to-End, bisa beda Wi-Fi/jarak jauh) dan gabungkan perubahan otomatis tanpa menimpa data.
+                  </div>
+                  ${hasActiveSession ? `
+                    <div class="panel-soft" style="gap:6px;font-size:12px;">
+                      <div class="sec-head" style="margin-bottom:0;"><span>Kode Sesi</span><strong style="font-family:monospace;">${escapeHtml(p2pState.code || '-')}</strong></div>
+                      <div class="sec-head" style="margin-bottom:0;"><span>Status Perangkat</span><strong>${escapeHtml(peerStatusText)}</strong></div>
+                      <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(p2pState.lastSyncAt))}</strong></div>
+                      <div class="sec-head" style="margin-bottom:0;"><span>Peer Terakhir Aktif</span><strong>${escapeHtml(p2pState.peerLastSeenAt ? formatDriveSyncTime(p2pState.peerLastSeenAt) : '-')}</strong></div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                      <button id="btnP2pSyncNow" type="button" class="sky-btn" style="flex:1;">Sinkronkan Sekarang</button>
+                      <button id="btnP2pCopyCode" type="button" class="pill-btn">Salin Kode</button>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                      <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Putuskan Koneksi</button>
+                      ${!isNativeAppEnv() ? `<button id="btnP2pDisconnectWipe" type="button" class="danger-btn" style="flex:1;">Putus &amp; Hapus Lokal</button>` : ''}
+                    </div>
+                  ` : `
+                    <div style="display:flex;gap:8px;">
+                      <button type="button" data-p2p-tab="host" class="p2p-tab-btn ${p2pState.tab === 'host' ? 'dark-pill' : 'pill-btn'}" style="flex:1;">Mode Host</button>
+                      <button type="button" data-p2p-tab="guest" class="p2p-tab-btn ${p2pState.tab === 'guest' ? 'dark-pill' : 'pill-btn'}" style="flex:1;">Mode Tamu</button>
+                    </div>
+                    ${p2pState.tab === 'host' ? `
+                      ${isHost && p2pState.code ? `
+                        <div class="panel-soft" style="align-items:center;text-align:center;gap:10px;padding:16px;">
+                          <div style="font-size:11px;font-weight:700;color:var(--text-sub);">KODE SAMBUNG 6 DIGIT</div>
+                          <div style="font-size:28px;font-weight:800;letter-spacing:0.18em;font-family:monospace;">${escapeHtml(p2pState.code)}</div>
+                          <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code + (p2pState.brokerIndex === 1 ? '|b1' : ''))}</div>
+                          ${p2pState.brokerIndex === 1 ? `<div style="font-size:10.5px;color:var(--text-sub);font-weight:700;">Relay Cadangan Aktif (HiveMQ) · Gunakan Scan QR</div>` : ''}
+                          <div style="display:flex;gap:8px;width:100%;">
+                            <button id="btnP2pCopyCode" type="button" class="sky-btn" style="flex:1;">Salin Kode</button>
+                            <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Batalkan</button>
+                          </div>
+                        </div>
+                      ` : `
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                          <button id="btnP2pStartHost" type="button" class="sky-btn" style="flex:1;" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Membuat Kode...' : 'Buat Kode QR'}</button>
+                          ${isBusy ? `<button id="btnP2pDisconnect" type="button" class="pill-btn">Batalkan</button>` : ''}
+                        </div>
+                      `}
+                    ` : `
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <input id="p2pCodeInp" type="text" inputmode="numeric" maxlength="6" value="${escapeHtml(p2pState.code)}" placeholder="Masukkan 6 digit kode..." class="ed-input" style="flex:1;min-width:160px;font-family:monospace;letter-spacing:0.12em;font-weight:800;"/>
+                        <button id="btnP2pConnect" type="button" class="dark-pill" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Menyambung...' : 'Sambungkan'}</button>
+                        ${isBusy ? `<button id="btnP2pDisconnect" type="button" class="pill-btn">Batalkan</button>` : `<button id="btnP2pScanQr" type="button" class="sky-btn">Scan QR</button>`}
+                      </div>
+                    `}
+                  `}
+                </div>
+              `;
+            })()}
+          </div>
         </div>
         <div style="text-align:center;padding:4px 0 8px;font-size:12px;color:var(--text-sub);">
           <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="color:var(--text-sub);text-decoration:underline;font-weight:600;">Kebijakan Privasi</a>

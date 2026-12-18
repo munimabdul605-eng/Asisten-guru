@@ -1,6 +1,6 @@
 {
   "name": "asisten-guru-app",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "private": true,
   "description": "Asisten Guru Offline-First Mobile & Web App",
   "scripts": {

@@ -1871,108 +1871,77 @@
       gap: 0 !important;
     }
     .home-aura-panel {
-      padding: 10px 11px !important;
-      border-radius: 14px !important;
-      gap: 7px !important;
-    }
-    .home-hero-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      padding: 16px 18px !important;
+      border-radius: 16px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 14px !important;
     }
     .home-hero-greet {
-      font-size: 10.5px;
+      font-size: 12.5px;
       font-weight: 700;
-      color: var(--sky-text);
-      line-height: 1.2;
+      color: #2563EB;
+      line-height: 1.25;
+    }
+    html.dark .home-hero-greet {
+      color: #93C5FD;
     }
     .home-hero-name {
-      font-size: 14.5px;
+      font-size: 23px;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
       color: var(--text-main);
-      line-height: 1.2;
+      line-height: 1.16;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 1px;
+      margin-top: 2px;
     }
     .home-hero-school {
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-sub);
-      line-height: 1.25;
+      line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 1px;
+      margin-top: 3px;
     }
-    .home-avatar-ring {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      padding: 2.5px;
+    .home-avatar-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      padding: 0;
       border: none;
-      cursor: pointer;
-      background: linear-gradient(125deg, #3B82F6 0%, #6366F1 100%);
-      flex-shrink: 0;
-      box-shadow: 0 3px 10px rgba(99, 102, 241, 0.25);
-    }
-    .home-avatar-inner {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
       overflow: hidden;
-      background: var(--sheet-bg);
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.86);
       color: var(--text-main);
       display: grid;
       place-items: center;
-      font-size: 13px;
+      font-size: 20px;
       font-weight: 800;
       letter-spacing: -0.02em;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10);
+      transition: transform 150ms var(--ease-out);
     }
-    .home-avatar-inner img {
+    .home-avatar-box:active {
+      transform: scale(0.96);
+    }
+    html.dark .home-avatar-box {
+      background: rgba(255, 255, 255, 0.10);
+      color: #F9FAFB;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    }
+    .home-avatar-box img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      border: none;
       display: block;
-    }
-    .home-stat-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
-    .home-stat-pill {
-      background: rgba(255, 255, 255, 0.68);
-      border: 1px solid rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(8px);
-      border-radius: 11px;
-      padding: 5px 8px;
-      min-width: 0;
-    }
-    html.dark .home-stat-pill {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.14);
-    }
-    .home-stat-val {
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--text-main);
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .home-stat-sub {
-      font-size: 9.5px;
-      font-weight: 600;
-      color: var(--text-sub);
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 1px;
     }
     .home-sec-head {
       margin-bottom: 10px;
@@ -2088,10 +2057,6 @@
         flex-direction: column;
         gap: 8px !important;
         min-height: 0;
-      }
-      #app.is-home-view .home-aura-panel {
-        padding: 10px 12px !important;
-        gap: 7px !important;
       }
       #app.is-home-view .home-sec-head {
         margin-bottom: 6px !important;
@@ -2735,21 +2700,23 @@
         gap: 14px !important;
       }
       #app.is-home-view .home-aura-panel {
-        padding: 16px 20px !important;
-        gap: 12px !important;
+        padding: 18px 22px !important;
+        gap: 18px !important;
       }
-      #app.is-home-view .home-stat-row {
-        max-width: 540px;
-        gap: 10px;
+      #app.is-home-view .home-hero-greet {
+        font-size: 13.5px;
       }
-      #app.is-home-view .home-stat-pill {
-        padding: 7px 12px;
+      #app.is-home-view .home-hero-name {
+        font-size: 27px;
       }
-      #app.is-home-view .home-stat-val {
-        font-size: 13px;
+      #app.is-home-view .home-hero-school {
+        font-size: 13.5px;
       }
-      #app.is-home-view .home-stat-sub {
-        font-size: 10.5px;
+      #app.is-home-view .home-avatar-box {
+        width: 78px;
+        height: 78px;
+        border-radius: 16px;
+        font-size: 22px;
       }
       #app.is-home-view .hub-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3357,7 +3324,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.21';
+    const APP_VERSION = '1.0.22';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -6398,42 +6365,22 @@
       const greetText = hr < 11 ? 'Selamat Pagi' : hr < 15 ? 'Selamat Siang' : hr < 18 ? 'Selamat Sore' : 'Selamat Malam';
       const teacherDisplay = String(state.settings.teacherName || '').trim() || 'Guru';
       const schoolDisplay = String(state.settings.schoolName || '').trim() || 'Sekolah Belum Diatur';
-      const teacherPhotoSrc = state.settings.teacherPhoto || state.settings.photoDataUrl || '';
+      const teacherPhotoSrc = state.settings.photoDataUrl || state.settings.teacherPhoto || '';
       const teacherInitials = teacherDisplay.replace(/^(Ibu|Bpk\.?|Bapak)\s+/i, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'GR';
-      const managedClasses = getManagedClasses();
-      const classesSubText = managedClasses.length ? managedClasses.slice(0, 3).join(' · ') : 'Rombel aktif';
 
       return `
         <div class="aether-bento">
           <div class="bento-col home-bento-col">
             <div class="edu-hero-shell home-hero-shell">
               <div class="edu-aura-panel home-aura-panel">
-                <div class="home-hero-top">
-                  <div style="min-width:0;flex:1;">
-                    <div class="home-hero-greet">${greetText}</div>
-                    <div class="home-hero-name">${escapeHtml(teacherDisplay)}</div>
-                    <div class="home-hero-school">${escapeHtml(schoolDisplay)}</div>
-                  </div>
-                  <button type="button" class="home-avatar-ring" onclick="navigate('pengaturan')" title="Profil & Pengaturan" aria-label="Profil & Pengaturan">
-                    <div class="home-avatar-inner">
-                      ${teacherPhotoSrc ? `<img src="${escapeHtml(teacherPhotoSrc)}" alt="Foto Guru"/>` : escapeHtml(teacherInitials)}
-                    </div>
-                  </button>
+                <div style="min-width:0;flex:1;">
+                  <div class="home-hero-greet">${greetText}</div>
+                  <div class="home-hero-name">${escapeHtml(teacherDisplay)}</div>
+                  <div class="home-hero-school">${escapeHtml(schoolDisplay)}</div>
                 </div>
-                <div class="home-stat-row">
-                  <div class="home-stat-pill">
-                    <div class="home-stat-val">${managedClasses.length} Kelas</div>
-                    <div class="home-stat-sub">${escapeHtml(classesSubText)}</div>
-                  </div>
-                  <div class="home-stat-pill">
-                    <div class="home-stat-val">${totalStudents} Murid</div>
-                    <div class="home-stat-sub">Aktif terdaftar</div>
-                  </div>
-                  <div class="home-stat-pill">
-                    <div class="home-stat-val">${escapeHtml(state.settings.semester || 'Ganjil')}</div>
-                    <div class="home-stat-sub">${escapeHtml(state.settings.tahunAjaran || '-')}</div>
-                  </div>
-                </div>
+                <button type="button" class="home-avatar-box" onclick="navigate('pengaturan')" title="Profil & Pengaturan" aria-label="Profil & Pengaturan">
+                  ${teacherPhotoSrc ? `<img src="${escapeHtml(teacherPhotoSrc)}" alt="Foto Guru"/>` : escapeHtml(teacherInitials)}
+                </button>
               </div>
             </div>
 

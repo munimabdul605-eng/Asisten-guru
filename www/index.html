@@ -1898,35 +1898,99 @@
     }
     .tab-student-card {
       background: var(--muted-bg);
-      border-radius: 18px;
-      padding: 13px 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 11px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
     }
     .tab-student-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+    }
+    .tab-student-head .dark-sq {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 11px;
     }
     .tab-student-bal {
-      font-size: 15px;
+      font-size: 13.5px;
       font-weight: 800;
       color: var(--sky-text);
       font-variant-numeric: tabular-nums;
       text-align: right;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .tab-student-actions {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 6px;
     }
     .tab-student-actions button {
+      min-height: 35px !important;
+      padding: 5px 8px !important;
+      font-size: 11.5px !important;
+      border-radius: 10px !important;
+    }
+    .kas-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kas-seg-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--muted-bg);
+      padding: 4px;
+      border-radius: 14px;
+    }
+    .kas-seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      min-height: 38px !important;
+      padding: 6px 10px !important;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .kas-seg-btn.active {
+      background: #14171F;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+    html.dark .kas-seg-btn.active {
+      background: #FFFFFF;
+      color: #14171F;
+    }
+    .kas-util-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .kas-util-row > button {
       min-height: 38px !important;
       padding: 6px 10px !important;
       font-size: 12px !important;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .kas-list-panel {
+      padding: 12px 13px !important;
+      gap: 10px !important;
+    }
+    .kas-list-panel .ed-list {
+      gap: 6px !important;
     }
 
     /* === UPDATE BANNER & LICENSE GATE OVERLAY === */
@@ -2981,7 +3045,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.13';
+    const APP_VERSION = '1.0.14';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -7453,43 +7517,44 @@
           </div>
         </section>
 
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="display:flex;flex-wrap:wrap;gap:6px;flex:1;">
-            <button type="button" data-tb-sub="tabungan" class="tb-sub-btn ${sub === 'tabungan' ? 'dark-pill' : 'pill-btn'}" style="padding:8px 14px;">Tabungan</button>
-            <button type="button" data-tb-sub="berkas" class="tb-sub-btn ${sub === 'berkas' ? 'dark-pill' : 'pill-btn'}" style="padding:8px 14px;">Berkas</button>
-            ${state.customRecords.map(cr => `
-              <button type="button" data-tb-sub="${cr.id}" class="tb-sub-btn ${sub === cr.id ? 'dark-pill' : 'pill-btn'}" style="padding:8px 14px;">${escapeHtml(cr.name)}</button>
-            `).join('')}
+        <div class="kas-toolbar">
+          <div class="kas-seg-tabs">
+            <button type="button" data-tb-sub="tabungan" class="tb-sub-btn kas-seg-btn ${sub === 'tabungan' ? 'active' : ''}">Tabungan</button>
+            <button type="button" data-tb-sub="berkas" class="tb-sub-btn kas-seg-btn ${sub === 'berkas' ? 'active' : ''}">Berkas</button>
           </div>
-          <div class="g3" style="gap:8px;">
-            <button id="btnAddCustomRec" type="button" class="sky-btn">+ Catatan Baru</button>
-            <button id="btnKasPDF" type="button" class="pill-btn">Unduh PDF</button>
-            <button id="btnKasExcel" type="button" class="pill-btn">Unduh Excel</button>
+          ${state.customRecords.length ? `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${state.customRecords.map(cr => `
+                <button type="button" data-tb-sub="${cr.id}" class="tb-sub-btn ${sub === cr.id ? 'dark-pill' : 'pill-btn'}" style="padding:6px 12px;font-size:11.5px;min-height:32px;">${escapeHtml(cr.name)}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+          <div class="kas-util-row">
+            <button id="btnKasPDF" type="button" class="pill-btn">PDF</button>
+            <button id="btnKasExcel" type="button" class="pill-btn">Excel</button>
+            <button id="btnResetTabungan" type="button" class="danger-btn">Reset</button>
           </div>
-        </div>
-        <div style="display:flex;justify-content:flex-end;">
-          <button id="btnResetTabungan" type="button" class="danger-btn btn-sm">Reset Pencatatan</button>
         </div>
 
         <div class="bottom-split">
-          <div class="panel">
+          <div class="panel kas-list-panel">
             ${sub === 'tabungan' ? `
               <div class="sec-head" style="margin-bottom:0;">
                 <span class="sec-title">Tabungan Siswa</span>
-                <button id="btnOpenCatatTx" type="button" class="dark-pill" style="padding:7px 13px;font-size:11px;">+ Catat Manual</button>
+                <button id="btnOpenCatatTx" type="button" class="dark-pill" style="padding:6px 14px;font-size:11.5px;min-height:34px;">+ Catat</button>
               </div>
-              <div class="ed-list" style="gap:8px;">
-                ${shownStudents.length === 0 ? `<div style="padding:24px;text-align:center;font-size:12.5px;color:var(--text-sub);">Belum ada data siswa pada filter ini.</div>` : shownStudents.map((s, idx) => {
+              <div class="ed-list">
+                ${shownStudents.length === 0 ? `<div style="padding:20px;text-align:center;font-size:12.5px;color:var(--text-sub);">Belum ada data siswa pada filter ini.</div>` : shownStudents.map((s, idx) => {
                   const saldo = getStudentSaldo(s);
                   const txCount = Array.isArray(s.tabunganLogs) && s.tabunganLogs.length ? s.tabunganLogs.length : (s.tabunganTx || 0);
                   return `
                     <div class="tab-student-card">
                       <div class="tab-student-head">
-                        <div class="brand-left" style="min-width:0;">
+                        <div class="brand-left" style="min-width:0;gap:9px;">
                           <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
                           <div style="min-width:0;">
-                            <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.nama)}</div>
-                            <div style="font-size:11px;color:var(--text-sub);font-weight:600;">${txCount} kali setoran/transaksi</div>
+                            <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.nama)}</div>
+                            <div style="font-size:10.5px;color:var(--text-sub);font-weight:600;line-height:1.2;">${txCount}x transaksi</div>
                           </div>
                         </div>
                         <div class="tab-student-bal">${formatRp(saldo)}</div>
@@ -7637,8 +7702,12 @@
               <button type="button" onclick="closeModal()" class="pill-btn">Batal</button>
               <button id="btnSaveTx" type="button" class="dark-pill">Simpan</button>
             </div>
+            <div style="text-align:center;padding-top:2px;">
+              <button id="btnTxToCustomRec" type="button" style="border:none;background:transparent;color:var(--sky-text);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;">+ Buat Tab Pencatatan Custom</button>
+            </div>
           </div>
         `);
+        document.getElementById('btnTxToCustomRec').addEventListener('click', () => openAddCustomRecordModal());
         document.querySelectorAll('.tx-kind-btn').forEach(b => b.addEventListener('click', () => { tabKind = b.dataset.tKind; draw(); }));
         document.getElementById('txSid').addEventListener('change', (e) => { selSid = e.target.value; draw(); });
         document.getElementById('txTgl').addEventListener('change', (e) => { tgl = e.target.value; });
@@ -9179,25 +9248,29 @@
 
       document.querySelectorAll('.tb-sub-btn').forEach(btn => btn.addEventListener('click', () => { state.tabunganSub = btn.dataset.tbSub; render(); }));
       document.querySelectorAll('.tqf-btn').forEach(btn => btn.addEventListener('click', () => { state.tabunganQuickFilter = btn.dataset.tqf; render(); }));
-      const btnAddCR = document.getElementById('btnAddCustomRec');
-      if (btnAddCR) {
-        btnAddCR.addEventListener('click', openAddCustomRecordModal);
-        document.getElementById('btnKasPDF').addEventListener('click', () => {
+      const btnKasPdf = document.getElementById('btnKasPDF');
+      if (btnKasPdf) {
+        btnKasPdf.addEventListener('click', () => {
           const rows = state.students.map((st, i) => [i + 1, st.nisn || '-', st.nama, formatRp(getStudentSaldo(st))]);
           const total = state.students.reduce((a, s) => a + getStudentSaldo(s), 0);
           exportPDF('Laporan Pencatatan & Tabungan Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan'], rows, `Laporan_Pencatatan_${todayIso()}.pdf`, {
             summaryLines: [`Jumlah Siswa: ${rows.length}`, `Total Saldo: ${formatRp(total)}`]
           });
         });
-        document.getElementById('btnKasExcel').addEventListener('click', () => {
+      }
+      const btnKasExcel = document.getElementById('btnKasExcel');
+      if (btnKasExcel) {
+        btnKasExcel.addEventListener('click', () => {
           const rows = state.students.map((st, i) => [i + 1, st.nisn || '-', st.nama, getStudentSaldo(st)]);
           const total = state.students.reduce((a, s) => a + getStudentSaldo(s), 0);
           exportExcelFormal('Laporan Pencatatan & Tabungan Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Saldo Tabungan (Rp)'], rows, `Pencatatan_Tabungan_${todayIso()}.xlsx`, {
             summaryLines: [`Jumlah Siswa: ${rows.length}`, `Total Saldo: ${formatRp(total)}`]
           });
         });
-        const btnResetTabungan = document.getElementById('btnResetTabungan');
-        if (btnResetTabungan) btnResetTabungan.addEventListener('click', () => {
+      }
+      const btnResetTabungan = document.getElementById('btnResetTabungan');
+      if (btnResetTabungan) {
+        btnResetTabungan.addEventListener('click', () => {
           const sub = state.tabunganSub;
           const customRec = (state.customRecords || []).find(c => c.id === sub);
           const label = sub === 'tabungan' ? 'Tabungan & Kas' : sub === 'berkas' ? 'Ceklis Berkas Aktif' : (customRec ? customRec.name : 'Pencatatan');

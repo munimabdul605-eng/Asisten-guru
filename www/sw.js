@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asisten-guru-v2-shell-20';
+const CACHE_NAME = 'asisten-guru-v2-shell-21';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,8 @@ const SHELL_ASSETS = [
   './libs/qrcode.min.js',
   './libs/gsap.min.js',
   './libs/ScrollTrigger.min.js',
-  './libs/lenis.min.js'
+  './libs/lenis.min.js',
+  './libs/mqtt.min.js'
 ];
 
 self.addEventListener('install', (event) => {

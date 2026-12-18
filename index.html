@@ -3124,7 +3124,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.17';
+    const APP_VERSION = '1.0.18';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -3162,9 +3162,13 @@
       role: (_initSavedP2p && _initSavedP2p.role) || 'host',
       status: _initSavedP2p ? 'waiting' : 'idle', // 'idle' | 'connecting' | 'hosting' | 'waiting' | 'connected'
       code: (_initSavedP2p && _initSavedP2p.code) || '',
+      brokerIndex: (_initSavedP2p && Number.isInteger(_initSavedP2p.brokerIndex)) ? _initSavedP2p.brokerIndex : 0,
       client: null,
       topic: '',
       senderId: (_initSavedP2p && _initSavedP2p.senderId) || ('ag_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36)),
+      rev: (_initSavedP2p && Number(_initSavedP2p.rev)) || 0,
+      lastHash: (_initSavedP2p && _initSavedP2p.lastHash) || '',
+      subscribedAt: 0,
       helloRetryTimer: null,
       guestTimeoutTimer: null,
       presenceTimer: null,
@@ -3175,13 +3179,47 @@
     };
     let p2pResumePromise = null;
     let p2pOfflineFlushTimer = null;
+    let p2pPublishDebounceTimer = null;
+    const p2pKeyCache = new Map();
+    function getP2pTabClientId() {
+      let tabRand = '';
+      try { tabRand = sessionStorage.getItem('__ag_p2p_tab_id') || ''; } catch (e) {}
+      if (!tabRand) {
+        tabRand = Math.random().toString(36).slice(2, 6);
+        try { sessionStorage.setItem('__ag_p2p_tab_id', tabRand); } catch (e) {}
+      }
+      const devPart = String(getOrCreateDeviceId() || 'web').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16) || 'web';
+      return 'ag_' + devPart + '_' + tabRand;
+    }
+    function stableSerializeForHash(val) {
+      if (val === null || val === undefined) return 'null';
+      if (typeof val !== 'object') return JSON.stringify(val);
+      if (Array.isArray(val)) return '[' + val.map(stableSerializeForHash).join(',') + ']';
+      const keys = Object.keys(val).sort();
+      return '{' + keys.map(k => JSON.stringify(k) + ':' + stableSerializeForHash(val[k])).join(',') + '}';
+    }
+    function computeP2pStateHash(dataObj) {
+      const str = stableSerializeForHash(dataObj || {});
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 = Math.imul(h2 ^ (c << 3), 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(36) + '_' + (h2 >>> 0).toString(36) + '_' + str.length;
+    }
     function saveP2pSession(patch) {
       const prev = getSavedP2pSession() || {};
       const next = {
         enabled: true,
         role: p2pState.role || prev.role || 'host',
         code: p2pState.code || prev.code || '',
+        brokerIndex: Number.isInteger(p2pState.brokerIndex) ? p2pState.brokerIndex : (Number.isInteger(prev.brokerIndex) ? prev.brokerIndex : 0),
         senderId: p2pState.senderId || prev.senderId,
+        rev: Number(p2pState.rev || prev.rev || 0),
+        lastHash: p2pState.lastHash || prev.lastHash || '',
         lastSyncAt: Number(p2pState.lastSyncAt || prev.lastSyncAt || 0),
         lastUpdatedAt: Number(prev.lastUpdatedAt || getDriveSyncMeta().lastUpdatedAt || 0),
         ...(patch || {})
@@ -3802,34 +3840,53 @@
       }
     }
 
-    function loadMqttScript() {
-      return new Promise((resolve, reject) => {
-        if (window.mqtt && typeof window.mqtt.connect === 'function') { resolve(); return; }
-        if (!navigator.onLine) {
-          reject(new Error('Sedang offline. Hubungkan internet untuk menyambung perangkat.'));
-          return;
-        }
-        const existing = document.getElementById('mqtt-client-js');
-        if (existing) {
-          existing.addEventListener('load', () => resolve(), { once: true });
-          existing.addEventListener('error', () => reject(new Error('Gagal memuat layanan MQTT.')), { once: true });
-          return;
-        }
-        const loadFrom = (src, fallbackSrc) => {
+    let mqttLoadPromise = null;
+    function loadMqttScript(localOnly = false) {
+      if (window.mqtt && typeof window.mqtt.connect === 'function') return Promise.resolve();
+      if (mqttLoadPromise) return mqttLoadPromise;
+      const sources = localOnly
+        ? ['./libs/mqtt.min.js']
+        : ['./libs/mqtt.min.js', 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
+
+      mqttLoadPromise = new Promise((resolve, reject) => {
+        let idx = 0;
+        const tryNext = () => {
+          if (window.mqtt && typeof window.mqtt.connect === 'function') { resolve(); return; }
+          if (idx >= sources.length) {
+            mqttLoadPromise = null;
+            reject(new Error(navigator.onLine ? 'Gagal memuat layanan sinkronisasi MQTT.' : 'Sedang offline. Hubungkan internet untuk menyambung perangkat.'));
+            return;
+          }
+          const src = sources[idx++];
+          if (!localOnly && src.startsWith('http') && !navigator.onLine) {
+            tryNext();
+            return;
+          }
+          const old = document.getElementById('mqtt-client-js');
+          if (old) old.remove();
           const s = document.createElement('script');
           s.id = 'mqtt-client-js';
           s.src = src;
           s.async = true;
-          s.onload = () => resolve();
+          s.onload = () => {
+            if (window.mqtt && typeof window.mqtt.connect === 'function') resolve();
+            else { s.remove(); tryNext(); }
+          };
           s.onerror = () => {
             s.remove();
-            if (fallbackSrc) loadFrom(fallbackSrc, '');
-            else reject(new Error('Gagal memuat layanan sinkronisasi. Periksa koneksi internet.'));
+            tryNext();
           };
           document.head.appendChild(s);
         };
-        loadFrom('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js');
+        tryNext();
       });
+      return mqttLoadPromise;
+    }
+
+    function prefetchMqttScriptIdle() {
+      const run = () => { loadMqttScript(true).catch(() => {}); };
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 2500 });
+      else setTimeout(run, 1800);
     }
 
     function p2pBytesToBase64(u8) {
@@ -3849,9 +3906,13 @@
     }
 
     async function deriveP2pAesKey(code) {
+      const k = String(code || '');
+      if (p2pKeyCache.has(k)) return p2pKeyCache.get(k);
       const enc = new TextEncoder();
-      const hash = await crypto.subtle.digest('SHA-256', enc.encode('AG_SYNC_V1:' + String(code || '')));
-      return crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      const hash = await crypto.subtle.digest('SHA-256', enc.encode('AG_SYNC_V1:' + k));
+      const imported = await crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      p2pKeyCache.set(k, imported);
+      return imported;
     }
 
     async function encryptP2pPayload(code, obj) {
@@ -3876,10 +3937,19 @@
       return JSON.parse(new TextDecoder().decode(plainBuf));
     }
 
-    function connectMqttWithFallback() {
-      const stableDevicePart = String(getOrCreateDeviceId() || 'web').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'web';
-      const stableClientId = 'ag_' + stableDevicePart;
-      const attempts = P2P_MQTT_BROKERS.map((brokerUrl) => new Promise((resolve, reject) => {
+    function connectMqttWithFallback(preferredBrokerIndex = 0, targetTopic = '') {
+      const startIdx = Number(preferredBrokerIndex) === 1 ? 1 : 0;
+      const order = startIdx === 1 ? [1, 0] : [0, 1];
+      const tabClientId = getP2pTabClientId();
+      const willOpt = targetTopic ? {
+        topic: targetTopic + '/presence',
+        payload: JSON.stringify({ type: 'presence', status: 'offline', senderId: p2pState.senderId, lwt: true }),
+        qos: 0,
+        retain: false
+      } : undefined;
+
+      const tryOneBroker = (brokerIdx) => new Promise((resolve, reject) => {
+        const brokerUrl = P2P_MQTT_BROKERS[brokerIdx];
         let settled = false;
         let client = null;
         let guardTimer = null;
@@ -3891,59 +3961,51 @@
           reject(err || new Error('Broker unreachable'));
         };
         try {
-          client = window.mqtt.connect(brokerUrl, {
-            connectTimeout: 5000,
+          const opts = {
+            connectTimeout: 7000,
             reconnectPeriod: 2000,
             clean: false,
-            clientId: stableClientId
-          });
-          guardTimer = setTimeout(() => fail(new Error('MQTT timeout')), 3500);
+            clientId: tabClientId
+          };
+          if (willOpt) opts.will = willOpt;
+          client = window.mqtt.connect(brokerUrl, opts);
+          guardTimer = setTimeout(() => fail(new Error('MQTT timeout')), 6500);
           client.once('connect', () => {
             if (settled) return;
             settled = true;
             clearTimeout(guardTimer);
-            resolve({ client, brokerUrl });
+            resolve({ client, brokerIndex: brokerIdx });
           });
           client.once('error', (err) => fail(err));
           client.once('close', () => fail(new Error('MQTT closed before connect')));
         } catch (e) {
           fail(e);
         }
-      }));
-
-      const raceWinner = typeof Promise.any === 'function'
-        ? Promise.any(attempts)
-        : new Promise((resolve, reject) => {
-            let failures = 0;
-            attempts.forEach(p => p.then(resolve, () => {
-              failures++;
-              if (failures >= attempts.length) reject(new Error('All MQTT brokers failed'));
-            }));
-          });
-
-      return raceWinner.then((winner) => {
-        attempts.forEach((p) => {
-          p.then((res) => {
-            if (res && res.client && res.client !== winner.client) {
-              try { res.client.end(true); } catch (e) {}
-            }
-          }).catch(() => {});
-        });
-        return winner.client;
-      }).catch(() => {
-        throw new Error('Semua server relay sinkronisasi sibuk. Coba lagi sebentar.');
       });
+
+      return (async () => {
+        for (let i = 0; i < order.length; i++) {
+          const bIdx = order[i];
+          if (!P2P_MQTT_BROKERS[bIdx]) continue;
+          try {
+            return await tryOneBroker(bIdx);
+          } catch (e) {}
+        }
+        throw new Error('Semua server relay sinkronisasi sibuk. Coba lagi sebentar.');
+      })();
     }
 
     function cleanupP2pHandles() {
       clearTimeout(p2pState.helloRetryTimer);
       clearTimeout(p2pState.guestTimeoutTimer);
       clearTimeout(p2pOfflineFlushTimer);
+      clearTimeout(p2pPublishDebounceTimer);
       clearInterval(p2pState.presenceTimer);
       clearInterval(p2pState.presenceCheckTimer);
       p2pState.helloRetryTimer = null;
       p2pState.guestTimeoutTimer = null;
       p2pOfflineFlushTimer = null;
+      p2pPublishDebounceTimer = null;
       p2pState.presenceTimer = null;
       p2pState.presenceCheckTimer = null;
       try { if (p2pState.client) p2pState.client.end(true); } catch (e) {}
@@ -3953,11 +4015,15 @@
 
     async function publishP2pMessage(payloadObj) {
       if (!p2pState.client || !p2pState.client.connected || !p2pState.topic || !p2pState.code) return;
+      const payloadHash = payloadObj.hash || (payloadObj.data ? computeP2pStateHash(payloadObj.data) : '');
       const encrypted = await encryptP2pPayload(p2pState.code, {
         ...payloadObj,
+        rev: Number(payloadObj.rev ?? p2pState.rev ?? 0),
+        hash: payloadHash,
         senderId: p2pState.senderId,
         sentAt: Date.now()
       });
+      if (payloadHash) p2pState.lastHash = payloadHash;
       return new Promise((resolve, reject) => {
         p2pState.client.publish(p2pState.topic, encrypted, { qos: 1, retain: true }, (err) => {
           if (err) reject(err);
@@ -3999,10 +4065,10 @@
 
     function attachP2pClientListeners(client, topic) {
       const presenceTopic = topic + '/presence';
-      client.on('message', (msgTopic, payload) => {
+      client.on('message', (msgTopic, payload, packet) => {
         if (p2pState.client !== client) return;
         if (msgTopic === topic || msgTopic === presenceTopic) {
-          handleP2pIncomingMessage(msgTopic, payload);
+          handleP2pIncomingMessage(msgTopic, payload, packet);
         }
       });
       client.on('reconnect', () => {
@@ -4012,6 +4078,7 @@
       });
       client.on('connect', () => {
         if (p2pState.client !== client) return;
+        p2pState.subscribedAt = Date.now();
         client.subscribe({ [topic]: { qos: 1 }, [presenceTopic]: { qos: 0 } }, () => {
           if (p2pState.client === client) publishP2pPresence('online').catch(() => {});
         });
@@ -4027,18 +4094,27 @@
       startP2pPresenceTimers(client);
     }
 
-    async function handleP2pIncomingMessage(msgTopic, rawPayload) {
+    async function handleP2pIncomingMessage(msgTopic, rawPayload, packet = null) {
       if (!p2pState.code) return;
       const rawStr = typeof rawPayload === 'string' ? rawPayload : new TextDecoder().decode(rawPayload);
+      const isPresenceTopic = msgTopic === p2pState.topic + '/presence';
       let msg = null;
-      try {
-        msg = await decryptP2pPayload(p2pState.code, rawStr);
-      } catch (e) {
-        return;
+      if (isPresenceTopic) {
+        try {
+          const maybePlain = JSON.parse(rawStr);
+          if (maybePlain && maybePlain.type === 'presence' && !maybePlain.ct) msg = maybePlain;
+        } catch (e) {}
+      }
+      if (!msg) {
+        try {
+          msg = await decryptP2pPayload(p2pState.code, rawStr);
+        } catch (e) {
+          return;
+        }
       }
       if (!msg || msg.senderId === p2pState.senderId) return;
 
-      if (msg.type === 'presence' || msgTopic === p2pState.topic + '/presence') {
+      if (msg.type === 'presence' || isPresenceTopic) {
         if (msg.status === 'online' || msg.status === 'pong') {
           const wasPeerOnline = p2pState.peerOnline;
           p2pState.peerOnline = true;
@@ -4065,23 +4141,27 @@
       const localTs = Number(getDriveSyncMeta().lastUpdatedAt) || 0;
       const remoteTs = Number(msg.updatedAt) || Date.now();
       const mergedTs = Math.max(localTs, remoteTs, Date.now());
-      const sentAt = Number(msg.sentAt) || 0;
-      const isFreshLive = sentAt > 0 && Math.abs(Date.now() - sentAt) < 35000;
+      const remoteRev = Number(msg.rev) || 0;
+      const isBrokerRetained = Boolean(packet && packet.retain === true);
+      const isLiveReply = msg.type === 'hello' || !isBrokerRetained || p2pState.peerOnline || (p2pState.status === 'connecting' && msg.type === 'sync');
 
       if (msg.type === 'hello') {
-        const prevRaw = JSON.stringify(getSerializableAppState());
-        const merged = mergeAppStates(getSerializableAppState(), msg.data, localTs, remoteTs);
-        const mergedRaw = JSON.stringify(merged);
-        if (mergedRaw !== prevRaw) {
+        const prevObj = getSerializableAppState();
+        const prevHash = computeP2pStateHash(prevObj);
+        const merged = mergeAppStates(prevObj, msg.data, localTs, remoteTs);
+        const mergedHash = computeP2pStateHash(merged);
+        if (mergedHash !== prevHash) {
           isApplyingP2pData = true;
           try {
-            localStorage.setItem(STORAGE_KEY, mergedRaw);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
             restoreLocalState();
           } finally {
             isApplyingP2pData = false;
           }
           saveDriveSyncMeta({ lastUpdatedAt: mergedTs });
         }
+        p2pState.rev = Math.max(p2pState.rev || 0, remoteRev) + 1;
+        p2pState.lastHash = mergedHash;
         p2pState.peerOnline = true;
         p2pState.peerLastSeenAt = Date.now();
         p2pState.status = 'connected';
@@ -4090,11 +4170,14 @@
           enabled: true,
           role: p2pState.role || 'host',
           code: p2pState.code,
+          brokerIndex: p2pState.brokerIndex,
           senderId: p2pState.senderId,
+          rev: p2pState.rev,
+          lastHash: mergedHash,
           lastSyncAt: p2pState.lastSyncAt,
           lastUpdatedAt: mergedTs
         });
-        publishP2pMessage({ type: 'sync', updatedAt: mergedTs, data: merged }).catch(() => {});
+        publishP2pMessage({ type: 'sync', updatedAt: mergedTs, rev: p2pState.rev, hash: mergedHash, data: merged }).catch(() => {});
         publishP2pPresence('online').catch(() => {});
         render();
         showToast('Perangkat tersambung & data digabungkan!');
@@ -4108,17 +4191,25 @@
         p2pState.guestTimeoutTimer = null;
         p2pOfflineFlushTimer = null;
 
-        const prevRaw = JSON.stringify(getSerializableAppState());
-        const incomingRaw = JSON.stringify(msg.data);
-        const merged = mergeAppStates(getSerializableAppState(), msg.data, localTs, remoteTs);
-        const mergedRaw = JSON.stringify(merged);
-        const localChanged = mergedRaw !== prevRaw;
-        const incomingNeedsMergedPush = mergedRaw !== incomingRaw;
+        const prevObj = getSerializableAppState();
+        const prevHash = computeP2pStateHash(prevObj);
+        const incomingHash = msg.hash || computeP2pStateHash(msg.data);
+        let localChanged = false;
+        let incomingNeedsMergedPush = false;
+        let finalHash = prevHash;
+        let mergedObj = prevObj;
+
+        if (incomingHash !== prevHash) {
+          mergedObj = mergeAppStates(prevObj, msg.data, localTs, remoteTs);
+          finalHash = computeP2pStateHash(mergedObj);
+          localChanged = finalHash !== prevHash;
+          incomingNeedsMergedPush = finalHash !== incomingHash;
+        }
 
         if (localChanged) {
           isApplyingP2pData = true;
           try {
-            localStorage.setItem(STORAGE_KEY, mergedRaw);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedObj));
             restoreLocalState();
           } finally {
             isApplyingP2pData = false;
@@ -4126,7 +4217,7 @@
           saveDriveSyncMeta({ lastUpdatedAt: mergedTs });
         }
 
-        if (isFreshLive) {
+        if (isLiveReply) {
           p2pState.peerOnline = true;
           p2pState.peerLastSeenAt = Date.now();
           p2pState.status = 'connected';
@@ -4134,18 +4225,23 @@
           p2pState.status = 'waiting';
         }
 
+        p2pState.rev = Math.max(p2pState.rev || 0, remoteRev) + (incomingNeedsMergedPush ? 1 : 0);
+        p2pState.lastHash = finalHash;
         p2pState.lastSyncAt = Date.now();
         saveP2pSession({
           enabled: true,
           role: p2pState.role || 'guest',
           code: p2pState.code,
+          brokerIndex: p2pState.brokerIndex,
           senderId: p2pState.senderId,
+          rev: p2pState.rev,
+          lastHash: finalHash,
           lastSyncAt: p2pState.lastSyncAt,
           lastUpdatedAt: localChanged ? mergedTs : Math.max(localTs, remoteTs)
         });
 
         if (incomingNeedsMergedPush) {
-          publishP2pMessage({ type: 'sync', updatedAt: mergedTs, data: merged }).catch(() => {});
+          publishP2pMessage({ type: 'sync', updatedAt: mergedTs, rev: p2pState.rev, hash: finalHash, data: mergedObj }).catch(() => {});
         }
         render();
         if (!wasPaired && p2pState.role === 'guest') {
@@ -4160,22 +4256,24 @@
       if (!navigator.onLine) { showToast('Hubungkan internet untuk membuat kode sambung.'); return; }
       cleanupP2pHandles();
       const code = String(Math.floor(100000 + Math.random() * 900000));
+      const topic = 'asistenguru/v1/sync/' + code;
+      const presenceTopic = topic + '/presence';
       p2pState.tab = 'host';
       p2pState.role = 'host';
       p2pState.code = code;
+      p2pState.brokerIndex = 0;
       p2pState.peerOnline = false;
       p2pState.peerLastSeenAt = 0;
       p2pState.status = 'connecting';
       render();
       try {
         await loadMqttScript();
-        const client = await connectMqttWithFallback();
+        const { client, brokerIndex } = await connectMqttWithFallback(0, topic);
         if (p2pState.status !== 'connecting' || p2pState.code !== code) {
           try { client.end(true); } catch (e) {}
           return;
         }
-        const topic = 'asistenguru/v1/sync/' + code;
-        const presenceTopic = topic + '/presence';
+        p2pState.brokerIndex = brokerIndex;
         p2pState.client = client;
         p2pState.topic = topic;
         attachP2pClientListeners(client, topic);
@@ -4189,12 +4287,16 @@
             showToast('Gagal menyiapkan saluran kode sambung.');
             return;
           }
+          p2pState.subscribedAt = Date.now();
           p2pState.status = 'hosting';
           saveP2pSession({
             enabled: true,
             role: 'host',
             code,
+            brokerIndex,
             senderId: p2pState.senderId,
+            rev: p2pState.rev || 0,
+            lastHash: p2pState.lastHash || computeP2pStateHash(getSerializableAppState()),
             lastSyncAt: 0,
             lastUpdatedAt: Number(getDriveSyncMeta().lastUpdatedAt) || 0
           });
@@ -4210,27 +4312,33 @@
       }
     }
 
-    async function connectP2pGuest(rawCode) {
-      const clean = String(rawCode || '').replace(/\D/g, '').slice(0, 6);
+    async function connectP2pGuest(rawCode, targetBrokerIndex = 0) {
+      const rawStr = String(rawCode || '').trim();
+      const mFull = rawStr.match(/(?:AGSYNC\|)?(\d{6})(?:\|b(\d+))?/i);
+      const clean = mFull ? mFull[1] : rawStr.replace(/\D/g, '').slice(0, 6);
+      const parsedBrokerIdx = (mFull && mFull[2] !== undefined) ? Number(mFull[2]) : targetBrokerIndex;
       if (clean.length !== 6) { showToast('Masukkan 6 digit kode sambung.'); return; }
       if (!navigator.onLine) { showToast('Hubungkan internet untuk menyambung perangkat.'); return; }
       cleanupP2pHandles();
+      const preferredIdx = Number(parsedBrokerIdx) === 1 ? 1 : 0;
+      const topic = 'asistenguru/v1/sync/' + clean;
+      const presenceTopic = topic + '/presence';
       p2pState.tab = 'guest';
       p2pState.role = 'guest';
       p2pState.code = clean;
+      p2pState.brokerIndex = preferredIdx;
       p2pState.peerOnline = false;
       p2pState.peerLastSeenAt = 0;
       p2pState.status = 'connecting';
       render();
       try {
         await loadMqttScript();
-        const client = await connectMqttWithFallback();
+        const { client, brokerIndex } = await connectMqttWithFallback(preferredIdx, topic);
         if (p2pState.status !== 'connecting' || p2pState.code !== clean) {
           try { client.end(true); } catch (e) {}
           return;
         }
-        const topic = 'asistenguru/v1/sync/' + clean;
-        const presenceTopic = topic + '/presence';
+        p2pState.brokerIndex = brokerIndex;
         p2pState.client = client;
         p2pState.topic = topic;
         attachP2pClientListeners(client, topic);
@@ -4243,10 +4351,13 @@
             showToast('Gagal menyambung ke saluran perangkat.');
             return;
           }
+          p2pState.subscribedAt = Date.now();
           publishP2pPresence('online').catch(() => {});
           const sendHello = () => {
+            const snap = getSerializableAppState();
             const localTs = Number(getDriveSyncMeta().lastUpdatedAt) || Date.now();
-            publishP2pMessage({ type: 'hello', updatedAt: localTs, data: getSerializableAppState() }).catch(() => {});
+            p2pState.rev = (p2pState.rev || 0) + 1;
+            publishP2pMessage({ type: 'hello', updatedAt: localTs, rev: p2pState.rev, hash: computeP2pStateHash(snap), data: snap }).catch(() => {});
           };
           sendHello();
           p2pState.helloRetryTimer = setTimeout(() => {
@@ -4273,10 +4384,14 @@
       const sess = getSavedP2pSession();
       if (!sess || !sess.enabled || !sess.code || String(sess.code).length !== 6) return;
 
+      const savedBrokerIdx = Number.isInteger(sess.brokerIndex) ? sess.brokerIndex : 0;
       p2pState.code = String(sess.code);
       p2pState.role = sess.role || 'guest';
       p2pState.tab = sess.role || 'guest';
+      p2pState.brokerIndex = savedBrokerIdx;
       if (sess.senderId) p2pState.senderId = sess.senderId;
+      if (sess.rev) p2pState.rev = Number(sess.rev) || 0;
+      if (sess.lastHash) p2pState.lastHash = sess.lastHash;
       if (sess.lastSyncAt) p2pState.lastSyncAt = Number(sess.lastSyncAt) || 0;
 
       if (!navigator.onLine) {
@@ -4288,12 +4403,16 @@
 
       if (p2pState.client && p2pState.client.connected && p2pState.code === String(sess.code)) {
         publishP2pPresence('online').catch(() => {});
+        const snap = getSerializableAppState();
+        const curHash = computeP2pStateHash(snap);
         const localUpdatedAt = Number(getDriveSyncMeta().lastUpdatedAt) || 0;
-        if (localUpdatedAt > (Number(sess.lastUpdatedAt) || 0) || reason === 'manual') {
+        if (curHash !== (sess.lastHash || '') || localUpdatedAt > (Number(sess.lastUpdatedAt) || 0) || reason === 'manual') {
           const nowTs = Math.max(localUpdatedAt, Date.now());
+          p2pState.rev = (p2pState.rev || 0) + 1;
+          p2pState.lastHash = curHash;
           p2pState.lastSyncAt = Date.now();
-          saveP2pSession({ lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: nowTs });
-          publishP2pMessage({ type: 'sync', updatedAt: nowTs, data: getSerializableAppState() }).catch(() => {});
+          saveP2pSession({ rev: p2pState.rev, lastHash: curHash, lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: nowTs });
+          publishP2pMessage({ type: 'sync', updatedAt: nowTs, rev: p2pState.rev, hash: curHash, data: snap }).catch(() => {});
           if (reason === 'manual') showToast('Snapshot terbaru dikirim ke perangkat pasangan.');
           if (state.view === 'pengaturan') render();
         }
@@ -4311,32 +4430,39 @@
           await loadMqttScript();
           const currentSess = getSavedP2pSession();
           if (!currentSess || currentSess.code !== p2pState.code) return;
-          const client = await connectMqttWithFallback();
+          const topic = 'asistenguru/v1/sync/' + currentSess.code;
+          const presenceTopic = topic + '/presence';
+          const { client, brokerIndex } = await connectMqttWithFallback(savedBrokerIdx, topic);
           const afterSess = getSavedP2pSession();
           if (!afterSess || afterSess.code !== p2pState.code) {
             try { client.end(true); } catch (e) {}
             return;
           }
-          const topic = 'asistenguru/v1/sync/' + currentSess.code;
-          const presenceTopic = topic + '/presence';
+          p2pState.brokerIndex = brokerIndex;
           p2pState.client = client;
           p2pState.topic = topic;
+          if (brokerIndex !== savedBrokerIdx) saveP2pSession({ brokerIndex });
           attachP2pClientListeners(client, topic);
           await new Promise((resolve) => {
             client.subscribe({ [topic]: { qos: 1 }, [presenceTopic]: { qos: 0 } }, () => resolve());
           });
           if (p2pState.client !== client) return;
+          p2pState.subscribedAt = Date.now();
           publishP2pPresence('online').catch(() => {});
           p2pOfflineFlushTimer = setTimeout(() => {
             if (p2pState.client !== client || !client.connected) return;
             const latestSess = getSavedP2pSession();
             if (!latestSess) return;
+            const snap = getSerializableAppState();
+            const curHash = computeP2pStateHash(snap);
             const localUpdatedAt = Number(getDriveSyncMeta().lastUpdatedAt) || 0;
-            if (localUpdatedAt > (Number(latestSess.lastUpdatedAt) || 0) || reason === 'manual') {
+            if (curHash !== (latestSess.lastHash || '') || localUpdatedAt > (Number(latestSess.lastUpdatedAt) || 0) || reason === 'manual') {
               const nowTs = Math.max(localUpdatedAt, Date.now());
+              p2pState.rev = (p2pState.rev || 0) + 1;
+              p2pState.lastHash = curHash;
               p2pState.lastSyncAt = Date.now();
-              saveP2pSession({ lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: nowTs });
-              publishP2pMessage({ type: 'sync', updatedAt: nowTs, data: getSerializableAppState() }).catch(() => {});
+              saveP2pSession({ rev: p2pState.rev, lastHash: curHash, lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: nowTs });
+              publishP2pMessage({ type: 'sync', updatedAt: nowTs, rev: p2pState.rev, hash: curHash, data: snap }).catch(() => {});
               if (state.view === 'pengaturan') render();
             }
           }, 900);
@@ -4358,10 +4484,15 @@
         publishP2pPresence('offline').catch(() => {});
       }
       cleanupP2pHandles();
+      p2pKeyCache.delete(String(p2pState.code || ''));
       clearP2pSession();
       p2pState.status = 'idle';
       p2pState.role = 'host';
       p2pState.code = '';
+      p2pState.brokerIndex = 0;
+      p2pState.rev = 0;
+      p2pState.lastHash = '';
+      p2pState.subscribedAt = 0;
       p2pState.lastSyncAt = 0;
       p2pState.peerOnline = false;
       p2pState.peerLastSeenAt = 0;
@@ -4403,10 +4534,11 @@
           { fps: 10, qrbox: { width: 190, height: 190 } },
           (decodedText) => {
             const raw = String(decodedText || '').trim();
-            const m = raw.match(/(?:AGSYNC\|)?(\d{6})/);
+            const m = raw.match(/(?:AGSYNC\|)?(\d{6})(?:\|b(\d+))?/i);
             if (m && m[1]) {
+              const targetBrokerIdx = m[2] ? Number(m[2]) : 0;
               closeModal();
-              connectP2pGuest(m[1]);
+              connectP2pGuest(m[1], targetBrokerIdx);
             }
           },
           () => {}
@@ -5214,7 +5346,8 @@
     }
     function saveLocalState() {
       try {
-        const serialized = JSON.stringify(getSerializableAppState());
+        const snap = getSerializableAppState();
+        const serialized = JSON.stringify(snap);
         const prevSerialized = localStorage.getItem(STORAGE_KEY);
         localStorage.setItem(STORAGE_KEY, serialized);
         if (!isApplyingDriveData && !isApplyingP2pData && serialized !== prevSerialized) {
@@ -5223,12 +5356,21 @@
           scheduleDriveAutoSync();
           const savedP2p = getSavedP2pSession();
           if (savedP2p && savedP2p.enabled) {
-            saveP2pSession({ lastUpdatedAt: nowTs });
-            if (p2pState.client && p2pState.client.connected && p2pState.topic) {
-              p2pState.lastSyncAt = nowTs;
-              saveP2pSession({ lastSyncAt: nowTs, lastUpdatedAt: nowTs });
-              publishP2pMessage({ type: 'sync', updatedAt: nowTs, data: JSON.parse(serialized) }).catch(() => {});
-            }
+            p2pState.rev = (Number(p2pState.rev) || 0) + 1;
+            const curHash = computeP2pStateHash(snap);
+            saveP2pSession({ lastUpdatedAt: nowTs, rev: p2pState.rev });
+            clearTimeout(p2pPublishDebounceTimer);
+            p2pPublishDebounceTimer = setTimeout(() => {
+              if (p2pState.client && p2pState.client.connected && p2pState.topic) {
+                const latestSnap = getSerializableAppState();
+                const latestHash = computeP2pStateHash(latestSnap);
+                const latestTs = Number(getDriveSyncMeta().lastUpdatedAt) || Date.now();
+                p2pState.lastSyncAt = Date.now();
+                p2pState.lastHash = latestHash;
+                saveP2pSession({ lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: latestTs, rev: p2pState.rev, lastHash: latestHash });
+                publishP2pMessage({ type: 'sync', updatedAt: latestTs, rev: p2pState.rev, hash: latestHash, data: latestSnap }).catch(() => {});
+              }
+            }, 500);
           }
         }
       } catch (e) {}
@@ -8613,7 +8755,8 @@
                     <div class="panel-soft" style="align-items:center;text-align:center;gap:10px;padding:16px;">
                       <div style="font-size:11px;font-weight:700;color:var(--text-sub);">KODE SAMBUNG 6 DIGIT</div>
                       <div style="font-size:28px;font-weight:800;letter-spacing:0.18em;font-family:monospace;">${escapeHtml(p2pState.code)}</div>
-                      <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code)}</div>
+                      <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code + (p2pState.brokerIndex === 1 ? '|b1' : ''))}</div>
+                      ${p2pState.brokerIndex === 1 ? `<div style="font-size:10.5px;color:var(--text-sub);font-weight:700;">Relay Cadangan Aktif (HiveMQ) · Gunakan Scan QR</div>` : ''}
                       <div style="display:flex;gap:8px;width:100%;">
                         <button id="btnP2pCopyCode" type="button" class="sky-btn" style="flex:1;">Salin Kode</button>
                         <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Batalkan</button>
@@ -10400,6 +10543,7 @@
     window.addEventListener('load', () => {
       initDesktopLenis();
       runViewEntranceAnimations();
+      prefetchMqttScriptIdle();
     });
     syncWithGoogleDrive('auto');
     resumeP2pSessionIfSaved('startup');

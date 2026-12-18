@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asisten-guru-v2-shell-15';
+const CACHE_NAME = 'asisten-guru-v2-shell-16';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -22,7 +22,7 @@ const SHELL_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
   );
 });
 
@@ -30,7 +30,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
       keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-    )).then(() => self.clients.claim())
+    ))
   );
 });
 

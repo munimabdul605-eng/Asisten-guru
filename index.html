@@ -3348,7 +3348,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.25';
+    const APP_VERSION = '1.0.26';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -3730,7 +3730,7 @@
                 },
                 error_callback: (err) => reject(new Error((err && err.message) || 'Gagal membuka jendela login Google.'))
               });
-              client.requestAccessToken({ prompt: '' });
+              client.requestAccessToken({ prompt: 'select_account' });
             } catch (e) { reject(e); }
           });
         }
@@ -3784,41 +3784,35 @@
       pendingDriveRefreshPromise = (async () => {
         const meta = getDriveSyncMeta();
         if (!meta.connected || !navigator.onLine) return '';
+        // @capgo/capacitor-social-login GoogleProvider.refresh() rejects with "Not implemented" on Android
+        if (isNativeAppEnv()) return '';
         try {
           let accessToken = '';
-          const cap = window.Capacitor && window.Capacitor.Plugins;
-          if (isNativeAppEnv() && cap && cap.SocialLogin && typeof cap.SocialLogin.refresh === 'function') {
-            await cap.SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } });
-            const res = await cap.SocialLogin.refresh({ provider: 'google' });
-            const r = (res && res.result) ? res.result : (res || {});
-            accessToken = (r.accessToken && (r.accessToken.token || r.accessToken)) || r.token || '';
-          } else if (!isNativeAppEnv()) {
-            await loadGoogleGsiScript();
-            accessToken = await new Promise((resolve) => {
-              let settled = false;
-              const finish = (tok) => { if (!settled) { settled = true; resolve(tok || ''); } };
-              const timer = setTimeout(() => finish(''), 8000);
-              try {
-                const client = window.google.accounts.oauth2.initTokenClient({
-                  client_id: GOOGLE_WEB_CLIENT_ID,
-                  scope: DRIVE_SYNC_SCOPE,
-                  hint: meta.email || undefined,
-                  callback: (resp) => {
-                    clearTimeout(timer);
-                    finish(resp && resp.access_token ? resp.access_token : '');
-                  },
-                  error_callback: () => {
-                    clearTimeout(timer);
-                    finish('');
-                  }
-                });
-                client.requestAccessToken({ prompt: '' });
-              } catch (e) {
-                clearTimeout(timer);
-                finish('');
-              }
-            });
-          }
+          await loadGoogleGsiScript();
+          accessToken = await new Promise((resolve) => {
+            let settled = false;
+            const finish = (tok) => { if (!settled) { settled = true; resolve(tok || ''); } };
+            const timer = setTimeout(() => finish(''), 8000);
+            try {
+              const client = window.google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_WEB_CLIENT_ID,
+                scope: DRIVE_SYNC_SCOPE,
+                hint: meta.email || undefined,
+                callback: (resp) => {
+                  clearTimeout(timer);
+                  finish(resp && resp.access_token ? resp.access_token : '');
+                },
+                error_callback: () => {
+                  clearTimeout(timer);
+                  finish('');
+                }
+              });
+              client.requestAccessToken({ prompt: '' });
+            } catch (e) {
+              clearTimeout(timer);
+              finish('');
+            }
+          });
           if (accessToken) {
             saveDriveSyncMeta({ accessToken, tokenObtainedAt: Date.now(), needsReauth: false });
             return accessToken;
@@ -3833,17 +3827,19 @@
       return pendingDriveRefreshPromise;
     }
 
-    async function driveAuthedFetch(url, options = {}) {
+    async function driveAuthedFetch(url, options = {}, cfg = {}) {
+      const allowRefresh = cfg.allowRefresh !== false;
+      const canRefresh = allowRefresh && !isNativeAppEnv();
       let meta = getDriveSyncMeta();
       let token = meta.accessToken || '';
       const tokenAgeMs = meta.tokenObtainedAt ? (Date.now() - Number(meta.tokenObtainedAt)) : Infinity;
-      if (!token || tokenAgeMs > 50 * 60 * 1000) {
+      if (canRefresh && (!token || tokenAgeMs > 50 * 60 * 1000)) {
         const refreshed = await refreshGoogleDriveTokenSilent();
         if (refreshed) token = refreshed;
       }
       const makeHeaders = (tok) => ({ ...(options.headers || {}), Authorization: 'Bearer ' + tok });
       let res = await fetch(url, { ...options, headers: makeHeaders(token) });
-      if (res.status === 401) {
+      if (res.status === 401 && canRefresh) {
         const refreshed = await refreshGoogleDriveTokenSilent();
         if (refreshed) {
           res = await fetch(url, { ...options, headers: makeHeaders(refreshed) });
@@ -3864,12 +3860,13 @@
       try {
         const listUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
           encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
+          '&orderBy=' + encodeURIComponent('modifiedTime desc') +
           '&fields=' + encodeURIComponent('files(id,name,modifiedTime)');
-        const listRes = await driveAuthedFetch(listUrl);
+        const listRes = await driveAuthedFetch(listUrl, {}, { allowRefresh: isUserAction });
         if (listRes.status === 401) {
           saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
           render();
-          if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+          if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
           return;
         }
         if (!listRes.ok) throw new Error('Gagal memeriksa file sinkronisasi di Drive.');
@@ -3878,11 +3875,11 @@
 
         let drivePayload = null;
         if (existingFile && existingFile.id) {
-          const dlRes = await driveAuthedFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existingFile.id)}?alt=media`);
+          const dlRes = await driveAuthedFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existingFile.id)}?alt=media`, {}, { allowRefresh: isUserAction });
           if (dlRes.status === 401) {
             saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
             render();
-            if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
             return;
           }
           if (dlRes.ok) {
@@ -3906,7 +3903,8 @@
           action = 'push';
         } else {
           const bothEditedOffline = hasDriveData && localUpdatedAt > 0 && lastSyncedAt > 0 && localUpdatedAt > lastSyncedAt && driveUpdatedAt > lastSyncedAt && localUpdatedAt !== driveUpdatedAt;
-          if (bothEditedOffline) {
+          const firstConnectConflict = hasDriveData && lastSyncedAt === 0 && localUpdatedAt > 0 && localUpdatedAt !== driveUpdatedAt;
+          if (bothEditedOffline || firstConnectConflict) {
             action = 'merge';
           } else if (hasDriveData && (localUpdatedAt === 0 || driveUpdatedAt > localUpdatedAt)) {
             action = 'pull';
@@ -3940,11 +3938,11 @@
               'Content-Type': `multipart/related; boundary=${boundary}`
             },
             body: multipartBody
-          });
+          }, { allowRefresh: isUserAction });
           if (upRes.status === 401) {
             saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
             render();
-            if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
             return;
           }
           if (!upRes.ok) throw new Error('Gagal menyimpan hasil gabungan ke Google Drive.');
@@ -3962,7 +3960,7 @@
           const updatedAt = mode === 'push' ? Date.now() : (localUpdatedAt || Date.now());
           const boundary = '-------asistenGuruSync' + Date.now();
           const fileMeta = existingFile ? { name: DRIVE_SYNC_FILENAME } : { name: DRIVE_SYNC_FILENAME, parents: ['appDataFolder'] };
-          const bodyObj = { app: 'Asisten Guru', version: APP_VERSION, updatedAt, data: state };
+          const bodyObj = { app: 'Asisten Guru', version: APP_VERSION, updatedAt, data: getSerializableAppState() };
           const multipartBody =
             `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(fileMeta)}\r\n` +
             `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(bodyObj)}\r\n` +
@@ -3976,11 +3974,11 @@
               'Content-Type': `multipart/related; boundary=${boundary}`
             },
             body: multipartBody
-          });
+          }, { allowRefresh: isUserAction });
           if (upRes.status === 401) {
             saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
             render();
-            if (isUserAction) showToast('Sesi Google berakhir. Klik Hubungkan Ulang.');
+            if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
             return;
           }
           if (!upRes.ok) throw new Error('Gagal mengunggah data ke Google Drive.');
@@ -4041,8 +4039,9 @@
       try {
         const metaUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
           encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
+          '&orderBy=' + encodeURIComponent('modifiedTime desc') +
           '&fields=' + encodeURIComponent('files(id,modifiedTime)');
-        const res = await driveAuthedFetch(metaUrl);
+        const res = await driveAuthedFetch(metaUrl, {}, { allowRefresh: false });
         if (res.status === 401) {
           saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
           if (state.view === 'pengaturan') render();

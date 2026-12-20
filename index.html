@@ -3601,7 +3601,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.28';
+    const APP_VERSION = '1.0.29';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -3871,7 +3871,8 @@
         teachingAssignments: mergedTa,
         weights: remoteNewer ? { ...(setA.weights || {}), ...(setB.weights || {}) } : { ...(setB.weights || {}), ...(setA.weights || {}) },
         weightComponents: (remoteNewer ? (Array.isArray(setB.weightComponents) && setB.weightComponents.length ? setB.weightComponents : setA.weightComponents) : (Array.isArray(setA.weightComponents) && setA.weightComponents.length ? setA.weightComponents : setB.weightComponents)) || undefined,
-        enableRaporDesc: typeof primSet.enableRaporDesc === 'boolean' ? primSet.enableRaporDesc : false
+        enableRaporDesc: typeof primSet.enableRaporDesc === 'boolean' ? primSet.enableRaporDesc : false,
+        hadirPolicy: ['murni', 'toleransi_50', 'alpa_only'].includes(primSet.hadirPolicy) ? primSet.hadirPolicy : 'murni'
       };
 
       const pickDate = () => {
@@ -5342,13 +5343,14 @@
         photoDataUrl: '',
         kktp: 75,
         enableRaporDesc: false,
+        hadirPolicy: 'murni',
         weights: { tugas: 30, sikap: 15, keterampilan: 15, uts: 20, uas: 20 },
         weightComponents: DEFAULT_WEIGHT_COMPONENTS.map(c => ({ ...c })),
         mapel: [...ROLE_PRESETS.sd.mapel],
         teachingAssignments: []
       },
       students: [],
-      absenFilter: { search: '', kelas: 'Semua Kelas', mapel: 'Seluruh Mapel' },
+      absenFilter: { search: '', kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', tanggal: '' },
       todayAttendanceDate: '',
       todayAttendance: [],
       manualDraft: {},
@@ -5359,7 +5361,7 @@
         tugas: { mode: 'angka', indicators: ['Ketepatan Jawaban', 'Kerapian & Kelengkapan'] }
       },
       dailyScores: {},
-      rekapFilter: { kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', jenis: 'Semua', bulan: 'Semua Bulan', semester: 'Ganjil', mode: 'nilai', search: '' },
+      rekapFilter: { kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', jenis: 'Semua', bulan: 'Semua Bulan', semester: 'Ganjil', mode: 'nilai', search: '', absRange: 'semester', dateFrom: '', dateTo: '', absView: 'summary' },
       rekapAbsensi: [],
       rekapNilai: [],
       riwayatUtsUas: [],
@@ -5904,6 +5906,7 @@
           };
         }
         if (typeof state.settings.enableRaporDesc !== 'boolean') state.settings.enableRaporDesc = false;
+        if (!['murni', 'toleransi_50', 'alpa_only'].includes(state.settings.hadirPolicy)) state.settings.hadirPolicy = 'murni';
         getWeightComponents();
         if (Object.keys(state.mapelRaporData || {}).length === 0 && state.raporRows && Object.keys(state.raporRows).length > 0) {
           const migKey = (state.settings.className || 'Kelas') + '||' + ((state.settings.mapel && state.settings.mapel[0]) || 'Umum');
@@ -6742,7 +6745,7 @@
         : (/^(bapak|ibu|bpk\.?|h\.|hj\.)\b/i.test(rawOrtu) ? rawOrtu : `Bapak/Ibu ${rawOrtu}`);
       const stLabel = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' }[row.status] || row.status;
       const ketTxt = (row.ket && row.ket !== '-') ? ` (${row.ket})` : '';
-      const msg = `Assalamu'alaikum/Salam sejahtera ${sapaan}, menginformasikan kehadiran ananda *${st.nama}* (${row.mapel}, ${todayIso()}) tercatat *${stLabel}*${ketTxt}. Terima kasih.`;
+      const msg = `Assalamu'alaikum/Salam sejahtera ${sapaan}, menginformasikan kehadiran ananda *${st.nama}* (${row.mapel}, ${row.tanggal || state.absenFilter.tanggal || todayIso()}) tercatat *${stLabel}*${ketTxt}. Terima kasih.`;
       return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
     }
 
@@ -6750,6 +6753,9 @@
       const kelasOpts = getManagedClasses();
       const activeKelas = kelasOpts.includes(state.absenFilter.kelas) ? state.absenFilter.kelas : kelasOpts[0];
       state.absenFilter.kelas = activeKelas;
+      const activeDate = state.absenFilter.tanggal || todayIso();
+      state.absenFilter.tanggal = activeDate;
+      const isBackdate = activeDate !== todayIso();
       const mapelOpts = ['Seluruh Mapel', ...getMapelForClass(activeKelas)];
       const q = state.absenFilter.search.toLowerCase();
       const filteredRows = state.todayAttendance.filter(row => {
@@ -6768,15 +6774,22 @@
       const hasAttendance = state.todayAttendance.length > 0;
 
       return `
-        <div class="g3">
+        <div class="rk-filter-grid">
           <select id="absenKelas" class="ed-select">
             ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}${k === state.settings.className ? ' (Wali)' : ' (Mapel)'}</option>`).join('')}
           </select>
           <select id="absenMapel" class="ed-select">
             ${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === state.absenFilter.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
           </select>
+          <input id="absenTanggal" type="date" value="${escapeHtml(activeDate)}" class="ed-input" aria-label="Tanggal Pertemuan"/>
           <input id="absenSearch" type="text" value="${escapeHtml(state.absenFilter.search)}" placeholder="Cari nama siswa..." class="ed-input"/>
         </div>
+        ${isBackdate ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:12px;background:var(--butter-card);color:var(--butter-text);font-size:12px;font-weight:700;">
+            <span>Mode input tanggal pertemuan: ${escapeHtml(activeDate)} (${escapeHtml(isoToBulan(activeDate))})</span>
+            <button id="btnAbsenDateToday" type="button" class="pill-btn btn-sm" style="min-height:28px;">Kembali ke Hari Ini</button>
+          </div>
+        ` : ''}
 
         <div class="g2">
           <button id="btnScanQR" type="button" class="sky-btn">
@@ -6792,7 +6805,7 @@
         <div class="bottom-split">
           <div class="panel">
             <div class="sec-head" style="margin-bottom:0;">
-              <span class="sec-title">Hasil Absensi Hari Ini</span>
+              <span class="sec-title">${isBackdate ? `Hasil Absensi (${escapeHtml(activeDate)})` : 'Hasil Absensi Hari Ini'}</span>
               <span class="sec-meta">${filteredRows.length} tercatat</span>
             </div>
             ${filteredRows.length === 0 ? `
@@ -6800,7 +6813,7 @@
                 <div style="width:48px;height:48px;margin:0 auto 12px;border-radius:16px;background:var(--muted-bg);display:grid;place-items:center;color:var(--text-muted);">
                   <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>
                 </div>
-                <div style="font-size:var(--text-body);font-weight:700;">Belum ada data absensi hari ini</div>
+                <div style="font-size:var(--text-body);font-weight:700;">${isBackdate ? 'Belum ada data absensi pada tanggal ini' : 'Belum ada data absensi hari ini'}</div>
 
               </div>
             ` : `
@@ -8242,17 +8255,143 @@
       }
     }
 
+    // ==================== HELPER RENTANG & KEBIJAKAN ABSENSI (v1.0.29) ====================
+    function getWeekRangeIso(refIso = todayIso()) {
+      const parts = String(refIso || todayIso()).split('-').map(Number);
+      const d = (parts.length === 3 && !parts.some(isNaN))
+        ? new Date(parts[0], parts[1] - 1, parts[2])
+        : new Date();
+      const day = d.getDay(); // 0=Sun..6=Sat
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMon);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      return { start: fmt(mon), end: fmt(sun) };
+    }
+
+    function isIsoInAbsRange(iso, rf) {
+      const tgl = String(iso || todayIso()).slice(0, 10);
+      const rng = (rf && rf.absRange) || 'semester';
+      if (rng === 'hari') return tgl === todayIso();
+      if (rng === 'minggu') {
+        const wk = getWeekRangeIso(todayIso());
+        return tgl >= wk.start && tgl <= wk.end;
+      }
+      if (rng === 'bulan') {
+        if (!rf.bulan || rf.bulan === 'Semua Bulan') return true;
+        return isoToBulan(tgl) === rf.bulan;
+      }
+      if (rng === 'custom') {
+        if (rf.dateFrom && tgl < rf.dateFrom) return false;
+        if (rf.dateTo && tgl > rf.dateTo) return false;
+        return true;
+      }
+      return true;
+    }
+
+    function getAbsRangeLabel(rf) {
+      const rng = (rf && rf.absRange) || 'semester';
+      if (rng === 'hari') return `Hari Ini (${todayIso()})`;
+      if (rng === 'minggu') { const wk = getWeekRangeIso(todayIso()); return `Minggu Ini (${wk.start} s/d ${wk.end})`; }
+      if (rng === 'bulan') return rf.bulan && rf.bulan !== 'Semua Bulan' ? `Bulan ${rf.bulan}` : `Semester ${rf.semester || state.settings.semester}`;
+      if (rng === 'custom') return `${rf.dateFrom || 'Awal'} s/d ${rf.dateTo || 'Sekarang'}`;
+      return `Semester ${rf.semester || state.settings.semester}`;
+    }
+
+    function calcHadirPctFromRows(rows, policy = 'murni') {
+      if (!Array.isArray(rows) || !rows.length) return null;
+      let h = 0, s = 0, i = 0;
+      rows.forEach(r => {
+        if (r.status === 'H') h++;
+        else if (r.status === 'S') s++;
+        else if (r.status === 'I') i++;
+      });
+      if (policy === 'toleransi_50') return Math.round(((h + 0.5 * (s + i)) / rows.length) * 100);
+      if (policy === 'alpa_only') return Math.round(((h + s + i) / rows.length) * 100);
+      return Math.round((h / rows.length) * 100);
+    }
+
+    function getScopedAbsenRows({ studentId = null, kelas = 'Semua Kelas', mapel = null, semester = null, tahunAjaran = null, preferMapel = true } = {}) {
+      const activeSem = semester || state.settings.semester || 'Ganjil';
+      const activeTa = String(tahunAjaran || state.settings.tahunAjaran || '2026/2027').trim() || '2026/2027';
+      const base = (state.rekapAbsensi || []).filter(r => {
+        const st = state.students.find(x => x.id === r.studentId);
+        const rk = r.kelas || (st && st.kelas) || state.settings.className;
+        if (kelas && kelas !== 'Semua Kelas' && rk !== kelas) return false;
+        if ((r.semester || activeSem) !== activeSem) return false;
+        if (String(r.tahunAjaran || activeTa) !== activeTa) return false;
+        return true;
+      });
+      let scoped = base;
+      let source = 'semua';
+      if (preferMapel && mapel && mapel !== 'Seluruh Mapel') {
+        const mapelRows = base.filter(r => r.mapel === mapel);
+        if (mapelRows.length) { scoped = mapelRows; source = 'mapel'; }
+        else {
+          const harianRows = base.filter(r => r.mapel === 'Absensi Harian');
+          if (harianRows.length) { scoped = harianRows; source = 'harian'; }
+          else { scoped = []; source = 'kosong'; }
+        }
+      } else if (!preferMapel) {
+        const harianRows = base.filter(r => r.mapel === 'Absensi Harian');
+        if (harianRows.length) { scoped = harianRows; source = 'harian'; }
+      }
+      if (studentId) scoped = scoped.filter(r => r.studentId === studentId);
+      return { rows: scoped, source };
+    }
+
+    function getAbsensiSummaryRows(logRows, activeKelas, searchQ = '') {
+      const q = String(searchQ || '').trim().toLowerCase();
+      const totalSessions = new Set((logRows || []).map(r => `${r.tanggal || ''}||${r.mapel || ''}`)).size;
+      const roster = activeKelas === 'Semua Kelas' ? [...(state.students || [])] : [...getClassStudents(activeKelas)];
+      const knownIds = new Set(roster.map(s => s.id));
+      (logRows || []).forEach(r => {
+        if (!knownIds.has(r.studentId)) {
+          knownIds.add(r.studentId);
+          roster.push({ id: r.studentId, nisn: '-', nama: r.studentId, kelas: r.kelas || activeKelas });
+        }
+      });
+      const policy = state.settings.hadirPolicy || 'murni';
+      const rows = roster
+        .filter(s => !q || String(s.nama || '').toLowerCase().includes(q) || String(s.id || '').toLowerCase().includes(q))
+        .map(s => {
+          const sRows = (logRows || []).filter(r => r.studentId === s.id);
+          let h = 0, sk = 0, iz = 0, al = 0;
+          sRows.forEach(r => {
+            if (r.status === 'H') h++;
+            else if (r.status === 'S') sk++;
+            else if (r.status === 'I') iz++;
+            else if (r.status === 'A') al++;
+          });
+          return {
+            studentId: s.id,
+            nama: s.nama || s.id,
+            nisn: s.nisn || '-',
+            kelas: s.kelas || state.settings.className || '-',
+            recorded: sRows.length,
+            h, s: sk, i: iz, a: al,
+            pctMurni: calcHadirPctFromRows(sRows, 'murni'),
+            pctRapor: calcHadirPctFromRows(sRows, policy)
+          };
+        });
+      return { totalSessions, rows };
+    }
+
     // ==================== TAB 4: REKAP (4 TAB: NILAI HARIAN | ABSENSI | UTS/UAS | RAPOR) ====================
-    function getFilteredRekapRows() {
+    function getFilteredRekapRows(ignoreSearch = false) {
       const rf = state.rekapFilter;
-      const q = (rf.search || '').toLowerCase();
+      const q = ignoreSearch ? '' : (rf.search || '').toLowerCase();
       const mode = rf.mode || 'nilai';
       const match = (r) => {
         const st = state.students.find(s => s.id === r.studentId);
         const rk = r.kelas || (st && st.kelas) || state.settings.className;
         if (rf.kelas !== 'Semua Kelas' && rk !== rf.kelas) return false;
         if (rf.mapel !== 'Seluruh Mapel' && r.mapel !== rf.mapel) return false;
-        if (rf.bulan !== 'Semua Bulan' && (r.bulan || isoToBulan(r.tanggal)) !== rf.bulan) return false;
+        if (mode === 'absensi') {
+          if (!isIsoInAbsRange(r.tanggal || todayIso(), rf)) return false;
+        } else {
+          if (rf.bulan !== 'Semua Bulan' && (r.bulan || isoToBulan(r.tanggal)) !== rf.bulan) return false;
+        }
         if ((r.semester || state.settings.semester) !== rf.semester) return false;
         if (mode === 'uts_uas' && rf.jenis && rf.jenis !== 'Semua' && r.jenis !== rf.jenis) return false;
         if (q) {
@@ -8273,6 +8412,10 @@
       const activeKelas = kelasOpts.includes(state.rekapFilter.kelas) ? state.rekapFilter.kelas : kelasOpts[0];
       state.rekapFilter.kelas = activeKelas;
       const mode = state.rekapFilter.mode || 'nilai';
+      const absRange = state.rekapFilter.absRange || 'semester';
+      state.rekapFilter.absRange = absRange;
+      const absView = state.rekapFilter.absView || 'summary';
+      state.rekapFilter.absView = absView;
       const baseMapels = activeKelas === 'Semua Kelas' ? state.settings.mapel : getMapelForClass(activeKelas);
       const extraMapels = mode === 'absensi'
         ? ['Absensi Harian', ...(state.rekapAbsensi || []).map(r => r.mapel).filter(Boolean)]
@@ -8286,13 +8429,23 @@
       const bulanOpts = ['Semua Bulan', ...BULAN_TA_ORDER];
       const semOpts = ['Ganjil', 'Genap'];
       const rows = getFilteredRekapRows();
+      const absClassLogRows = mode === 'absensi' ? getFilteredRekapRows(true) : [];
+      const absSummary = mode === 'absensi' ? getAbsensiSummaryRows(absClassLogRows, activeKelas, state.rekapFilter.search) : null;
       const modeTitle = { nilai: 'Nilai Harian', absensi: 'Absensi Siswa', uts_uas: 'Nilai UTS / UAS', rapor: 'Nilai Rapor Mapel' }[mode] || 'Rekap';
 
       return `
         <div class="rk-filter-grid">
           <select id="rkKelas" class="ed-select">${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
           <select id="rkMapel" class="ed-select">${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === state.rekapFilter.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
-          <select id="rkBulan" class="ed-select">${bulanOpts.map(b => `<option value="${b}" ${b === state.rekapFilter.bulan ? 'selected' : ''}>${b}</option>`).join('')}</select>
+          ${mode === 'absensi'
+            ? `<select id="rkAbsRange" class="ed-select">
+                <option value="semester" ${absRange === 'semester' ? 'selected' : ''}>1 Semester</option>
+                <option value="bulan" ${absRange === 'bulan' ? 'selected' : ''}>Per Bulan</option>
+                <option value="minggu" ${absRange === 'minggu' ? 'selected' : ''}>Minggu Ini</option>
+                <option value="hari" ${absRange === 'hari' ? 'selected' : ''}>Hari Ini</option>
+                <option value="custom" ${absRange === 'custom' ? 'selected' : ''}>Rentang Tanggal</option>
+              </select>`
+            : `<select id="rkBulan" class="ed-select">${bulanOpts.map(b => `<option value="${b}" ${b === state.rekapFilter.bulan ? 'selected' : ''}>${b}</option>`).join('')}</select>`}
           <select id="rkSem" class="ed-select">${semOpts.map(s => `<option value="${s}" ${s === state.rekapFilter.semester ? 'selected' : ''}>Semester ${s}</option>`).join('')}</select>
         </div>
 
@@ -8303,24 +8456,63 @@
           <button type="button" data-rk-mode="rapor" class="rk-mode-btn seg-btn ${mode === 'rapor' ? 'active' : ''}">Rapor</button>
         </div>
 
-        <div class="${mode === 'uts_uas' ? 'g2' : ''}" style="${mode !== 'uts_uas' ? 'display:block;' : ''}">
+        ${mode === 'absensi' && absRange === 'bulan' ? `
+          <select id="rkBulan" class="ed-select" style="width:100%;">${bulanOpts.map(b => `<option value="${b}" ${b === state.rekapFilter.bulan ? 'selected' : ''}>${b}</option>`).join('')}</select>
+        ` : ''}
+        ${mode === 'absensi' && absRange === 'custom' ? `
+          <div class="g2">
+            <div><label class="field-label">Dari Tanggal</label><input id="rkDateFrom" type="date" value="${escapeHtml(state.rekapFilter.dateFrom || '')}" class="ed-input"/></div>
+            <div><label class="field-label">Sampai Tanggal</label><input id="rkDateTo" type="date" value="${escapeHtml(state.rekapFilter.dateTo || '')}" class="ed-input"/></div>
+          </div>
+        ` : ''}
+
+        <div class="${mode === 'uts_uas' || mode === 'absensi' ? 'g2 rk-mode-search-row' : ''}" style="${mode !== 'uts_uas' && mode !== 'absensi' ? 'display:block;' : ''}">
           ${mode === 'uts_uas' ? `
             <select id="rkJenis" class="ed-select">
               <option value="Semua" ${(state.rekapFilter.jenis || 'Semua') === 'Semua' ? 'selected' : ''}>Semua Jenis</option>
               <option value="UTS" ${state.rekapFilter.jenis === 'UTS' ? 'selected' : ''}>UTS</option>
               <option value="UAS" ${state.rekapFilter.jenis === 'UAS' ? 'selected' : ''}>UAS</option>
             </select>
+          ` : mode === 'absensi' ? `
+            <div class="seg-bar" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+              <button type="button" data-rk-abs-view="summary" class="rk-abs-view-btn seg-btn ${absView === 'summary' ? 'active' : ''}">Ringkasan Siswa</button>
+              <button type="button" data-rk-abs-view="log" class="rk-abs-view-btn seg-btn ${absView === 'log' ? 'active' : ''}">Log Pertemuan</button>
+            </div>
           ` : ''}
           <input id="rkSearch" type="text" value="${escapeHtml(state.rekapFilter.search)}" placeholder="Cari nama siswa..." class="ed-input" style="width:100%;"/>
         </div>
 
         <div class="bottom-split">
           <div class="panel">
-            <div class="sec-head" style="margin-bottom:0;">
-              <span class="sec-title">Rekap ${modeTitle}</span>
-              <span class="sec-meta">${rows.length} baris</span>
+            <div class="sec-head" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
+              <span class="sec-title">Rekap ${modeTitle}${mode === 'absensi' ? ` · ${escapeHtml(getAbsRangeLabel(state.rekapFilter))}` : ''}</span>
+              <span class="sec-meta">${mode === 'absensi' && absView === 'summary' ? `${absSummary.totalSessions} sesi · ${absSummary.rows.length} siswa` : `${rows.length} baris`}</span>
             </div>
-            ${rows.length === 0 ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data ${escapeHtml(modeTitle.toLowerCase())} untuk filter ini.</div>` :
+            ${mode === 'absensi' && absView === 'summary' ? (
+              absSummary.rows.length === 0 ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data siswa untuk filter ini.</div>` : `
+                <div class="rk-desk-only ed-table-wrap">
+                  <table class="ed-table">
+                    <thead><tr><th>Nama Siswa</th><th style="text-align:center;">Sesi</th><th style="text-align:center;">H</th><th style="text-align:center;">S</th><th style="text-align:center;">I</th><th style="text-align:center;">A</th><th style="text-align:center;">% Hadir</th></tr></thead>
+                    <tbody>
+                      ${absSummary.rows.map(sr => {
+                        const pctTxt = sr.pctMurni !== null ? `${sr.pctMurni}%` : '—';
+                        const pctCls = sr.pctMurni === null ? '' : (sr.pctMurni >= 90 ? 'pred-a' : sr.pctMurni >= 75 ? 'pred-b' : 'pred-d');
+                        const partial = absSummary.totalSessions > 0 && sr.recorded < absSummary.totalSessions;
+                        return `<tr><td><div style="font-weight:700;">${escapeHtml(sr.nama)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(sr.kelas)}</div></td><td style="text-align:center;font-weight:700;">${sr.recorded}/${absSummary.totalSessions}${partial ? ' <span style="font-size:10px;color:var(--butter-text);">(belum lengkap)</span>' : ''}</td><td style="text-align:center;font-weight:800;color:var(--mint-text);">${sr.h}</td><td style="text-align:center;font-weight:700;color:var(--sky-text);">${sr.s}</td><td style="text-align:center;font-weight:700;color:var(--butter-text);">${sr.i}</td><td style="text-align:center;font-weight:800;color:var(--danger-text);">${sr.a}</td><td style="text-align:center;"><span class="pred-badge ${pctCls}">${pctTxt}</span></td></tr>`;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="rk-mob-only">
+                  ${absSummary.rows.map(sr => {
+                    const pctTxt = sr.pctMurni !== null ? `${sr.pctMurni}%` : '—';
+                    const pctCls = sr.pctMurni === null ? '' : (sr.pctMurni >= 90 ? 'pred-a' : sr.pctMurni >= 75 ? 'pred-b' : 'pred-d');
+                    const partial = absSummary.totalSessions > 0 && sr.recorded < absSummary.totalSessions;
+                    return `<div class="hist-row-card"><div class="hist-row-top"><div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:800;">${escapeHtml(sr.nama)}</div><div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(sr.kelas)} · ${sr.recorded}/${absSummary.totalSessions} sesi${partial ? ' · belum lengkap' : ''}</div></div><span class="pred-badge ${pctCls}" style="flex-shrink:0;">${pctTxt}</span></div><div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;font-weight:700;"><span style="color:var(--mint-text);">H: ${sr.h}</span><span style="color:var(--sky-text);">S: ${sr.s}</span><span style="color:var(--butter-text);">I: ${sr.i}</span><span style="color:var(--danger-text);">A: ${sr.a}</span></div></div>`;
+                  }).join('')}
+                </div>
+              `
+            ) : rows.length === 0 ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data ${escapeHtml(modeTitle.toLowerCase())} untuk filter ini.</div>` :
               mode === 'nilai' ? `
                 <div class="rk-desk-only ed-table-wrap">
                   <table class="ed-table">
@@ -8663,10 +8855,16 @@
       `;
     }
 
-    function calcStudentHadirPct(sid, kelas) {
-      const aRows = (state.rekapAbsensi || []).filter(r => r.studentId === sid && (!kelas || kelas === 'Semua Kelas' || (r.kelas || state.settings.className) === kelas));
-      if (!aRows.length) return null;
-      return Math.round((aRows.filter(r => r.status === 'H').length / aRows.length) * 100);
+    function calcStudentHadirPct(sid, kelas, opts = {}) {
+      const res = getScopedAbsenRows({
+        studentId: sid,
+        kelas,
+        mapel: opts.mapel || null,
+        semester: opts.semester || state.settings.semester,
+        tahunAjaran: opts.tahunAjaran || state.settings.tahunAjaran,
+        preferMapel: !!opts.mapel
+      });
+      return calcHadirPctFromRows(res.rows, opts.policy || 'murni');
     }
 
     function renderRapor() {
@@ -10489,6 +10687,7 @@
       const elClass = document.getElementById('setClass');
       const elTA = document.getElementById('setTA');
       const elKktp = document.getElementById('setKktp');
+      const elHadirPolicy = document.getElementById('setHadirPolicy');
       const elWTugas = document.getElementById('setWTugas');
       const elWSikap = document.getElementById('setWSikap');
       const elWKet = document.getElementById('setWKet');
@@ -10505,6 +10704,7 @@
       if (elClass) state.settings.className = elClass.value.trim();
       if (elTA) state.settings.tahunAjaran = elTA.value.trim();
       if (elKktp) state.settings.kktp = Number(elKktp.value) || 75;
+      if (elHadirPolicy && ['murni', 'toleransi_50', 'alpa_only'].includes(elHadirPolicy.value)) state.settings.hadirPolicy = elHadirPolicy.value;
       if (elWTugas || elWSikap || elWKet || elWUts || elWUas) {
         state.settings.weights = {
           tugas: elWTugas ? (Number(elWTugas.value) || 0) : state.settings.weights.tugas,
@@ -10724,7 +10924,18 @@
               <div class="sec-head" style="margin-bottom:0;">
                 <span class="sec-title">KKTP &amp; Bobot Nilai Rapor</span>
               </div>
-              <div style="max-width:180px;"><label class="field-label">KKTP</label><input id="setKktp" type="number" value="${st.kktp}" class="ed-input"/></div>
+              <div class="g2" style="gap:10px;align-items:start;">
+                <div><label class="field-label">KKTP</label><input id="setKktp" type="number" value="${st.kktp}" class="ed-input"/></div>
+                <div>
+                  <label class="field-label">Aturan Sakit &amp; Izin di Rapor</label>
+                  <select id="setHadirPolicy" class="ed-select">
+                    <option value="murni" ${(st.hadirPolicy || 'murni') === 'murni' ? 'selected' : ''}>Hanya Hadir yang Dihitung</option>
+                    <option value="toleransi_50" ${st.hadirPolicy === 'toleransi_50' ? 'selected' : ''}>Sakit &amp; Izin Dihitung Setengah</option>
+                    <option value="alpa_only" ${st.hadirPolicy === 'alpa_only' ? 'selected' : ''}>Cuma Alpa yang Mengurangi Nilai</option>
+                  </select>
+                </div>
+              </div>
+              <div id="hadirPolicyHint" style="font-size:11px;color:var(--text-sub);margin-top:-6px;line-height:1.4;">${{ murni: 'Hanya kehadiran penuh yang dihitung; Sakit, Izin, dan Alpa mengurangi nilai kehadiran di rapor.', toleransi_50: 'Siswa yang Sakit atau Izin tetap mendapat setengah nilai kehadiran; Alpa bernilai nol.', alpa_only: 'Sakit dan Izin tidak mengurangi nilai kehadiran; hanya Alpa (tanpa keterangan) yang memotong.' }[st.hadirPolicy || 'murni'] || 'Hanya kehadiran penuh yang dihitung; Sakit, Izin, dan Alpa mengurangi nilai kehadiran di rapor.'} <span style="opacity:.8;">(Laporan Rekap Absensi resmi tetap menghitung hadir penuh.)</span></div>
               ${renderWeightConfigPanel()}
             </div>
 
@@ -11028,11 +11239,15 @@
         absenSearch.addEventListener('input', () => { const p = absenSearch.selectionStart; state.absenFilter.search = absenSearch.value; render(); const el = document.getElementById('absenSearch'); if (el) { el.focus(); try { el.setSelectionRange(p, p); } catch(e){} } });
         document.getElementById('absenKelas').addEventListener('change', (e) => { state.absenFilter.kelas = e.target.value; state.absenFilter.mapel = 'Seluruh Mapel'; render(); });
         document.getElementById('absenMapel').addEventListener('change', (e) => { state.absenFilter.mapel = e.target.value; render(); });
+        const absenTgl = document.getElementById('absenTanggal');
+        if (absenTgl) absenTgl.addEventListener('change', (e) => { state.absenFilter.tanggal = e.target.value || todayIso(); render(); });
+        const btnAbsToday = document.getElementById('btnAbsenDateToday');
+        if (btnAbsToday) btnAbsToday.addEventListener('click', () => { state.absenFilter.tanggal = todayIso(); render(); });
         document.getElementById('btnScanQR').addEventListener('click', openScanQrModal);
         document.getElementById('btnAbsenManual').addEventListener('click', openManualAbsenModal);
         document.getElementById('btnSubmitAbsenRekap').addEventListener('click', () => {
           if (!state.todayAttendance.length) return;
-          const tgl = todayIso(), bln = isoToBulan(tgl), sem = state.settings.semester, ta = state.settings.tahunAjaran || '2026/2027';
+          const tgl = state.absenFilter.tanggal || todayIso(), bln = isoToBulan(tgl), sem = state.settings.semester, ta = state.settings.tahunAjaran || '2026/2027';
           state.todayAttendance.forEach(r => {
             const existIdx = state.rekapAbsensi.findIndex(x => x.tanggal === tgl && x.studentId === r.studentId && x.mapel === r.mapel);
             const prevId = existIdx >= 0 ? state.rekapAbsensi[existIdx].id : null;
@@ -11047,36 +11262,38 @@
           });
           saveLocalState();
           render();
-          showToast(`${state.todayAttendance.length} data absensi disinkronkan ke Rekap!`);
+          showToast(`${state.todayAttendance.length} data absensi (${tgl}) disinkronkan ke Rekap!`);
         });
         document.getElementById('btnAbsenPDF').addEventListener('click', () => {
+          const tgl = state.absenFilter.tanggal || todayIso();
           const rows = state.todayAttendance.map((r, i) => {
             const st = state.students.find(x => x.id === r.studentId);
             return [i + 1, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket || '-'];
           });
           const hadir = state.todayAttendance.filter(r => r.status === 'H').length;
-          exportPDF('Laporan Absensi Harian Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', 'Jam', 'Status', 'Ket'], rows, `Absensi_${todayIso()}.pdf`, {
+          exportPDF('Laporan Absensi Harian Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', 'Jam', 'Status', 'Ket'], rows, `Absensi_${tgl}.pdf`, {
             kelas: state.absenFilter.kelas,
             mapel: state.absenFilter.mapel,
-            periode: todayIso(),
+            periode: tgl,
             summaryLines: [`Total Tercatat: ${rows.length}`, `Hadir: ${hadir}`, `Tidak Hadir: ${rows.length - hadir}`]
           });
         });
         const btnAbsenExcel = document.getElementById('btnAbsenExcel');
         if (btnAbsenExcel) btnAbsenExcel.addEventListener('click', () => {
+          const tgl = state.absenFilter.tanggal || todayIso();
           const rows = state.todayAttendance.map((r, i) => {
             const st = state.students.find(x => x.id === r.studentId);
             return [i + 1, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket || '-'];
           });
           const hadir = state.todayAttendance.filter(r => r.status === 'H').length;
-          exportExcelFormal('Laporan Absensi Harian Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', 'Jam', 'Status', 'Keterangan'], rows, `Absensi_${todayIso()}.xlsx`, {
+          exportExcelFormal('Laporan Absensi Harian Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', 'Jam', 'Status', 'Keterangan'], rows, `Absensi_${tgl}.xlsx`, {
             kelas: state.absenFilter.kelas,
             mapel: state.absenFilter.mapel,
-            periode: todayIso(),
+            periode: tgl,
             summaryLines: [`Total Tercatat: ${rows.length}`, `Hadir: ${hadir}`]
           });
         });
-        document.getElementById('btnAbsenDrive').addEventListener('click', () => { const rows = [['Siswa','Mapel','Jam','Status','Ket'], ...state.todayAttendance.map(r => { const st = state.students.find(x => x.id === r.studentId); return [st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket]; })]; saveCsvToDrive(`Absensi_${todayIso()}.csv`, rows, { title: 'Absensi Siap Dibagikan', subtitle: `Absensi_${todayIso()}.csv` }); });
+        document.getElementById('btnAbsenDrive').addEventListener('click', () => { const tgl = state.absenFilter.tanggal || todayIso(); const rows = [['Siswa','Mapel','Jam','Status','Ket'], ...state.todayAttendance.map(r => { const st = state.students.find(x => x.id === r.studentId); return [st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket]; })]; saveCsvToDrive(`Absensi_${tgl}.csv`, rows, { title: 'Absensi Siap Dibagikan', subtitle: `Absensi_${tgl}.csv` }); });
         const btnResetAbsen = document.getElementById('btnResetAbsen');
         if (btnResetAbsen) btnResetAbsen.addEventListener('click', () => {
           const fk = state.absenFilter.kelas;
@@ -11194,7 +11411,15 @@
       if (rkMapel) {
         document.getElementById('rkKelas').addEventListener('change', (e) => { state.rekapFilter.kelas = e.target.value; state.rekapFilter.mapel = 'Seluruh Mapel'; render(); });
         rkMapel.addEventListener('change', (e) => { state.rekapFilter.mapel = e.target.value; render(); });
-        document.getElementById('rkBulan').addEventListener('change', (e) => { state.rekapFilter.bulan = e.target.value; render(); });
+        const rkBulan = document.getElementById('rkBulan');
+        if (rkBulan) rkBulan.addEventListener('change', (e) => { state.rekapFilter.bulan = e.target.value; render(); });
+        const rkAbsRange = document.getElementById('rkAbsRange');
+        if (rkAbsRange) rkAbsRange.addEventListener('change', (e) => { state.rekapFilter.absRange = e.target.value; render(); });
+        const rkDateFrom = document.getElementById('rkDateFrom');
+        if (rkDateFrom) rkDateFrom.addEventListener('change', (e) => { state.rekapFilter.dateFrom = e.target.value; render(); });
+        const rkDateTo = document.getElementById('rkDateTo');
+        if (rkDateTo) rkDateTo.addEventListener('change', (e) => { state.rekapFilter.dateTo = e.target.value; render(); });
+        document.querySelectorAll('.rk-abs-view-btn').forEach(btn => btn.addEventListener('click', () => { state.rekapFilter.absView = btn.dataset.rkAbsView; render(); }));
         document.getElementById('rkSem').addEventListener('change', (e) => { state.rekapFilter.semester = e.target.value; render(); });
         const rkJenis = document.getElementById('rkJenis');
         if (rkJenis) rkJenis.addEventListener('change', (e) => { state.rekapFilter.jenis = e.target.value; render(); });
@@ -11207,12 +11432,25 @@
         }));
         const buildRekapExport = () => {
           const mode = state.rekapFilter.mode || 'nilai';
+          const isAbsSum = mode === 'absensi' && (state.rekapFilter.absView || 'summary') === 'summary';
           const list = getFilteredRekapRows();
+          const periode = mode === 'absensi' ? getAbsRangeLabel(state.rekapFilter) : state.rekapFilter.bulan;
+          if (isAbsSum) {
+            const sum = getAbsensiSummaryRows(getFilteredRekapRows(true), state.rekapFilter.kelas, state.rekapFilter.search);
+            const hdrs = ['No', 'NISN', 'Nama Peserta Didik', 'Kelas', 'Sesi', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Hadir'];
+            const csvRows = [['NISN', 'Nama Siswa', 'Kelas', 'Sesi', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Hadir']];
+            const rows = sum.rows.map((sr, i) => {
+              const pct = sr.pctMurni !== null ? `${sr.pctMurni}%` : '-';
+              csvRows.push([sr.nisn, sr.nama, sr.kelas, `${sr.recorded}/${sum.totalSessions}`, sr.h, sr.s, sr.i, sr.a, pct]);
+              return [i + 1, sr.nisn, sr.nama, sr.kelas, `${sr.recorded}/${sum.totalSessions}`, sr.h, sr.s, sr.i, sr.a, pct];
+            });
+            return { mode: 'absensi_ringkasan', title: `Ringkasan Absensi (${periode})`, hdrs, rows, csvRows, periode };
+          }
           let title = 'Laporan Rekap Nilai Harian';
           let hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Sikap', 'Keterampilan', 'Tugas'];
           let csvRows = [['Tanggal', 'Mapel', 'Siswa', 'Sikap', 'Keterampilan', 'Tugas']];
           if (mode === 'absensi') {
-            title = 'Laporan Rekap Absensi';
+            title = 'Laporan Rekap Absensi (Log Pertemuan)';
             hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Status', 'Keterangan'];
             csvRows = [['Tanggal', 'Mapel', 'Siswa', 'Status', 'Keterangan']];
           } else if (mode === 'uts_uas') {
@@ -11246,7 +11484,7 @@
             csvRows.push([r.tanggal, r.mapel, nm, r.sikap, r.keterampilan, r.tugas]);
             return [i + 1, r.tanggal, r.mapel, nisn, nm, r.sikap, r.keterampilan, r.tugas];
           });
-          return { mode, title, hdrs, rows, csvRows };
+          return { mode, title, hdrs, rows, csvRows, periode };
         };
         document.getElementById('btnRekapPDF').addEventListener('click', () => {
           const ex = buildRekapExport();
@@ -11254,7 +11492,7 @@
             kelas: state.rekapFilter.kelas,
             mapel: state.rekapFilter.mapel,
             semester: state.rekapFilter.semester,
-            periode: state.rekapFilter.bulan,
+            periode: ex.periode,
             summaryLines: [`Total Baris: ${ex.rows.length}`]
           });
         });
@@ -11268,7 +11506,7 @@
             kelas: state.rekapFilter.kelas,
             mapel: state.rekapFilter.mapel,
             semester: state.rekapFilter.semester,
-            periode: state.rekapFilter.bulan,
+            periode: ex.periode,
             summaryLines: [`Total Baris: ${ex.rows.length}`]
           });
         });
@@ -11423,7 +11661,9 @@
           const bucket = getMapelRaporBucket(activeKelas, activeMapel);
           const allUc = getUnifiedUtsUasRecords();
           const isHadirActive = getActiveWeightComponents().some(c => c.key === 'kehadiran');
+          const hadirPolicy = state.settings.hadirPolicy || 'murni';
           let updated = 0;
+          let usedHarianFallback = false;
 
           getClassStudents(activeKelas).forEach(s => {
             if (!bucket[s.id] || typeof bucket[s.id] !== 'object') bucket[s.id] = {};
@@ -11435,12 +11675,12 @@
               bucket[s.id].tugas = avg('tugas');
               updated++;
             }
-            const aRows = (state.rekapAbsensi || []).filter(r => r.studentId === s.id && (r.kelas === 'Semua Kelas' || (r.kelas || activeKelas) === activeKelas));
-            if (aRows.length) {
-              const hPct = Math.round((aRows.filter(r => r.status === 'H').length / aRows.length) * 100);
-              bucket[s.id].hadir = hPct;
+            const aRes = getScopedAbsenRows({ studentId: s.id, kelas: activeKelas, mapel: activeMapel, semester: activeSem, tahunAjaran: activeTa, preferMapel: true });
+            if (aRes.rows.length) {
+              if (aRes.source === 'harian') usedHarianFallback = true;
+              bucket[s.id].hadir = calcHadirPctFromRows(aRes.rows, 'murni');
               if (isHadirActive) {
-                bucket[s.id].kehadiran = hPct;
+                bucket[s.id].kehadiran = calcHadirPctFromRows(aRes.rows, hadirPolicy);
                 updated++;
               }
             }
@@ -11463,7 +11703,8 @@
             bucket[s.id].tanggal = todayIso();
           });
           saveLocalState(); render();
-          showToast(updated > 0 ? `Nilai ${activeMapel} (${activeKelas}) ditarik dari Rekap & UTS/UAS!` : `Entri siswa ${activeKelas} siap, belum ada data Rekap/UTS-UAS untuk ${activeMapel}.`);
+          const fbNote = usedHarianFallback ? ' (kehadiran dari Absensi Harian)' : '';
+          showToast(updated > 0 ? `Nilai ${activeMapel} (${activeKelas}) ditarik dari Rekap & UTS/UAS!${fbNote}` : `Entri siswa ${activeKelas} siap, belum ada data Rekap/UTS-UAS untuk ${activeMapel}.`);
         });
 
         const btnLegerPullMapel = document.getElementById('btnLegerPullMapel');
@@ -12354,6 +12595,21 @@
           }
         });
         if (document.getElementById('setKktp')) bindWeightPanelEvents();
+        const setHadirPolicyEl = document.getElementById('setHadirPolicy');
+        if (setHadirPolicyEl) setHadirPolicyEl.addEventListener('change', (e) => {
+          state.settings.hadirPolicy = e.target.value;
+          const hintEl = document.getElementById('hadirPolicyHint');
+          if (hintEl) {
+            const hints = {
+              murni: 'Hanya kehadiran penuh yang dihitung; Sakit, Izin, dan Alpa mengurangi nilai kehadiran di rapor.',
+              toleransi_50: 'Siswa yang Sakit atau Izin tetap mendapat setengah nilai kehadiran; Alpa bernilai nol.',
+              alpa_only: 'Sakit dan Izin tidak mengurangi nilai kehadiran; hanya Alpa (tanpa keterangan) yang memotong.'
+            };
+            hintEl.innerHTML = `${hints[e.target.value] || hints.murni} <span style="opacity:.8;">(Laporan Rekap Absensi resmi tetap menghitung hadir penuh.)</span>`;
+          }
+          saveLocalState();
+          showToast('Aturan kehadiran rapor diperbarui.');
+        });
         const btnSaveSet = document.getElementById('btnSaveSettings');
         if (btnSaveSet) btnSaveSet.addEventListener('click', () => {
           capturePengaturanDraft();

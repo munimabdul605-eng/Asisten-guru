@@ -3140,6 +3140,200 @@
       align-items: center;
       gap: 10px;
     }
+    .modal-box.modal-box-lg {
+      max-width: 780px !important;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-y: hidden !important;
+    }
+    .panel.hist-compact-card,
+    .hist-compact-card {
+      display: flex;
+      flex-direction: row !important;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      margin: 0 !important;
+    }
+    .hist-compact-info {
+      min-width: 0;
+      flex: 1 1 220px;
+      text-align: left;
+    }
+    .hist-compact-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .hist-modal-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .hist-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+    .hist-filter-grid #hmSearch {
+      grid-column: 1 / -1;
+    }
+    .hist-bulk-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--muted-bg);
+      border: 1px solid var(--border);
+    }
+    .hist-list-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1 1 auto;
+      min-height: 180px;
+      max-height: 55dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding-right: 2px;
+    }
+    .hist-row-card {
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--muted-bg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hist-row-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hist-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .hist-row-card.editing {
+      border-color: var(--sky-cta);
+      background: var(--sheet-bg);
+    }
+    .hist-inline-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .hist-inline-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .hist-inline-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .hist-inline-form .ed-input,
+    .hist-inline-form .ed-select {
+      min-height: 36px;
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+    .hist-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .rk-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .rk-desk-only { display: block; }
+    .rk-mob-only { display: none; }
+    .rk-tabs-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    @media (max-width: 720px) {
+      .rk-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    }
+    @media (max-width: 639px) {
+      .rk-desk-only { display: none !important; }
+      .rk-mob-only { display: flex !important; flex-direction: column; gap: 8px; }
+    }
+    @media (max-width: 519px) {
+      .modal-box.modal-box-lg {
+        width: 100%;
+        max-width: 100% !important;
+        max-height: 92dvh;
+        border-radius: 22px 22px 0 0 !important;
+        padding: 16px 14px 20px !important;
+      }
+      .panel.hist-compact-card,
+      .hist-compact-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px;
+        padding: 14px 15px !important;
+      }
+      .hist-compact-info {
+        flex: 0 0 auto !important;
+        width: 100%;
+      }
+      .hist-compact-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+      }
+      .hist-modal-body {
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        padding-right: 2px;
+      }
+      .hist-list-scroll {
+        max-height: none !important;
+        overflow-y: visible !important;
+        flex: 0 0 auto !important;
+        min-height: 0 !important;
+        padding-right: 0;
+      }
+      .hist-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hist-bulk-bar > button { width: 100%; }
+      .hist-modal-footer > button { flex: 1 1 auto; }
+      .hist-modal-footer .hist-footer-primary { flex: 1 1 100%; order: -1; }
+      .rk-tabs-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; border-radius: 18px !important; padding: 5px !important; }
+      .rk-tabs-4 .seg-btn { border-radius: 12px !important; }
+      .rk-mode-search-row { grid-template-columns: minmax(0, 1fr) !important; }
+    }
     @media (min-width: 960px) {
       .kas-list-panel .ed-list.kas-grid-2 {
         display: grid !important;
@@ -3341,8 +3535,8 @@
     </nav>
 
     <!-- MODAL -->
-    <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div id="modalBox" class="modal-box"></div>
+    <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" data-lenis-prevent>
+      <div id="modalBox" class="modal-box" data-lenis-prevent></div>
     </div>
 
     <!-- CUSTOM BOTTOM-SHEET SELECT PICKER -->
@@ -3407,7 +3601,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.27';
+    const APP_VERSION = '1.0.28';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
@@ -3533,6 +3727,7 @@
         berkasCategories: state.berkasCategories,
         customRecords: state.customRecords,
         utsUasCalc: state.utsUasCalc,
+        riwayatUtsUas: state.riwayatUtsUas,
         kasExpenses: state.kasExpenses
       };
     }
@@ -3598,7 +3793,7 @@
           const mergedLogs = mergeByKeyUnique(
             cur.tabunganLogs,
             inc.tabunganLogs,
-            (tx) => tx.id || `${tx.tanggal || tx.date || ''}|${tx.kind || tx.type || ''}|${tx.nominal || tx.amount || 0}|${tx.note || ''}`,
+            (tx) => tx.id || `${tx.tanggal || tx.date || ''}|${tx.kind || tx.type || ''}|${tx.nominal || tx.amount || 0}|${tx.ket || tx.note || ''}`,
             prefB
           );
           if (mergedLogs.length > 0) {
@@ -3627,6 +3822,12 @@
         a.rekapNilai,
         b.rekapNilai,
         (r) => r.id || `${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`,
+        remoteNewer
+      );
+      const mergedRiwayatUtsUas = mergeByKeyUnique(
+        a.riwayatUtsUas,
+        b.riwayatUtsUas,
+        (r) => r.id || `${r.kelas || ''}|${r.mapel || ''}|${r.jenis || ''}|${r.semester || ''}|${r.tahunAjaran || ''}|${r.studentId || ''}`,
         remoteNewer
       );
       const mergedKas = mergeByKeyUnique(
@@ -3698,7 +3899,8 @@
         raporMeta: deepMergeRecordMap(a.raporMeta, b.raporMeta, remoteNewer),
         smpFinalScores: deepMergeRecordMap(a.smpFinalScores, b.smpFinalScores, remoteNewer),
         rubrics: deepMergeRecordMap(a.rubrics, b.rubrics, remoteNewer),
-        utsUasCalc: deepMergeRecordMap(a.utsUasCalc, b.utsUasCalc, remoteNewer)
+        utsUasCalc: deepMergeRecordMap(a.utsUasCalc, b.utsUasCalc, remoteNewer),
+        riwayatUtsUas: mergedRiwayatUtsUas
       };
     }
 
@@ -5157,9 +5359,10 @@
         tugas: { mode: 'angka', indicators: ['Ketepatan Jawaban', 'Kerapian & Kelengkapan'] }
       },
       dailyScores: {},
-      rekapFilter: { kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', bulan: 'Semua Bulan', semester: 'Ganjil', mode: 'nilai', search: '' },
+      rekapFilter: { kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', jenis: 'Semua', bulan: 'Semua Bulan', semester: 'Ganjil', mode: 'nilai', search: '' },
       rekapAbsensi: [],
       rekapNilai: [],
+      riwayatUtsUas: [],
       raporTab: 'mapel',
       raporView: 'uts_uas',
       raporFilter: { kelas: '', mapel: 'Seluruh Mapel', legerKelas: '', search: '', semester: 'Ganjil', tahunAjaran: '2026/2027' },
@@ -5180,7 +5383,9 @@
         esaiCount: 10,
         esaiWeight: 30,
         halfScore: 0.5,
-        entries: {}
+        entries: {},
+        entriesByKey: {},
+        bucketMeta: {}
       },
       dataSiswaSearch: '',
       dataSiswaKelas: 'Semua Kelas',
@@ -5624,9 +5829,15 @@
       const d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
+    const BULAN_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const BULAN_TA_ORDER = ['Juli','Agustus','September','Oktober','November','Desember','Januari','Februari','Maret','April','Mei','Juni'];
     function todayBulan() {
-      const bulanNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-      return bulanNames[new Date().getMonth()];
+      return BULAN_NAMES[new Date().getMonth()];
+    }
+    function isoToBulan(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+      if (!m) return todayBulan();
+      return BULAN_NAMES[Number(m[2]) - 1] || todayBulan();
     }
     function saveLocalState() {
       try {
@@ -5701,7 +5912,13 @@
         if (saved.smpFinalScores) state.smpFinalScores = saved.smpFinalScores;
         if (Array.isArray(saved.berkasCategories)) state.berkasCategories = saved.berkasCategories;
         if (Array.isArray(saved.customRecords)) state.customRecords = saved.customRecords;
-        if (saved.utsUasCalc && typeof saved.utsUasCalc === 'object') Object.assign(state.utsUasCalc, saved.utsUasCalc);
+        if (Array.isArray(saved.riwayatUtsUas)) state.riwayatUtsUas = saved.riwayatUtsUas;
+        if (saved.utsUasCalc && typeof saved.utsUasCalc === 'object') {
+          Object.assign(state.utsUasCalc, saved.utsUasCalc);
+          if (!state.utsUasCalc.entriesByKey || typeof state.utsUasCalc.entriesByKey !== 'object') state.utsUasCalc.entriesByKey = {};
+          if (!state.utsUasCalc.bucketMeta || typeof state.utsUasCalc.bucketMeta !== 'object') state.utsUasCalc.bucketMeta = {};
+          migrateLegacyUtsUasEntries(state.utsUasCalc);
+        }
         if (Array.isArray(saved.kasExpenses)) state.kasExpenses = saved.kasExpenses;
       } catch (e) {}
     }
@@ -6234,7 +6451,7 @@
       beranda: 'Asisten Guru',
       absen: 'Absensi Siswa',
       nilai: 'Nilai Tugas, Sikap & Keterampilan',
-      rekap: 'Rekap Absensi & Nilai Harian',
+      rekap: 'Rekap Kelas',
       kalkulator: 'Kalkulator UTS/UAS',
       rapor: 'Kalkulator Rapor',
       dataSiswa: 'Data Siswa & Kartu QR',
@@ -6332,14 +6549,17 @@
 
     function openModal(html) {
       hideToastImmediate();
-      document.getElementById('modalBox').innerHTML = html;
+      const box = document.getElementById('modalBox');
+      box.classList.remove('modal-box-lg');
+      box.innerHTML = html;
       document.getElementById('modalBackdrop').classList.remove('hidden');
+      if (typeof desktopLenisInstance !== 'undefined' && desktopLenisInstance) desktopLenisInstance.stop();
     }
-    function openConfirmModal({ title = 'Konfirmasi', message = '', confirmText = 'Ya, Lanjutkan', danger = false, onConfirm }) {
+    function openConfirmModal({ title = 'Konfirmasi', message = '', confirmText = 'Ya, Lanjutkan', danger = false, onConfirm, onCancel }) {
       openModal(`
         <div class="sec-head" style="margin-bottom:10px;">
           <div style="font-size:15px;font-weight:800;">${escapeHtml(title)}</div>
-          <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+          <button type="button" id="btnConfirmCloseX" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
         </div>
         <div style="font-size:13px;color:var(--text-sub);line-height:1.45;margin-bottom:16px;">${escapeHtml(message)}</div>
         <div class="g2">
@@ -6347,7 +6567,12 @@
           <button id="btnConfirmOk" type="button" class="${danger ? 'danger-btn' : 'dark-pill'}">${escapeHtml(confirmText)}</button>
         </div>
       `);
-      document.getElementById('btnConfirmCancel').addEventListener('click', closeModal);
+      const handleCancel = () => {
+        if (typeof onCancel === 'function') onCancel();
+        else closeModal();
+      };
+      document.getElementById('btnConfirmCloseX').addEventListener('click', handleCancel);
+      document.getElementById('btnConfirmCancel').addEventListener('click', handleCancel);
       document.getElementById('btnConfirmOk').addEventListener('click', () => {
         closeModal();
         if (typeof onConfirm === 'function') onConfirm();
@@ -6363,7 +6588,10 @@
     function closeModal() {
       stopQrScanner();
       document.getElementById('modalBackdrop').classList.add('hidden');
-      document.getElementById('modalBox').innerHTML = '';
+      const box = document.getElementById('modalBox');
+      box.classList.remove('modal-box-lg');
+      box.innerHTML = '';
+      if (typeof desktopLenisInstance !== 'undefined' && desktopLenisInstance) desktopLenisInstance.start();
     }
     document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
 
@@ -6622,6 +6850,8 @@
               </div>
             </div>
           ` : ''}
+
+          ${renderCompactHistoryCard('absensi')}
 
           <div class="dark-cta">
             <h3>Simpan &amp; Ekspor <span class="tilted">Absensi</span></h3>
@@ -6925,6 +7155,8 @@
             </div>
           </div>
 
+          ${renderCompactHistoryCard('nilai')}
+
           <div class="dark-cta">
             <h3>Simpan <span class="tilted">Nilai</span> & Ekspor</h3>
 
@@ -6942,67 +7174,1216 @@
       `;
     }
 
-    // ==================== TAB 4: REKAP ====================
+    // ==================== RIWAYAT TERSIMPAN & HELPER UTS/UAS + RAPOR (POLA MDTA) ====================
+    function getUtsUasBucketKey(uc, overrides = {}) {
+      const kls = overrides.kelas ?? uc.kelas ?? 'Semua Kelas';
+      const mpl = overrides.mapel ?? uc.mapel ?? 'Semua / Umum';
+      const jns = overrides.jenis ?? uc.jenis ?? 'UAS';
+      const sem = overrides.semester ?? uc.semester ?? 'Ganjil';
+      const ta = String(overrides.tahunAjaran ?? uc.tahunAjaran ?? '2026/2027').trim() || '2026/2027';
+      return `${kls}||${mpl}||${jns}||${sem}||${ta}`;
+    }
+
+    function migrateLegacyUtsUasEntries(uc) {
+      if (!uc || typeof uc !== 'object') return;
+      if (!uc.entriesByKey || typeof uc.entriesByKey !== 'object') uc.entriesByKey = {};
+      if (!uc.bucketMeta || typeof uc.bucketMeta !== 'object') uc.bucketMeta = {};
+      const legacy = uc.entries;
+      if (!legacy || typeof legacy !== 'object') return;
+      const legacyKeys = Object.keys(legacy);
+      if (!legacyKeys.length) return;
+      const hasLegacyData = legacyKeys.some(k => legacy[k] && typeof legacy[k] === 'object' && ('pg' in legacy[k] || 'esai' in legacy[k] || 'half' in legacy[k]));
+      if (!hasLegacyData) return;
+      const targetKey = getUtsUasBucketKey(uc);
+      if (!uc.entriesByKey[targetKey] || typeof uc.entriesByKey[targetKey] !== 'object') uc.entriesByKey[targetKey] = {};
+      legacyKeys.forEach(sid => {
+        if (!uc.entriesByKey[targetKey][sid]) uc.entriesByKey[targetKey][sid] = JSON.parse(JSON.stringify(legacy[sid]));
+      });
+      if (!uc.bucketMeta[targetKey]) {
+        uc.bucketMeta[targetKey] = {
+          kelas: uc.kelas || 'Semua Kelas',
+          mapel: uc.mapel || 'Semua / Umum',
+          jenis: uc.jenis || 'UAS',
+          semester: uc.semester || 'Ganjil',
+          tahunAjaran: String(uc.tahunAjaran || '2026/2027').trim() || '2026/2027',
+          preset: uc.preset || '25_10',
+          pgCount: Number(uc.pgCount) || 25,
+          pgWeight: Number(uc.pgWeight) || 70,
+          esaiCount: Number(uc.esaiCount) || 10,
+          esaiWeight: Number(uc.esaiWeight) || 30,
+          halfScore: Number(uc.halfScore) || 0.5,
+          savedAt: Date.now()
+        };
+      }
+      uc.entries = {};
+    }
+
+    function getActiveUtsUasEntries(uc, createIfMissing = false) {
+      if (!uc || typeof uc !== 'object') return {};
+      migrateLegacyUtsUasEntries(uc);
+      const key = getUtsUasBucketKey(uc);
+      if (!uc.entriesByKey[key] || typeof uc.entriesByKey[key] !== 'object') {
+        if (!createIfMissing) return {};
+        uc.entriesByKey[key] = {};
+      }
+      return uc.entriesByKey[key];
+    }
+
+    function getUnifiedUtsUasRecords() {
+      const uc = state.utsUasCalc || {};
+      migrateLegacyUtsUasEntries(uc);
+      if (!Array.isArray(state.riwayatUtsUas)) state.riwayatUtsUas = [];
+      const seen = new Set();
+      const out = state.riwayatUtsUas.filter(r => r && typeof r === 'object').map(r => {
+        const k = `${r.kelas || ''}|${r.mapel || ''}|${r.jenis || ''}|${r.semester || ''}|${r.tahunAjaran || ''}|${r.studentId || ''}`;
+        seen.add(k);
+        return r;
+      });
+      const map = uc.entriesByKey || {};
+      const metaMap = uc.bucketMeta || {};
+      Object.keys(map).forEach(bKey => {
+        const parts = bKey.split('||');
+        const m = metaMap[bKey] || {};
+        const entMap = map[bKey] && typeof map[bKey] === 'object' ? map[bKey] : {};
+        Object.keys(entMap).forEach(sid => {
+          const ent = entMap[sid];
+          if (!isUcRated(ent)) return;
+          const kelas = m.kelas || parts[0] || 'Semua Kelas';
+          const mapel = m.mapel || parts[1] || 'Semua / Umum';
+          const jenis = m.jenis || parts[2] || 'UAS';
+          const semester = m.semester || parts[3] || 'Ganjil';
+          const tahunAjaran = m.tahunAjaran || parts[4] || '2026/2027';
+          const k = `${kelas}|${mapel}|${jenis}|${semester}|${tahunAjaran}|${sid}`;
+          if (seen.has(k)) return;
+          seen.add(k);
+          const cfg = {
+            pgCount: Number(m.pgCount ?? uc.pgCount) || 25,
+            pgWeight: Number(m.pgWeight ?? uc.pgWeight) || 70,
+            esaiCount: Number(m.esaiCount ?? uc.esaiCount) || 10,
+            esaiWeight: Number(m.esaiWeight ?? uc.esaiWeight) || 30,
+            halfScore: Number(m.halfScore ?? uc.halfScore) || 0.5
+          };
+          const skor = calcUtsUasScore(ent, cfg);
+          out.push({
+            id: `uc-syn-${bKey}__${sid}`,
+            _synthetic: true,
+            tanggal: m.savedAt ? new Date(m.savedAt).toISOString().slice(0, 10) : todayIso(),
+            bulan: m.savedAt ? isoToBulan(new Date(m.savedAt).toISOString().slice(0, 10)) : todayBulan(),
+            semester, tahunAjaran, kelas, mapel, jenis, studentId: sid,
+            pg: Number(ent.pg) || 0, esai: Number(ent.esai) || 0, half: Number(ent.half) || 0,
+            skor, predikat: getPredikatInfo(skor).code,
+            preset: m.preset || uc.preset || '25_10',
+            ...cfg,
+            ket: '-',
+            updatedAt: Number(m.savedAt) || 0
+          });
+        });
+      });
+      return out.sort((a, b) => (Number(b.updatedAt || 0) - Number(a.updatedAt || 0)) || String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+    }
+
+    function syncUtsUasRecordToSources(rec, prevRec = null) {
+      if (!rec) return;
+      const uc = state.utsUasCalc;
+      if (!uc.entriesByKey || typeof uc.entriesByKey !== 'object') uc.entriesByKey = {};
+      if (!uc.bucketMeta || typeof uc.bucketMeta !== 'object') uc.bucketMeta = {};
+      const newKey = getUtsUasBucketKey(uc, rec);
+      if (prevRec) {
+        const oldKey = getUtsUasBucketKey(uc, prevRec);
+        if (oldKey !== newKey && uc.entriesByKey[oldKey]) {
+          delete uc.entriesByKey[oldKey][prevRec.studentId];
+        }
+        if (prevRec.mapel && prevRec.mapel !== 'Semua / Umum' && (prevRec.mapel !== rec.mapel || prevRec.kelas !== rec.kelas || prevRec.jenis !== rec.jenis)) {
+          const stObj = state.students.find(s => s.id === prevRec.studentId);
+          const oldKls = prevRec.kelas === 'Semua Kelas' ? ((stObj && stObj.kelas) || state.settings.className) : prevRec.kelas;
+          const oldField = prevRec.jenis === 'UTS' ? 'uts' : 'uas';
+          const oldRKey = getMapelRaporKey(oldKls, prevRec.mapel);
+          if (state.mapelRaporData && state.mapelRaporData[oldRKey] && state.mapelRaporData[oldRKey][prevRec.studentId]) {
+            delete state.mapelRaporData[oldRKey][prevRec.studentId][oldField];
+          }
+        }
+      }
+      if (!uc.entriesByKey[newKey]) uc.entriesByKey[newKey] = {};
+      uc.entriesByKey[newKey][rec.studentId] = { pg: Number(rec.pg) || 0, esai: Number(rec.esai) || 0, half: Number(rec.half) || 0 };
+      uc.bucketMeta[newKey] = {
+        kelas: rec.kelas, mapel: rec.mapel, jenis: rec.jenis, semester: rec.semester, tahunAjaran: rec.tahunAjaran,
+        preset: rec.preset || uc.preset || '25_10',
+        pgCount: Number(rec.pgCount ?? uc.pgCount) || 25,
+        pgWeight: Number(rec.pgWeight ?? uc.pgWeight) || 70,
+        esaiCount: Number(rec.esaiCount ?? uc.esaiCount) || 10,
+        esaiWeight: Number(rec.esaiWeight ?? uc.esaiWeight) || 30,
+        halfScore: Number(rec.halfScore ?? uc.halfScore) || 0.5,
+        savedAt: Number(rec.updatedAt) || Date.now()
+      };
+      if (rec.mapel && rec.mapel !== 'Semua / Umum') {
+        const stObj = state.students.find(s => s.id === rec.studentId);
+        const targetKls = rec.kelas === 'Semua Kelas' ? ((stObj && stObj.kelas) || state.settings.className || 'Kelas Umum') : rec.kelas;
+        const rBucket = getMapelRaporBucket(targetKls, rec.mapel);
+        if (!rBucket[rec.studentId] || typeof rBucket[rec.studentId] !== 'object') rBucket[rec.studentId] = {};
+        const field = rec.jenis === 'UTS' ? 'uts' : 'uas';
+        rBucket[rec.studentId][field] = Number(rec.skor) || 0;
+        rBucket[rec.studentId].semester = rec.semester || state.settings.semester;
+        rBucket[rec.studentId].tahunAjaran = rec.tahunAjaran || state.settings.tahunAjaran || '2026/2027';
+        rBucket[rec.studentId].tanggal = rec.tanggal || todayIso();
+      }
+    }
+
+    function saveActiveUtsUasAll() {
+      const uc = state.utsUasCalc;
+      const activeKey = getUtsUasBucketKey(uc);
+      const entries = getActiveUtsUasEntries(uc, true);
+      if (!Array.isArray(state.riwayatUtsUas)) state.riwayatUtsUas = [];
+      if (!uc.bucketMeta || typeof uc.bucketMeta !== 'object') uc.bucketMeta = {};
+      const now = Date.now();
+      const tgl = todayIso();
+      const bln = isoToBulan(tgl);
+      const ta = String(uc.tahunAjaran || state.settings.tahunAjaran || '2026/2027').trim() || '2026/2027';
+      const sem = uc.semester || state.settings.semester || 'Ganjil';
+      const cfg = {
+        preset: uc.preset || '25_10',
+        pgCount: Number(uc.pgCount) || 25,
+        pgWeight: Number(uc.pgWeight) || 70,
+        esaiCount: Number(uc.esaiCount) || 10,
+        esaiWeight: Number(uc.esaiWeight) || 30,
+        halfScore: Number(uc.halfScore) || 0.5
+      };
+      uc.bucketMeta[activeKey] = {
+        kelas: uc.kelas || 'Semua Kelas',
+        mapel: uc.mapel || 'Semua / Umum',
+        jenis: uc.jenis || 'UAS',
+        semester: sem, tahunAjaran: ta,
+        ...cfg,
+        savedAt: now
+      };
+      const studentsList = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
+      let savedCount = 0;
+      let syncedRapor = 0;
+      studentsList.forEach(s => {
+        const ent = entries[s.id];
+        if (!isUcRated(ent)) return;
+        const skor = calcUtsUasScore(ent, cfg);
+        const pred = getPredikatInfo(skor).code;
+        const existIdx = state.riwayatUtsUas.findIndex(r =>
+          r.kelas === (uc.kelas || 'Semua Kelas')
+          && r.mapel === (uc.mapel || 'Semua / Umum')
+          && r.jenis === (uc.jenis || 'UAS')
+          && r.semester === sem
+          && String(r.tahunAjaran || '2026/2027') === ta
+          && r.studentId === s.id
+        );
+        const prev = existIdx >= 0 ? state.riwayatUtsUas[existIdx] : null;
+        const rec = {
+          id: (prev && prev.id) || ('uc-' + now + '-' + Math.random().toString(36).slice(2, 6)),
+          tanggal: tgl, bulan: bln, semester: sem, tahunAjaran: ta,
+          kelas: uc.kelas || 'Semua Kelas',
+          mapel: uc.mapel || 'Semua / Umum',
+          jenis: uc.jenis || 'UAS',
+          studentId: s.id,
+          pg: Number(ent.pg) || 0,
+          esai: Number(ent.esai) || 0,
+          half: Number(ent.half) || 0,
+          skor, predikat: pred,
+          ...cfg,
+          ket: (prev && prev.ket) || '-',
+          updatedAt: now
+        };
+        if (existIdx >= 0) state.riwayatUtsUas[existIdx] = rec;
+        else state.riwayatUtsUas.unshift(rec);
+        savedCount++;
+        if (uc.mapel && uc.mapel !== 'Semua / Umum') {
+          const targetKls = uc.kelas === 'Semua Kelas' ? (s.kelas || state.settings.className || 'Kelas Umum') : uc.kelas;
+          const rBucket = getMapelRaporBucket(targetKls, uc.mapel);
+          if (!rBucket[s.id] || typeof rBucket[s.id] !== 'object') rBucket[s.id] = {};
+          const field = uc.jenis === 'UTS' ? 'uts' : 'uas';
+          rBucket[s.id][field] = skor;
+          rBucket[s.id].semester = sem;
+          rBucket[s.id].tahunAjaran = ta;
+          rBucket[s.id].tanggal = tgl;
+          syncedRapor++;
+        }
+      });
+      saveLocalState();
+      return { activeKey, savedCount, syncedRapor };
+    }
+
+    function getRaporHistoryRecords() {
+      const data = (state.mapelRaporData && typeof state.mapelRaporData === 'object') ? state.mapelRaporData : {};
+      const out = [];
+      Object.keys(data).forEach(key => {
+        const parts = key.split('||');
+        const kelas = parts[0] || state.settings.className || 'Kelas Umum';
+        const mapel = parts[1] || 'Umum';
+        const bucket = data[key];
+        if (!bucket || typeof bucket !== 'object') return;
+        Object.keys(bucket).forEach(sid => {
+          const row = bucket[sid];
+          if (!row || typeof row !== 'object') return;
+          const hasAny = ['sikap', 'keterampilan', 'tugas', 'uts', 'uas', 'hadir', 'kehadiran'].some(f => hasNumericScore(row[f]));
+          if (!hasAny) return;
+          const finalScore = calcRaporFinal(row);
+          const pred = getPredikatInfo(finalScore);
+          out.push({
+            id: `rp-${key}__${sid}`,
+            bucketKey: key,
+            kelas, mapel, studentId: sid,
+            semester: row.semester || (state.raporFilter && state.raporFilter.semester) || state.settings.semester || 'Ganjil',
+            tahunAjaran: row.tahunAjaran || (state.raporFilter && state.raporFilter.tahunAjaran) || state.settings.tahunAjaran || '2026/2027',
+            tanggal: row.tanggal || todayIso(),
+            bulan: row.tanggal ? isoToBulan(row.tanggal) : todayBulan(),
+            sikap: hasNumericScore(row.sikap) ? Number(row.sikap) : null,
+            keterampilan: hasNumericScore(row.keterampilan) ? Number(row.keterampilan) : null,
+            tugas: hasNumericScore(row.tugas) ? Number(row.tugas) : null,
+            uts: hasNumericScore(row.uts) ? Number(row.uts) : null,
+            uas: hasNumericScore(row.uas) ? Number(row.uas) : null,
+            hadir: hasNumericScore(row.hadir) ? Number(row.hadir) : null,
+            kehadiran: hasNumericScore(row.kehadiran) ? Number(row.kehadiran) : null,
+            ket: row.externalNote || row.ket || '',
+            finalScore,
+            predikat: pred.code
+          });
+        });
+      });
+      return out.sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')) || a.mapel.localeCompare(b.mapel, 'id'));
+    }
+
+    function getHistorySummaryText(mod) {
+      let list = [];
+      let label = 'entri';
+      if (mod === 'uts_uas') { list = getUnifiedUtsUasRecords(); label = 'nilai UTS/UAS'; }
+      else if (mod === 'nilai') { list = state.rekapNilai || []; label = 'nilai harian'; }
+      else if (mod === 'absensi') { list = state.rekapAbsensi || []; label = 'catatan absensi'; }
+      else if (mod === 'rapor') { list = getRaporHistoryRecords(); label = 'nilai rapor'; }
+      if (!list.length) return `Belum ada riwayat ${label} tersimpan`;
+      const mapels = new Set(list.map(r => r.mapel).filter(Boolean));
+      const latestDate = list.map(r => r.tanggal || '').filter(Boolean).sort().pop() || '-';
+      return `${list.length} entri · ${mapels.size} mapel · Terakhir ${latestDate}`;
+    }
+
+    function renderCompactHistoryCard(mod) {
+      const titles = {
+        uts_uas: 'Riwayat Nilai UTS/UAS Tersimpan',
+        nilai: 'Riwayat Nilai Harian Tersimpan',
+        absensi: 'Riwayat Absensi Tersimpan',
+        rapor: 'Riwayat Nilai Rapor Tersimpan'
+      };
+      return `
+        <section class="panel hist-compact-card" style="padding:14px 16px;">
+          <div class="hist-compact-info">
+            <div style="font-size:14.5px;font-weight:800;">${titles[mod] || 'Riwayat Tersimpan'}</div>
+            <div data-hist-summary="${mod}" style="font-size:11.5px;color:var(--text-sub);font-weight:600;margin-top:2px;">${escapeHtml(getHistorySummaryText(mod))}</div>
+          </div>
+          <div class="hist-compact-actions">
+            <button type="button" data-open-hist-mod="${mod}" class="btn-open-hist-mod sky-btn" style="padding:8px 14px;font-size:12px;min-height:36px;">Buka Riwayat &amp; Edit</button>
+            <button type="button" data-refresh-hist-mod="${mod}" class="btn-refresh-hist-mod pill-btn" style="padding:8px 12px;font-size:12px;min-height:36px;">Muat Ulang</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function getHistRowKey(mod, r) {
+      if (!r) return '';
+      if (r.id) return String(r.id);
+      if (mod === 'uts_uas') return `uc-${r.kelas || ''}|${r.mapel || ''}|${r.jenis || ''}|${r.semester || ''}|${r.tahunAjaran || ''}|${r.studentId || ''}`;
+      if (mod === 'rapor') return `rp-${r.bucketKey || ''}__${r.studentId || ''}`;
+      if (mod === 'absensi') return `ra-${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`;
+      return `rn-${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}|${r.tugas ?? ''}`;
+    }
+
+    function commitHistoryEdit(mod, item, values = {}) {
+      if (!item) return null;
+      const now = Date.now();
+      if (mod === 'uts_uas') {
+        const prev = JSON.parse(JSON.stringify(item));
+        const mapel = values.mapel !== undefined ? values.mapel : (item.mapel || 'Umum');
+        const jenis = values.jenis !== undefined ? values.jenis : (item.jenis || 'UAS');
+        const pg = Math.max(0, Number(values.pg ?? item.pg) || 0);
+        const esai = Math.max(0, Number(values.esai ?? item.esai) || 0);
+        const half = Math.max(0, Number(values.half ?? item.half) || 0);
+        const ketRaw = values.ket !== undefined ? String(values.ket).trim() : String(item.ket || '').trim();
+        const ket = (!ketRaw || ketRaw === '-') ? '-' : ketRaw;
+        const cfg = {
+          pgCount: Number(item.pgCount ?? state.utsUasCalc.pgCount) || 25,
+          pgWeight: Number(item.pgWeight ?? state.utsUasCalc.pgWeight) || 70,
+          esaiCount: Number(item.esaiCount ?? state.utsUasCalc.esaiCount) || 10,
+          esaiWeight: Number(item.esaiWeight ?? state.utsUasCalc.esaiWeight) || 30,
+          halfScore: Number(item.halfScore ?? state.utsUasCalc.halfScore) || 0.5
+        };
+        const skor = calcUtsUasScore({ pg, esai, half }, cfg);
+        const updated = {
+          ...item,
+          id: item._synthetic ? ('uc-' + now + '-' + Math.random().toString(36).slice(2, 6)) : (item.id || ('uc-' + now + '-' + Math.random().toString(36).slice(2, 6))),
+          mapel, jenis, pg, esai, half, skor, predikat: getPredikatInfo(skor).code, ket, updatedAt: now
+        };
+        delete updated._synthetic;
+        if (!Array.isArray(state.riwayatUtsUas)) state.riwayatUtsUas = [];
+        const idx = state.riwayatUtsUas.findIndex(x => x.id === prev.id || (x.kelas === prev.kelas && x.mapel === prev.mapel && x.jenis === prev.jenis && x.semester === prev.semester && String(x.tahunAjaran) === String(prev.tahunAjaran) && x.studentId === prev.studentId));
+        if (idx >= 0) state.riwayatUtsUas[idx] = updated;
+        else state.riwayatUtsUas.unshift(updated);
+        syncUtsUasRecordToSources(updated, prev);
+        return updated;
+      }
+      if (mod === 'nilai') {
+        item.id = item.id || ('rn-' + now + '-' + Math.random().toString(36).slice(2, 6));
+        if (values.mapel !== undefined) item.mapel = values.mapel;
+        const clamp = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fb; };
+        item.sikap = clamp(values.sikap ?? item.sikap, Number(item.sikap) || 0);
+        item.keterampilan = clamp(values.keterampilan ?? item.keterampilan, Number(item.keterampilan) || 0);
+        item.tugas = clamp(values.tugas ?? item.tugas, Number(item.tugas) || 0);
+        const ket = values.ket !== undefined ? String(values.ket).trim() : String(item.ket || item.metode || '').trim();
+        item.ket = ket;
+        item.metode = ket;
+        item.updatedAt = now;
+        return item;
+      }
+      if (mod === 'absensi') {
+        item.id = item.id || ('ra-' + now + '-' + Math.random().toString(36).slice(2, 6));
+        const st = ['H', 'S', 'I', 'A'].includes(values.status) ? values.status : (['H', 'S', 'I', 'A'].includes(item.status) ? item.status : 'H');
+        const tgl = (values.tanggal && String(values.tanggal).trim()) || item.tanggal || todayIso();
+        const ket = values.ket !== undefined ? String(values.ket).trim() : String(item.ket || '').trim();
+        item.status = st;
+        item.tanggal = tgl;
+        item.bulan = isoToBulan(tgl);
+        if (values.mapel !== undefined) item.mapel = values.mapel;
+        item.ket = st === 'H' && (!ket || ket === '-') ? '-' : (ket || '-');
+        item.updatedAt = now;
+        return item;
+      }
+      if (mod === 'rapor') {
+        const bucket = getMapelRaporBucket(item.kelas, item.mapel);
+        if (!bucket[item.studentId] || typeof bucket[item.studentId] !== 'object') bucket[item.studentId] = {};
+        const row = bucket[item.studentId];
+        const parseOpt = (v, fb) => {
+          if (v === undefined) return fb;
+          const s = String(v).trim();
+          if (s === '') return undefined;
+          const n = Number(s);
+          return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fb;
+        };
+        ['tugas', 'sikap', 'keterampilan', 'uts', 'uas'].forEach(f => {
+          const nv = parseOpt(values[f], row[f]);
+          if (nv === undefined) delete row[f];
+          else row[f] = nv;
+        });
+        if (values.ket !== undefined) row.externalNote = String(values.ket).trim();
+        row.semester = item.semester || state.settings.semester || 'Ganjil';
+        row.tahunAjaran = item.tahunAjaran || state.settings.tahunAjaran || '2026/2027';
+        row.tanggal = todayIso();
+        const fin = calcRaporFinal(row);
+        if (fin !== null && state.smpFinalScores && state.smpFinalScores[item.studentId]) {
+          state.smpFinalScores[item.studentId][item.mapel] = fin;
+        }
+        return row;
+      }
+      return null;
+    }
+
+    function openStandaloneHistoryModal(mod, initFilters = {}) {
+      const titles = {
+        uts_uas: 'Riwayat Nilai UTS/UAS Tersimpan',
+        nilai: 'Riwayat Nilai Harian Tersimpan',
+        absensi: 'Riwayat Absensi Tersimpan',
+        rapor: 'Riwayat Nilai Rapor Tersimpan'
+      };
+      const filters = {
+        kelas: initFilters.kelas || 'Semua Kelas',
+        mapel: initFilters.mapel || 'Semua Mapel',
+        jenis: initFilters.jenis || 'Semua',
+        semester: initFilters.semester || 'Semua Semester',
+        bulan: initFilters.bulan || 'Semua Bulan',
+        search: initFilters.search || ''
+      };
+      const editingMap = new Map();
+      const getPool = () => {
+        if (mod === 'uts_uas') return getUnifiedUtsUasRecords();
+        if (mod === 'nilai') return (state.rekapNilai || []).slice();
+        if (mod === 'absensi') return (state.rekapAbsensi || []).slice();
+        if (mod === 'rapor') return getRaporHistoryRecords();
+        return [];
+      };
+      const makeDraft = (r) => {
+        if (mod === 'uts_uas') return { mapel: r.mapel || '', jenis: r.jenis || 'UAS', pg: Number(r.pg) || 0, esai: Number(r.esai) || 0, half: Number(r.half) || 0, ket: r.ket && r.ket !== '-' ? r.ket : '' };
+        if (mod === 'nilai') return { mapel: r.mapel || '', sikap: Number(r.sikap) || 0, keterampilan: Number(r.keterampilan) || 0, tugas: Number(r.tugas) || 0, ket: r.ket || r.metode || '' };
+        if (mod === 'absensi') return { status: ['H','S','I','A'].includes(r.status) ? r.status : 'H', tanggal: r.tanggal || todayIso(), mapel: r.mapel || 'Absensi Harian', ket: r.ket && r.ket !== '-' ? r.ket : '' };
+        return { tugas: hasNumericScore(r.tugas) ? String(r.tugas) : '', sikap: hasNumericScore(r.sikap) ? String(r.sikap) : '', keterampilan: hasNumericScore(r.keterampilan) ? String(r.keterampilan) : '', uts: hasNumericScore(r.uts) ? String(r.uts) : '', uas: hasNumericScore(r.uas) ? String(r.uas) : '', ket: r.ket || '' };
+      };
+      const syncDraftFromDom = (rk) => {
+        const draft = editingMap.get(rk);
+        if (!draft) return null;
+        document.querySelectorAll(`[data-hi-rk="${CSS.escape(rk)}"]`).forEach(el => {
+          const f = el.dataset.hiF;
+          if (f) draft[f] = el.value;
+        });
+        return draft;
+      };
+      const updatePreviewBadge = (rk, item) => {
+        const badgeEl = document.querySelector(`[data-hi-preview="${CSS.escape(rk)}"]`);
+        const draft = editingMap.get(rk);
+        if (!badgeEl || !draft) return;
+        if (mod === 'uts_uas') {
+          const cfg = {
+            pgCount: Number(item.pgCount ?? state.utsUasCalc.pgCount) || 25,
+            pgWeight: Number(item.pgWeight ?? state.utsUasCalc.pgWeight) || 70,
+            esaiCount: Number(item.esaiCount ?? state.utsUasCalc.esaiCount) || 10,
+            esaiWeight: Number(item.esaiWeight ?? state.utsUasCalc.esaiWeight) || 30,
+            halfScore: Number(item.halfScore ?? state.utsUasCalc.halfScore) || 0.5
+          };
+          const sc = calcUtsUasScore({ pg: Number(draft.pg) || 0, esai: Number(draft.esai) || 0, half: Number(draft.half) || 0 }, cfg);
+          const pred = getPredikatInfo(sc);
+          badgeEl.className = `pred-badge ${pred.cls}`;
+          badgeEl.textContent = `${sc.toFixed(1)} (${pred.code})`;
+        } else if (mod === 'rapor') {
+          const tmp = { ...item };
+          ['tugas', 'sikap', 'keterampilan', 'uts', 'uas'].forEach(f => {
+            const s = String(draft[f] ?? '').trim();
+            if (s === '') delete tmp[f];
+            else tmp[f] = Number(s);
+          });
+          const fin = calcRaporFinal(tmp);
+          const pred = getPredikatInfo(fin);
+          badgeEl.className = `pred-badge ${pred.cls}`;
+          badgeEl.textContent = fin !== null ? `${fin.toFixed(1)} (${pred.code})` : '—';
+        }
+      };
+
+      const drawModal = (focusSearch = false, cursorPos = 0) => {
+        const pool = getPool();
+        const kelasOpts = Array.from(new Set(['Semua Kelas', ...getManagedClasses(), ...pool.map(r => r.kelas).filter(Boolean)]));
+        const mapelOpts = Array.from(new Set(['Semua Mapel', ...(state.settings.mapel || []), ...pool.map(r => r.mapel).filter(Boolean)]));
+        const bulkMapelChoices = Array.from(new Set([...(state.settings.mapel || []), ...pool.map(r => r.mapel).filter(Boolean)].filter(m => m && m !== 'Semua Mapel' && m !== 'Semua / Umum')));
+        const semOpts = ['Semua Semester', 'Ganjil', 'Genap'];
+        const bulanOpts = ['Semua Bulan', ...BULAN_TA_ORDER];
+        const q = (filters.search || '').trim().toLowerCase();
+
+        const filtered = pool.filter(r => {
+          const st = state.students.find(s => s.id === r.studentId);
+          const rk = r.kelas || (st && st.kelas) || state.settings.className;
+          if (filters.kelas !== 'Semua Kelas' && rk !== filters.kelas) return false;
+          if (filters.mapel !== 'Semua Mapel' && r.mapel !== filters.mapel) return false;
+          if (mod === 'uts_uas' && filters.jenis !== 'Semua' && r.jenis !== filters.jenis) return false;
+          if (filters.semester !== 'Semua Semester' && (r.semester || state.settings.semester) !== filters.semester) return false;
+          if ((mod === 'nilai' || mod === 'absensi') && filters.bulan !== 'Semua Bulan' && (r.bulan || isoToBulan(r.tanggal)) !== filters.bulan) return false;
+          if (q) {
+            const hay = `${st ? st.nama : ''} ${r.studentId || ''} ${r.mapel || ''} ${rk || ''} ${r.ket || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const showBulk = (mod === 'uts_uas' || mod === 'nilai' || mod === 'rapor') && filtered.length > 0;
+        const rowsHtml = filtered.length === 0
+          ? `<div class="kas-empty-state" style="padding:26px 12px;"><span>Tidak ada data riwayat yang cocok dengan filter.</span></div>`
+          : filtered.map((r, i) => {
+              const rowKey = getHistRowKey(mod, r);
+              const isEditing = editingMap.has(rowKey);
+              const draft = isEditing ? editingMap.get(rowKey) : null;
+              const st = state.students.find(s => s.id === r.studentId);
+              const nama = st ? st.nama : r.studentId;
+              const kls = r.kelas || (st && st.kelas) || state.settings.className || '-';
+              const mapelChoices = Array.from(new Set([...(mod === 'absensi' ? ['Absensi Harian'] : []), ...(state.settings.mapel || []), ...getMapelForClass(kls), r.mapel].filter(Boolean)));
+              let detailHtml = '';
+              let badgeHtml = '';
+              if (mod === 'uts_uas') {
+                const pred = getPredikatInfo(r.skor);
+                badgeHtml = `<span data-hi-preview="${escapeHtml(rowKey)}" class="pred-badge ${pred.cls}">${Number(r.skor).toFixed(1)} (${pred.code})</span>`;
+                detailHtml = `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.jenis)} · ${escapeHtml(r.mapel)} · ${escapeHtml(kls)} · ${escapeHtml(r.semester)} ${escapeHtml(r.tahunAjaran || '')} · PG ${r.pg}, Essay ${r.esai}, ½ ${r.half}${r.ket && r.ket !== '-' ? ' · ' + escapeHtml(r.ket) : ''}</div>`;
+              } else if (mod === 'nilai') {
+                badgeHtml = `<span class="pill-btn" style="padding:3px 9px;font-size:11px;font-weight:800;min-height:24px;">T: ${r.tugas}</span>`;
+                detailHtml = `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(kls)} · ${escapeHtml(r.tanggal)} · Sikap ${r.sikap}, Ktrmp ${r.keterampilan}, Tugas ${r.tugas}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div>`;
+              } else if (mod === 'absensi') {
+                const stColor = { H: 'var(--mint-card);color:var(--mint-text)', S: 'var(--sky-card);color:var(--sky-text)', I: 'var(--butter-card);color:var(--butter-text)', A: 'var(--danger-bg);color:var(--danger-text)' }[r.status] || 'var(--muted-bg)';
+                badgeHtml = `<span style="padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;background:${stColor};">${escapeHtml(r.status)}</span>`;
+                detailHtml = `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(kls)} · ${escapeHtml(r.tanggal)} · ${escapeHtml(r.ket || '-')}</div>`;
+              } else if (mod === 'rapor') {
+                const pred = getPredikatInfo(r.finalScore);
+                badgeHtml = `<span data-hi-preview="${escapeHtml(rowKey)}" class="pred-badge ${pred.cls}">${r.finalScore !== null ? Number(r.finalScore).toFixed(1) : '—'}${pred.code ? ' (' + pred.code + ')' : ''}</span>`;
+                detailHtml = `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(kls)} · Tugas ${r.tugas ?? '—'}, UTS ${r.uts ?? '—'}, UAS ${r.uas ?? '—'}${r.ket ? ' · ' + escapeHtml(r.ket) : ''}</div>`;
+              }
+
+              let inlineFormHtml = '';
+              if (isEditing && draft) {
+                const rkAttr = escapeHtml(rowKey);
+                if (mod === 'uts_uas') {
+                  inlineFormHtml = `
+                    <div class="hist-inline-form">
+                      <div class="hist-inline-grid-2">
+                        <div><label class="field-label">Mapel</label><select data-hi-rk="${rkAttr}" data-hi-f="mapel" class="ed-select">${mapelChoices.map(m => `<option value="${escapeHtml(m)}" ${m === draft.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
+                        <div><label class="field-label">Jenis</label><select data-hi-rk="${rkAttr}" data-hi-f="jenis" class="ed-select"><option value="UTS" ${draft.jenis === 'UTS' ? 'selected' : ''}>UTS</option><option value="UAS" ${draft.jenis === 'UAS' ? 'selected' : ''}>UAS</option></select></div>
+                      </div>
+                      <div class="hist-inline-grid-3">
+                        <div><label class="field-label">PG</label><input data-hi-rk="${rkAttr}" data-hi-f="pg" type="number" min="0" value="${escapeHtml(draft.pg)}" class="ed-input"/></div>
+                        <div><label class="field-label">Essay</label><input data-hi-rk="${rkAttr}" data-hi-f="esai" type="number" min="0" value="${escapeHtml(draft.esai)}" class="ed-input"/></div>
+                        <div><label class="field-label">½ Benar</label><input data-hi-rk="${rkAttr}" data-hi-f="half" type="number" min="0" value="${escapeHtml(draft.half)}" class="ed-input"/></div>
+                      </div>
+                      <div><label class="field-label">Keterangan</label><input data-hi-rk="${rkAttr}" data-hi-f="ket" type="text" value="${escapeHtml(draft.ket)}" placeholder="Opsional..." class="ed-input"/></div>
+                      <div class="hist-row-actions">
+                        <button type="button" data-hi-save="${i}" class="btn-hi-save sky-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Simpan &amp; Submit Ulang</button>
+                        <button type="button" data-hi-cancel="${i}" class="btn-hi-cancel pill-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Batal</button>
+                      </div>
+                    </div>
+                  `;
+                } else if (mod === 'nilai') {
+                  inlineFormHtml = `
+                    <div class="hist-inline-form">
+                      <div><label class="field-label">Mapel</label><select data-hi-rk="${rkAttr}" data-hi-f="mapel" class="ed-select">${mapelChoices.map(m => `<option value="${escapeHtml(m)}" ${m === draft.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
+                      <div class="hist-inline-grid-3">
+                        <div><label class="field-label">Sikap</label><input data-hi-rk="${rkAttr}" data-hi-f="sikap" type="number" min="0" max="100" value="${escapeHtml(draft.sikap)}" class="ed-input"/></div>
+                        <div><label class="field-label">Ktrmp</label><input data-hi-rk="${rkAttr}" data-hi-f="keterampilan" type="number" min="0" max="100" value="${escapeHtml(draft.keterampilan)}" class="ed-input"/></div>
+                        <div><label class="field-label">Tugas</label><input data-hi-rk="${rkAttr}" data-hi-f="tugas" type="number" min="0" max="100" value="${escapeHtml(draft.tugas)}" class="ed-input"/></div>
+                      </div>
+                      <div><label class="field-label">Keterangan / Metode</label><input data-hi-rk="${rkAttr}" data-hi-f="ket" type="text" value="${escapeHtml(draft.ket)}" placeholder="Opsional..." class="ed-input"/></div>
+                      <div class="hist-row-actions">
+                        <button type="button" data-hi-save="${i}" class="btn-hi-save sky-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Simpan &amp; Submit Ulang</button>
+                        <button type="button" data-hi-cancel="${i}" class="btn-hi-cancel pill-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Batal</button>
+                      </div>
+                    </div>
+                  `;
+                } else if (mod === 'absensi') {
+                  inlineFormHtml = `
+                    <div class="hist-inline-form">
+                      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+                        ${[['H','Hadir'],['S','Sakit'],['I','Izin'],['A','Alpa']].map(([c, lbl]) => `
+                          <button type="button" data-hi-ast="${c}" data-hi-ast-rk="${rkAttr}" class="hi-ast-btn st-btn ${draft.status === c ? 'active-' + c.toLowerCase() : ''}" style="min-height:34px;font-size:11.5px;">${c} · ${lbl}</button>
+                        `).join('')}
+                      </div>
+                      <div class="hist-inline-grid-2">
+                        <div><label class="field-label">Tanggal</label><input data-hi-rk="${rkAttr}" data-hi-f="tanggal" type="date" value="${escapeHtml(draft.tanggal)}" class="ed-input"/></div>
+                        <div><label class="field-label">Mapel</label><select data-hi-rk="${rkAttr}" data-hi-f="mapel" class="ed-select">${mapelChoices.map(m => `<option value="${escapeHtml(m)}" ${m === draft.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
+                      </div>
+                      <div><label class="field-label">Keterangan</label><input data-hi-rk="${rkAttr}" data-hi-f="ket" type="text" value="${escapeHtml(draft.ket)}" placeholder="Opsional..." class="ed-input"/></div>
+                      <div class="hist-row-actions">
+                        <button type="button" data-hi-save="${i}" class="btn-hi-save sky-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Simpan &amp; Submit Ulang</button>
+                        <button type="button" data-hi-cancel="${i}" class="btn-hi-cancel pill-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Batal</button>
+                      </div>
+                    </div>
+                  `;
+                } else {
+                  inlineFormHtml = `
+                    <div class="hist-inline-form">
+                      <div class="hist-inline-grid-3">
+                        <div><label class="field-label">Tugas</label><input data-hi-rk="${rkAttr}" data-hi-f="tugas" type="number" min="0" max="100" value="${escapeHtml(draft.tugas)}" placeholder="-" class="ed-input"/></div>
+                        <div><label class="field-label">Sikap</label><input data-hi-rk="${rkAttr}" data-hi-f="sikap" type="number" min="0" max="100" value="${escapeHtml(draft.sikap)}" placeholder="-" class="ed-input"/></div>
+                        <div><label class="field-label">Ktrmp</label><input data-hi-rk="${rkAttr}" data-hi-f="keterampilan" type="number" min="0" max="100" value="${escapeHtml(draft.keterampilan)}" placeholder="-" class="ed-input"/></div>
+                      </div>
+                      <div class="hist-inline-grid-2">
+                        <div><label class="field-label">UTS</label><input data-hi-rk="${rkAttr}" data-hi-f="uts" type="number" min="0" max="100" value="${escapeHtml(draft.uts)}" placeholder="-" class="ed-input"/></div>
+                        <div><label class="field-label">UAS</label><input data-hi-rk="${rkAttr}" data-hi-f="uas" type="number" min="0" max="100" value="${escapeHtml(draft.uas)}" placeholder="-" class="ed-input"/></div>
+                      </div>
+                      <div><label class="field-label">Catatan / Keterangan</label><input data-hi-rk="${rkAttr}" data-hi-f="ket" type="text" value="${escapeHtml(draft.ket)}" placeholder="Opsional..." class="ed-input"/></div>
+                      <div class="hist-row-actions">
+                        <button type="button" data-hi-save="${i}" class="btn-hi-save sky-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Simpan &amp; Submit Ulang</button>
+                        <button type="button" data-hi-cancel="${i}" class="btn-hi-cancel pill-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">Batal</button>
+                      </div>
+                    </div>
+                  `;
+                }
+              }
+
+              return `
+                <div class="hist-row-card ${isEditing ? 'editing' : ''}">
+                  <div class="hist-row-top">
+                    <div style="min-width:0;flex:1 1 180px;">
+                      <div style="font-size:13px;font-weight:800;">${escapeHtml(nama)}</div>
+                      ${detailHtml}
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                      ${badgeHtml}
+                    </div>
+                  </div>
+                  ${isEditing ? inlineFormHtml : `
+                    <div class="hist-row-actions">
+                      <button type="button" data-hm-edit="${i}" class="btn-hm-edit pill-btn" style="padding:5px 11px;font-size:11px;min-height:30px;">Edit</button>
+                      <button type="button" data-hm-del="${i}" class="btn-hm-del pill-btn" style="padding:5px 11px;font-size:11px;min-height:30px;color:var(--danger-text);">Hapus</button>
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join('');
+
+        openModal(`
+          <div class="sec-head" style="margin-bottom:10px;flex-shrink:0;">
+            <div>
+              <div style="font-size:15.5px;font-weight:800;">${titles[mod] || 'Riwayat Tersimpan'}</div>
+              <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Menampilkan ${filtered.length} dari ${pool.length} entri · Edit &amp; submit ulang langsung ke Database &amp; Rekap Kelas.</div>
+            </div>
+            <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;flex-shrink:0;">&times;</button>
+          </div>
+          <div class="hist-modal-body" data-lenis-prevent>
+            <div class="hist-filter-grid" style="margin-bottom:10px;flex-shrink:0;">
+              <select id="hmKelas" class="ed-select">${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === filters.kelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
+              <select id="hmMapel" class="ed-select">${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === filters.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
+              ${mod === 'uts_uas' ? `<select id="hmJenis" class="ed-select"><option value="Semua" ${filters.jenis === 'Semua' ? 'selected' : ''}>Semua Jenis</option><option value="UTS" ${filters.jenis === 'UTS' ? 'selected' : ''}>UTS</option><option value="UAS" ${filters.jenis === 'UAS' ? 'selected' : ''}>UAS</option></select>` : ''}
+              <select id="hmSem" class="ed-select">${semOpts.map(s => `<option value="${s}" ${s === filters.semester ? 'selected' : ''}>${s}</option>`).join('')}</select>
+              ${(mod === 'nilai' || mod === 'absensi') ? `<select id="hmBulan" class="ed-select">${bulanOpts.map(b => `<option value="${b}" ${b === filters.bulan ? 'selected' : ''}>${b}</option>`).join('')}</select>` : ''}
+              <input id="hmSearch" type="search" value="${escapeHtml(filters.search)}" placeholder="Cari nama siswa..." class="ed-input"/>
+            </div>
+            ${showBulk ? `
+              <div class="hist-bulk-bar" style="margin-bottom:10px;flex-shrink:0;">
+                <select id="histBulkMapel" class="ed-select" style="flex:1;min-width:165px;min-height:36px;font-size:12px;">
+                  <option value="">Ubah Mapel Semua Baris...</option>
+                  ${bulkMapelChoices.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('')}
+                </select>
+                <button type="button" id="btnHistApplyBulkMapel" class="sky-btn" style="padding:7px 12px;font-size:11.5px;min-height:36px;">Terapkan ke Semua (${filtered.length})</button>
+              </div>
+            ` : ''}
+            <div class="hist-list-scroll" data-lenis-prevent>${rowsHtml}</div>
+          </div>
+          <div class="hist-modal-footer">
+            <button type="button" id="btnHistGoRekap" class="pill-btn" style="min-height:36px;padding:7px 14px;font-size:12px;">Lihat di Rekap Kelas</button>
+            <button type="button" id="btnHistResubmitAll" class="sky-btn hist-footer-primary" style="min-height:36px;padding:7px 14px;font-size:12px;" ${filtered.length === 0 ? 'disabled' : ''}>Simpan &amp; Submit Ulang Semua (${filtered.length})</button>
+            <button type="button" onclick="closeModal()" class="pill-btn" style="min-height:36px;padding:7px 16px;font-size:12px;">Tutup</button>
+          </div>
+        `);
+        document.getElementById('modalBox').classList.add('modal-box-lg');
+
+        const syncAllOpenDrafts = () => { editingMap.forEach((_, rk) => syncDraftFromDom(rk)); };
+        document.getElementById('hmKelas').addEventListener('change', (e) => { syncAllOpenDrafts(); filters.kelas = e.target.value; drawModal(); });
+        document.getElementById('hmMapel').addEventListener('change', (e) => { syncAllOpenDrafts(); filters.mapel = e.target.value; drawModal(); });
+        const hmJenis = document.getElementById('hmJenis');
+        if (hmJenis) hmJenis.addEventListener('change', (e) => { syncAllOpenDrafts(); filters.jenis = e.target.value; drawModal(); });
+        document.getElementById('hmSem').addEventListener('change', (e) => { syncAllOpenDrafts(); filters.semester = e.target.value; drawModal(); });
+        const hmBulan = document.getElementById('hmBulan');
+        if (hmBulan) hmBulan.addEventListener('change', (e) => { syncAllOpenDrafts(); filters.bulan = e.target.value; drawModal(); });
+        const hmSearch = document.getElementById('hmSearch');
+        if (hmSearch) {
+          if (focusSearch) { hmSearch.focus(); try { hmSearch.setSelectionRange(cursorPos, cursorPos); } catch (e) {} }
+          hmSearch.addEventListener('input', () => { syncAllOpenDrafts(); const p = hmSearch.selectionStart || 0; filters.search = hmSearch.value; drawModal(true, p); });
+        }
+
+        // Bind live input/change updates on inline edit fields
+        document.querySelectorAll('[data-hi-rk]').forEach(el => {
+          const onLive = () => {
+            const rk = el.dataset.hiRk;
+            const draft = editingMap.get(rk);
+            if (draft) {
+              draft[el.dataset.hiF] = el.value;
+              const matchedItem = filtered.find(it => getHistRowKey(mod, it) === rk);
+              if (matchedItem) updatePreviewBadge(rk, matchedItem);
+            }
+          };
+          el.addEventListener('input', onLive);
+          el.addEventListener('change', onLive);
+        });
+        document.querySelectorAll('.hi-ast-btn').forEach(btn => btn.addEventListener('click', () => {
+          const rk = btn.dataset.hiAstRk;
+          const draft = syncDraftFromDom(rk);
+          if (!draft) return;
+          draft.status = btn.dataset.hiAst;
+          document.querySelectorAll(`.hi-ast-btn[data-hi-ast-rk="${CSS.escape(rk)}"]`).forEach(b => {
+            const code = b.dataset.hiAst;
+            b.classList.remove('active-h', 'active-s', 'active-i', 'active-a');
+            if (code === draft.status) b.classList.add('active-' + code.toLowerCase());
+          });
+        }));
+
+        const bulkBtn = document.getElementById('btnHistApplyBulkMapel');
+        if (bulkBtn) bulkBtn.addEventListener('click', () => {
+          const newMapel = (document.getElementById('histBulkMapel') || {}).value || '';
+          if (!newMapel) { showToast('Pilih mapel tujuan terlebih dahulu.'); return; }
+          syncAllOpenDrafts();
+          if (mod === 'uts_uas') {
+            filtered.forEach(item => {
+              const rk = getHistRowKey(mod, item);
+              const draft = editingMap.get(rk) || {};
+              commitHistoryEdit(mod, item, { ...draft, mapel: newMapel });
+            });
+          } else if (mod === 'nilai') {
+            const set = new Set(filtered);
+            (state.rekapNilai || []).forEach(r => { if (set.has(r)) r.mapel = newMapel; });
+          } else if (mod === 'rapor') {
+            filtered.forEach(item => {
+              const oldKey = item.bucketKey;
+              const newKey = getMapelRaporKey(item.kelas, newMapel);
+              if (oldKey === newKey) return;
+              const oldBucket = state.mapelRaporData && state.mapelRaporData[oldKey];
+              if (oldBucket && oldBucket[item.studentId]) {
+                const newBucket = getMapelRaporBucket(item.kelas, newMapel);
+                newBucket[item.studentId] = { ...(newBucket[item.studentId] || {}), ...oldBucket[item.studentId] };
+                delete oldBucket[item.studentId];
+              }
+            });
+          }
+          editingMap.clear();
+          saveLocalState();
+          render();
+          showToast(`Mapel ${filtered.length} baris diubah ke "${newMapel}" & disubmit ulang.`);
+          filters.mapel = 'Semua Mapel';
+          drawModal();
+        });
+
+        document.querySelectorAll('.btn-hm-edit').forEach(btn => btn.addEventListener('click', () => {
+          syncAllOpenDrafts();
+          const item = filtered[Number(btn.dataset.hmEdit)];
+          if (!item) return;
+          const rk = getHistRowKey(mod, item);
+          editingMap.set(rk, makeDraft(item));
+          drawModal();
+        }));
+        document.querySelectorAll('.btn-hi-cancel').forEach(btn => btn.addEventListener('click', () => {
+          syncAllOpenDrafts();
+          const item = filtered[Number(btn.dataset.hiCancel)];
+          if (!item) return;
+          editingMap.delete(getHistRowKey(mod, item));
+          drawModal();
+        }));
+        document.querySelectorAll('.btn-hi-save').forEach(btn => btn.addEventListener('click', () => {
+          const item = filtered[Number(btn.dataset.hiSave)];
+          if (!item) return;
+          const rk = getHistRowKey(mod, item);
+          const draft = syncDraftFromDom(rk) || editingMap.get(rk);
+          commitHistoryEdit(mod, item, draft || {});
+          editingMap.delete(rk);
+          saveLocalState();
+          render();
+          showToast('Perubahan disimpan & disubmit ulang ke Database & Rekap Kelas!');
+          drawModal();
+        }));
+        document.querySelectorAll('.btn-hm-del').forEach(btn => btn.addEventListener('click', () => {
+          syncAllOpenDrafts();
+          const item = filtered[Number(btn.dataset.hmDel)];
+          if (!item) return;
+          const st = state.students.find(s => s.id === item.studentId);
+          openConfirmModal({
+            title: 'Hapus Riwayat?',
+            message: `Hapus data ${st ? st.nama : item.studentId} (${item.mapel || '-'}) dari riwayat tersimpan?`,
+            confirmText: 'Hapus',
+            danger: true,
+            onCancel: () => drawModal(),
+            onConfirm: () => {
+              editingMap.delete(getHistRowKey(mod, item));
+              deleteHistoryItem(mod, item);
+              saveLocalState();
+              render();
+              showToast('Entri riwayat dihapus.');
+              drawModal();
+            }
+          });
+        }));
+
+        const btnResubmitAll = document.getElementById('btnHistResubmitAll');
+        if (btnResubmitAll) btnResubmitAll.addEventListener('click', () => {
+          syncAllOpenDrafts();
+          let count = 0;
+          filtered.forEach(item => {
+            const rk = getHistRowKey(mod, item);
+            const draft = editingMap.has(rk) ? editingMap.get(rk) : {};
+            commitHistoryEdit(mod, item, draft);
+            count++;
+          });
+          editingMap.clear();
+          saveLocalState();
+          render();
+          showToast(`${count} entri disimpan & disubmit ulang ke Database & Rekap Kelas!`);
+          drawModal();
+        });
+
+        const btnGoRekap = document.getElementById('btnHistGoRekap');
+        if (btnGoRekap) btnGoRekap.addEventListener('click', () => {
+          state.rekapFilter.mode = mod;
+          state.rekapFilter.kelas = filters.kelas !== 'Semua Kelas' ? filters.kelas : 'Semua Kelas';
+          state.rekapFilter.mapel = filters.mapel !== 'Semua Mapel' ? filters.mapel : 'Seluruh Mapel';
+          if (filters.semester !== 'Semua Semester') state.rekapFilter.semester = filters.semester;
+          if (mod === 'uts_uas') state.rekapFilter.jenis = filters.jenis !== 'Semua' ? filters.jenis : 'Semua';
+          if (mod === 'nilai' || mod === 'absensi') state.rekapFilter.bulan = filters.bulan || 'Semua Bulan';
+          state.view = 'rekap';
+          closeModal();
+          render();
+          showToast('Membuka data di Rekap Kelas.');
+        });
+      };
+      drawModal();
+    }
+
+    function deleteHistoryItem(mod, item) {
+      if (!item) return;
+      if (mod === 'uts_uas') {
+        state.riwayatUtsUas = (state.riwayatUtsUas || []).filter(x =>
+          !(x.id === item.id || (x.kelas === item.kelas && x.mapel === item.mapel && x.jenis === item.jenis && x.semester === item.semester && String(x.tahunAjaran) === String(item.tahunAjaran) && x.studentId === item.studentId))
+        );
+        const bKey = getUtsUasBucketKey(state.utsUasCalc, item);
+        if (state.utsUasCalc.entriesByKey && state.utsUasCalc.entriesByKey[bKey]) {
+          delete state.utsUasCalc.entriesByKey[bKey][item.studentId];
+        }
+      } else if (mod === 'nilai') {
+        state.rekapNilai = (state.rekapNilai || []).filter(x => x !== item && (!item.id || x.id !== item.id));
+      } else if (mod === 'absensi') {
+        state.rekapAbsensi = (state.rekapAbsensi || []).filter(x => x !== item && (!item.id || x.id !== item.id));
+      } else if (mod === 'rapor') {
+        if (state.mapelRaporData && state.mapelRaporData[item.bucketKey]) {
+          delete state.mapelRaporData[item.bucketKey][item.studentId];
+        }
+      }
+    }
+
+    function openEditHistoryItemModal(mod, item, onBack = null) {
+      if (!item) return;
+      const st = state.students.find(s => s.id === item.studentId);
+      const nama = st ? st.nama : item.studentId;
+      const cls = item.kelas || (st && st.kelas) || state.settings.className;
+      const mapelChoices = Array.from(new Set(['Absensi Harian', ...(state.settings.mapel || []), ...getMapelForClass(cls), item.mapel].filter(Boolean)));
+      const back = () => { if (typeof onBack === 'function') onBack(); else closeModal(); };
+
+      if (mod === 'uts_uas') {
+        const prev = JSON.parse(JSON.stringify(item));
+        openModal(`
+          <div class="sec-head" style="margin-bottom:12px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;">Edit Nilai ${escapeHtml(item.jenis || 'UAS')}</div>
+              <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">${escapeHtml(nama)} · ${escapeHtml(cls)}</div>
+            </div>
+            <button type="button" id="ehCloseX" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="g2">
+              <div><label class="field-label">Mapel</label><select id="ehMapel" class="ed-select">${mapelChoices.filter(m => m !== 'Absensi Harian').map(m => `<option value="${escapeHtml(m)}" ${m === item.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
+              <div><label class="field-label">Jenis Ujian</label><select id="ehJenis" class="ed-select"><option value="UTS" ${item.jenis === 'UTS' ? 'selected' : ''}>UTS</option><option value="UAS" ${item.jenis === 'UAS' ? 'selected' : ''}>UAS</option></select></div>
+            </div>
+            <div class="g3">
+              <div><label class="field-label">PG Benar</label><input id="ehPg" type="number" min="0" value="${Number(item.pg) || 0}" class="ed-input"/></div>
+              <div><label class="field-label">Essay</label><input id="ehEsai" type="number" min="0" value="${Number(item.esai) || 0}" class="ed-input"/></div>
+              <div><label class="field-label">1/2 Benar</label><input id="ehHalf" type="number" min="0" value="${Number(item.half) || 0}" class="ed-input"/></div>
+            </div>
+            <div><label class="field-label">Keterangan</label><input id="ehKet" type="text" value="${escapeHtml(item.ket && item.ket !== '-' ? item.ket : '')}" placeholder="Opsional..." class="ed-input"/></div>
+            <div class="g2">
+              <button type="button" id="ehCancel" class="pill-btn">Batal</button>
+              <button type="button" id="ehSave" class="dark-pill">Simpan &amp; Submit Ulang</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('ehCloseX').addEventListener('click', back);
+        document.getElementById('ehCancel').addEventListener('click', back);
+        document.getElementById('ehSave').addEventListener('click', () => {
+          const mapel = document.getElementById('ehMapel').value;
+          const jenis = document.getElementById('ehJenis').value;
+          const pg = Math.max(0, Number(document.getElementById('ehPg').value) || 0);
+          const esai = Math.max(0, Number(document.getElementById('ehEsai').value) || 0);
+          const half = Math.max(0, Number(document.getElementById('ehHalf').value) || 0);
+          const ket = document.getElementById('ehKet').value.trim() || '-';
+          const cfg = {
+            pgCount: Number(item.pgCount ?? state.utsUasCalc.pgCount) || 25,
+            pgWeight: Number(item.pgWeight ?? state.utsUasCalc.pgWeight) || 70,
+            esaiCount: Number(item.esaiCount ?? state.utsUasCalc.esaiCount) || 10,
+            esaiWeight: Number(item.esaiWeight ?? state.utsUasCalc.esaiWeight) || 30,
+            halfScore: Number(item.halfScore ?? state.utsUasCalc.halfScore) || 0.5
+          };
+          const skor = calcUtsUasScore({ pg, esai, half }, cfg);
+          const updated = {
+            ...item,
+            id: item._synthetic ? ('uc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)) : item.id,
+            mapel, jenis, pg, esai, half, skor, predikat: getPredikatInfo(skor).code, ket, updatedAt: Date.now()
+          };
+          delete updated._synthetic;
+          if (!Array.isArray(state.riwayatUtsUas)) state.riwayatUtsUas = [];
+          const idx = state.riwayatUtsUas.findIndex(x => x.id === prev.id || (x.kelas === prev.kelas && x.mapel === prev.mapel && x.jenis === prev.jenis && x.semester === prev.semester && String(x.tahunAjaran) === String(prev.tahunAjaran) && x.studentId === prev.studentId));
+          if (idx >= 0) state.riwayatUtsUas[idx] = updated;
+          else state.riwayatUtsUas.unshift(updated);
+          syncUtsUasRecordToSources(updated, prev);
+          saveLocalState(); render();
+          showToast(`Nilai ${jenis} ${nama} (${mapel}) diperbarui!`);
+          back();
+        });
+        return;
+      }
+
+      if (mod === 'nilai') {
+        openModal(`
+          <div class="sec-head" style="margin-bottom:12px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;">Edit Nilai Harian</div>
+              <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">${escapeHtml(nama)} · ${escapeHtml(item.tanggal || '-')}</div>
+            </div>
+            <button type="button" id="ehCloseX" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div><label class="field-label">Mapel</label><select id="ehMapel" class="ed-select">${mapelChoices.filter(m => m !== 'Absensi Harian').map(m => `<option value="${escapeHtml(m)}" ${m === item.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
+            <div class="g3">
+              <div><label class="field-label">Sikap</label><input id="ehSikap" type="number" min="0" max="100" value="${Number(item.sikap) || 0}" class="ed-input"/></div>
+              <div><label class="field-label">Keterampilan</label><input id="ehKetmp" type="number" min="0" max="100" value="${Number(item.keterampilan) || 0}" class="ed-input"/></div>
+              <div><label class="field-label">Tugas</label><input id="ehTugas" type="number" min="0" max="100" value="${Number(item.tugas) || 0}" class="ed-input"/></div>
+            </div>
+            <div><label class="field-label">Keterangan / Metode</label><input id="ehKet" type="text" value="${escapeHtml(item.ket || item.metode || '')}" class="ed-input"/></div>
+            <div class="g2">
+              <button type="button" id="ehCancel" class="pill-btn">Batal</button>
+              <button type="button" id="ehSave" class="dark-pill">Simpan &amp; Submit Ulang</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('ehCloseX').addEventListener('click', back);
+        document.getElementById('ehCancel').addEventListener('click', back);
+        document.getElementById('ehSave').addEventListener('click', () => {
+          const sikap = Number(document.getElementById('ehSikap').value);
+          const keterampilan = Number(document.getElementById('ehKetmp').value);
+          const tugas = Number(document.getElementById('ehTugas').value);
+          if ([sikap, keterampilan, tugas].some(v => !Number.isFinite(v) || v < 0 || v > 100)) { showToast('Nilai harus di antara 0–100.'); return; }
+          item.id = item.id || ('rn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+          item.mapel = document.getElementById('ehMapel').value;
+          item.sikap = sikap;
+          item.keterampilan = keterampilan;
+          item.tugas = tugas;
+          item.ket = document.getElementById('ehKet').value.trim();
+          saveLocalState(); render();
+          showToast('Nilai harian diperbarui.');
+          back();
+        });
+        return;
+      }
+
+      if (mod === 'absensi') {
+        let selSt = ['H','S','I','A'].includes(item.status) ? item.status : 'H';
+        let selTgl = item.tanggal || todayIso();
+        let selMp = item.mapel || 'Absensi Harian';
+        let selKet = item.ket && item.ket !== '-' ? item.ket : '';
+        const drawAbs = () => {
+          openModal(`
+            <div class="sec-head" style="margin-bottom:12px;">
+              <div>
+                <div style="font-size:15px;font-weight:800;">Edit Absensi</div>
+                <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">${escapeHtml(nama)} · ${escapeHtml(cls)}</div>
+              </div>
+              <button type="button" id="ehCloseX" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+                ${[['H','Hadir'],['S','Sakit'],['I','Izin'],['A','Alpa']].map(([c, lbl]) => `
+                  <button type="button" data-eh-ast="${c}" class="eh-ast-btn st-btn ${selSt === c ? 'active-' + c.toLowerCase() : ''}" style="min-height:38px;">${c} · ${lbl}</button>
+                `).join('')}
+              </div>
+              <div class="g2">
+                <div><label class="field-label">Tanggal</label><input id="ehTgl" type="date" value="${escapeHtml(selTgl)}" class="ed-input"/></div>
+                <div><label class="field-label">Mapel</label><select id="ehMapel" class="ed-select">${mapelChoices.map(m => `<option value="${escapeHtml(m)}" ${m === selMp ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
+              </div>
+              <div><label class="field-label">Keterangan</label><input id="ehKet" type="text" value="${escapeHtml(selKet)}" placeholder="Opsional..." class="ed-input"/></div>
+              <div class="g2">
+                <button type="button" id="ehCancel" class="pill-btn">Batal</button>
+                <button type="button" id="ehSave" class="dark-pill">Simpan &amp; Submit Ulang</button>
+              </div>
+            </div>
+          `);
+          const syncAbsDraft = () => {
+            const tEl = document.getElementById('ehTgl');
+            const mEl = document.getElementById('ehMapel');
+            const kEl = document.getElementById('ehKet');
+            if (tEl && tEl.value) selTgl = tEl.value;
+            if (mEl && mEl.value) selMp = mEl.value;
+            if (kEl) selKet = kEl.value;
+          };
+          document.getElementById('ehCloseX').addEventListener('click', back);
+          document.getElementById('ehCancel').addEventListener('click', back);
+          document.querySelectorAll('.eh-ast-btn').forEach(b => b.addEventListener('click', () => { syncAbsDraft(); selSt = b.dataset.ehAst; drawAbs(); }));
+          document.getElementById('ehTgl').addEventListener('change', (e) => { selTgl = e.target.value || todayIso(); });
+          document.getElementById('ehMapel').addEventListener('change', (e) => { selMp = e.target.value; });
+          document.getElementById('ehKet').addEventListener('input', (e) => { selKet = e.target.value; });
+          document.getElementById('ehSave').addEventListener('click', () => {
+            syncAbsDraft();
+            item.id = item.id || ('ra-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+            item.status = selSt;
+            item.tanggal = selTgl;
+            item.bulan = isoToBulan(selTgl);
+            item.mapel = selMp;
+            item.ket = selSt === 'H' && !selKet.trim() ? '-' : (selKet.trim() || '-');
+            saveLocalState(); render();
+            showToast('Absensi diperbarui.');
+            back();
+          });
+        };
+        drawAbs();
+        return;
+      }
+
+      if (mod === 'rapor') {
+        const bucket = getMapelRaporBucket(item.kelas, item.mapel);
+        const cur = bucket[item.studentId] || {};
+        openModal(`
+          <div class="sec-head" style="margin-bottom:12px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;">Edit Nilai Rapor Mapel</div>
+              <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">${escapeHtml(nama)} · ${escapeHtml(item.mapel)} (${escapeHtml(item.kelas)})</div>
+            </div>
+            <button type="button" id="ehCloseX" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="g3">
+              <div><label class="field-label">Tugas</label><input id="ehRpTugas" type="number" min="0" max="100" value="${hasNumericScore(cur.tugas) ? cur.tugas : ''}" placeholder="-" class="ed-input"/></div>
+              <div><label class="field-label">Sikap</label><input id="ehRpSikap" type="number" min="0" max="100" value="${hasNumericScore(cur.sikap) ? cur.sikap : ''}" placeholder="-" class="ed-input"/></div>
+              <div><label class="field-label">Keterampilan</label><input id="ehRpKetmp" type="number" min="0" max="100" value="${hasNumericScore(cur.keterampilan) ? cur.keterampilan : ''}" placeholder="-" class="ed-input"/></div>
+            </div>
+            <div class="g2">
+              <div><label class="field-label">UTS</label><input id="ehRpUts" type="number" min="0" max="100" value="${hasNumericScore(cur.uts) ? cur.uts : ''}" placeholder="-" class="ed-input"/></div>
+              <div><label class="field-label">UAS</label><input id="ehRpUas" type="number" min="0" max="100" value="${hasNumericScore(cur.uas) ? cur.uas : ''}" placeholder="-" class="ed-input"/></div>
+            </div>
+            <div><label class="field-label">Catatan / Keterangan</label><input id="ehKet" type="text" value="${escapeHtml(cur.externalNote || cur.ket || '')}" placeholder="Opsional..." class="ed-input"/></div>
+            <div class="g2">
+              <button type="button" id="ehCancel" class="pill-btn">Batal</button>
+              <button type="button" id="ehSave" class="dark-pill">Simpan &amp; Submit Ulang</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('ehCloseX').addEventListener('click', back);
+        document.getElementById('ehCancel').addEventListener('click', back);
+        document.getElementById('ehSave').addEventListener('click', () => {
+          const readOptNum = (id) => {
+            const v = document.getElementById(id).value.trim();
+            if (v === '') return undefined;
+            const n = Number(v);
+            return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : undefined;
+          };
+          if (!bucket[item.studentId] || typeof bucket[item.studentId] !== 'object') bucket[item.studentId] = {};
+          const row = bucket[item.studentId];
+          [['ehRpTugas','tugas'], ['ehRpSikap','sikap'], ['ehRpKetmp','keterampilan'], ['ehRpUts','uts'], ['ehRpUas','uas']].forEach(([id, f]) => {
+            const nv = readOptNum(id);
+            if (nv === undefined) delete row[f];
+            else row[f] = nv;
+          });
+          row.externalNote = document.getElementById('ehKet').value.trim();
+          row.tanggal = todayIso();
+          saveLocalState(); render();
+          showToast(`Nilai rapor ${nama} (${item.mapel}) diperbarui!`);
+          back();
+        });
+      }
+    }
+
+    // ==================== TAB 4: REKAP (4 TAB: NILAI HARIAN | ABSENSI | UTS/UAS | RAPOR) ====================
+    function getFilteredRekapRows() {
+      const rf = state.rekapFilter;
+      const q = (rf.search || '').toLowerCase();
+      const mode = rf.mode || 'nilai';
+      const match = (r) => {
+        const st = state.students.find(s => s.id === r.studentId);
+        const rk = r.kelas || (st && st.kelas) || state.settings.className;
+        if (rf.kelas !== 'Semua Kelas' && rk !== rf.kelas) return false;
+        if (rf.mapel !== 'Seluruh Mapel' && r.mapel !== rf.mapel) return false;
+        if (rf.bulan !== 'Semua Bulan' && (r.bulan || isoToBulan(r.tanggal)) !== rf.bulan) return false;
+        if ((r.semester || state.settings.semester) !== rf.semester) return false;
+        if (mode === 'uts_uas' && rf.jenis && rf.jenis !== 'Semua' && r.jenis !== rf.jenis) return false;
+        if (q) {
+          const hay = `${st ? st.nama : ''} ${r.studentId || ''} ${r.mapel || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      };
+      if (mode === 'nilai') return (state.rekapNilai || []).filter(match);
+      if (mode === 'absensi') return (state.rekapAbsensi || []).filter(match);
+      if (mode === 'uts_uas') return getUnifiedUtsUasRecords().filter(match);
+      if (mode === 'rapor') return getRaporHistoryRecords().filter(match);
+      return [];
+    }
+
     function renderRekap() {
       const kelasOpts = ['Semua Kelas', ...getManagedClasses()];
       const activeKelas = kelasOpts.includes(state.rekapFilter.kelas) ? state.rekapFilter.kelas : kelasOpts[0];
       state.rekapFilter.kelas = activeKelas;
-      const mapelOpts = ['Seluruh Mapel', ...(activeKelas === 'Semua Kelas' ? state.settings.mapel : getMapelForClass(activeKelas))];
-      const bulanOpts = ['Semua Bulan', 'Oktober', 'November', 'Desember', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
+      const mode = state.rekapFilter.mode || 'nilai';
+      const baseMapels = activeKelas === 'Semua Kelas' ? state.settings.mapel : getMapelForClass(activeKelas);
+      const extraMapels = mode === 'absensi'
+        ? ['Absensi Harian', ...(state.rekapAbsensi || []).map(r => r.mapel).filter(Boolean)]
+        : mode === 'uts_uas'
+          ? getUnifiedUtsUasRecords().map(r => r.mapel).filter(Boolean)
+          : mode === 'rapor'
+            ? getRaporHistoryRecords().map(r => r.mapel).filter(Boolean)
+            : (state.rekapNilai || []).map(r => r.mapel).filter(Boolean);
+      const mapelOpts = Array.from(new Set(['Seluruh Mapel', ...baseMapels, ...extraMapels]));
+      if (!mapelOpts.includes(state.rekapFilter.mapel)) state.rekapFilter.mapel = 'Seluruh Mapel';
+      const bulanOpts = ['Semua Bulan', ...BULAN_TA_ORDER];
       const semOpts = ['Ganjil', 'Genap'];
-      const q = state.rekapFilter.search.toLowerCase();
-
-      const matchBase = (r) => {
-        const st = state.students.find(s => s.id === r.studentId);
-        const rk = r.kelas || (st && st.kelas) || state.settings.className;
-        return (activeKelas === 'Semua Kelas' || rk === activeKelas)
-          && (state.rekapFilter.mapel === 'Seluruh Mapel' || r.mapel === state.rekapFilter.mapel)
-          && (state.rekapFilter.bulan === 'Semua Bulan' || r.bulan === state.rekapFilter.bulan)
-          && r.semester === state.rekapFilter.semester
-          && (!q || (st && st.nama.toLowerCase().includes(q)));
-      };
-      const rows = state.rekapFilter.mode === 'nilai' ? state.rekapNilai.filter(matchBase) : state.rekapAbsensi.filter(matchBase);
+      const rows = getFilteredRekapRows();
+      const modeTitle = { nilai: 'Nilai Harian', absensi: 'Absensi Siswa', uts_uas: 'Nilai UTS / UAS', rapor: 'Nilai Rapor Mapel' }[mode] || 'Rekap';
 
       return `
-        <div class="g4" style="grid-template-columns:repeat(auto-fit, minmax(145px, 1fr));gap:10px;">
+        <div class="rk-filter-grid">
           <select id="rkKelas" class="ed-select">${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}</select>
           <select id="rkMapel" class="ed-select">${mapelOpts.map(m => `<option value="${escapeHtml(m)}" ${m === state.rekapFilter.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select>
           <select id="rkBulan" class="ed-select">${bulanOpts.map(b => `<option value="${b}" ${b === state.rekapFilter.bulan ? 'selected' : ''}>${b}</option>`).join('')}</select>
           <select id="rkSem" class="ed-select">${semOpts.map(s => `<option value="${s}" ${s === state.rekapFilter.semester ? 'selected' : ''}>Semester ${s}</option>`).join('')}</select>
         </div>
 
-        <div class="g2">
-          <div class="seg-bar" style="grid-template-columns:1fr 1fr;">
-            <button type="button" data-rk-mode="nilai" class="rk-mode-btn seg-btn ${state.rekapFilter.mode === 'nilai' ? 'active' : ''}">Nilai Harian</button>
-            <button type="button" data-rk-mode="absensi" class="rk-mode-btn seg-btn ${state.rekapFilter.mode === 'absensi' ? 'active' : ''}">Absensi</button>
-          </div>
-          <input id="rkSearch" type="text" value="${escapeHtml(state.rekapFilter.search)}" placeholder="Cari / pilih siswa..." class="ed-input"/>
+        <div class="seg-bar rk-tabs-4">
+          <button type="button" data-rk-mode="nilai" class="rk-mode-btn seg-btn ${mode === 'nilai' ? 'active' : ''}">Nilai Harian</button>
+          <button type="button" data-rk-mode="absensi" class="rk-mode-btn seg-btn ${mode === 'absensi' ? 'active' : ''}">Absensi</button>
+          <button type="button" data-rk-mode="uts_uas" class="rk-mode-btn seg-btn ${mode === 'uts_uas' ? 'active' : ''}">UTS / UAS</button>
+          <button type="button" data-rk-mode="rapor" class="rk-mode-btn seg-btn ${mode === 'rapor' ? 'active' : ''}">Rapor</button>
+        </div>
+
+        <div class="${mode === 'uts_uas' ? 'g2' : ''}" style="${mode !== 'uts_uas' ? 'display:block;' : ''}">
+          ${mode === 'uts_uas' ? `
+            <select id="rkJenis" class="ed-select">
+              <option value="Semua" ${(state.rekapFilter.jenis || 'Semua') === 'Semua' ? 'selected' : ''}>Semua Jenis</option>
+              <option value="UTS" ${state.rekapFilter.jenis === 'UTS' ? 'selected' : ''}>UTS</option>
+              <option value="UAS" ${state.rekapFilter.jenis === 'UAS' ? 'selected' : ''}>UAS</option>
+            </select>
+          ` : ''}
+          <input id="rkSearch" type="text" value="${escapeHtml(state.rekapFilter.search)}" placeholder="Cari nama siswa..." class="ed-input" style="width:100%;"/>
         </div>
 
         <div class="bottom-split">
           <div class="panel">
             <div class="sec-head" style="margin-bottom:0;">
-              <span class="sec-title">Rekap ${state.rekapFilter.mode === 'nilai' ? 'Nilai Harian' : 'Absensi Siswa'}</span>
+              <span class="sec-title">Rekap ${modeTitle}</span>
               <span class="sec-meta">${rows.length} baris</span>
             </div>
-            ${rows.length === 0 ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data rekap untuk filter ini.</div>` :
-              state.rekapFilter.mode === 'nilai' ? `
-                <div class="ed-table-wrap">
+            ${rows.length === 0 ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data ${escapeHtml(modeTitle.toLowerCase())} untuk filter ini.</div>` :
+              mode === 'nilai' ? `
+                <div class="rk-desk-only ed-table-wrap">
                   <table class="ed-table">
-                    <thead><tr><th>Siswa & Mapel</th><th style="text-align:center;">Sikap</th><th style="text-align:center;">Keterampilan</th><th style="text-align:center;">Tugas</th></tr></thead>
+                    <thead><tr><th>Siswa &amp; Mapel</th><th style="text-align:center;">Sikap</th><th style="text-align:center;">Keterampilan</th><th style="text-align:center;">Tugas</th><th style="text-align:center;width:64px;">Aksi</th></tr></thead>
                     <tbody>
-                      ${rows.map(r => {
+                      ${rows.map((r, i) => {
                         const st = state.students.find(s => s.id === r.studentId);
-                        return `<tr><td><div style="font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)}</div></td><td style="text-align:center;font-weight:800;">${r.sikap}</td><td style="text-align:center;font-weight:800;">${r.keterampilan}</td><td style="text-align:center;font-weight:800;color:var(--sky-text);">${r.tugas}</td></tr>`;
+                        return `<tr><td><div style="font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div></td><td style="text-align:center;font-weight:800;">${r.sikap}</td><td style="text-align:center;font-weight:800;">${r.keterampilan}</td><td style="text-align:center;font-weight:800;color:var(--sky-text);">${r.tugas}</td><td style="text-align:center;"><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:4px 10px;font-size:11px;min-height:28px;">Edit</button></td></tr>`;
                       }).join('')}
                     </tbody>
                   </table>
                 </div>
-              ` : `
-                <div class="ed-list">
-                  ${rows.map(r => {
+                <div class="rk-mob-only">
+                  ${rows.map((r, i) => {
                     const st = state.students.find(s => s.id === r.studentId);
-                    return `<div class="ed-row filled"><div><div style="font-size:13px;font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)} · ${escapeHtml(r.ket)}</div></div><span class="pill-btn" style="padding:5px 12px;">${r.status}</span></div>`;
+                    return `<div class="hist-row-card"><div class="hist-row-top"><div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:800;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div></div><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:5px 12px;font-size:11.5px;min-height:30px;flex-shrink:0;">Edit</button></div><div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--text-sub);font-weight:600;"><span>Sikap: <strong style="color:var(--text-main);">${r.sikap}</strong></span><span>Ktrmp: <strong style="color:var(--text-main);">${r.keterampilan}</strong></span><span>Tugas: <strong style="color:var(--sky-text);">${r.tugas}</strong></span></div></div>`;
+                  }).join('')}
+                </div>
+              ` : mode === 'absensi' ? `
+                <div class="ed-list">
+                  ${rows.map((r, i) => {
+                    const st = state.students.find(s => s.id === r.studentId);
+                    return `<div class="ed-row filled"><div style="min-width:0;"><div style="font-size:13px;font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)} · ${escapeHtml(r.ket || '-')}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><span class="pill-btn" style="padding:5px 10px;min-height:28px;font-size:11px;font-weight:800;">${r.status}</span><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:5px 10px;min-height:28px;font-size:11px;">Edit</button></div></div>`;
+                  }).join('')}
+                </div>
+              ` : mode === 'uts_uas' ? `
+                <div class="rk-desk-only ed-table-wrap">
+                  <table class="ed-table">
+                    <thead><tr><th>Siswa &amp; Mapel</th><th style="text-align:center;">Jenis</th><th style="text-align:center;">PG</th><th style="text-align:center;">Essay</th><th style="text-align:center;">1/2</th><th style="text-align:center;">Skor</th><th style="text-align:center;">Predikat</th><th style="text-align:center;width:64px;">Aksi</th></tr></thead>
+                    <tbody>
+                      ${rows.map((r, i) => {
+                        const st = state.students.find(s => s.id === r.studentId);
+                        const pred = getPredikatInfo(r.skor);
+                        return `<tr><td><div style="font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.kelas)} · ${escapeHtml(r.tanggal)}</div></td><td style="text-align:center;font-weight:800;">${escapeHtml(r.jenis)}</td><td style="text-align:center;">${r.pg}</td><td style="text-align:center;">${r.esai}</td><td style="text-align:center;">${r.half}</td><td style="text-align:center;font-weight:800;color:var(--sky-text);">${Number(r.skor).toFixed(1)}</td><td style="text-align:center;"><span class="pred-badge ${pred.cls}">${pred.text}</span></td><td style="text-align:center;"><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:4px 10px;font-size:11px;min-height:28px;">Edit</button></td></tr>`;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="rk-mob-only">
+                  ${rows.map((r, i) => {
+                    const st = state.students.find(s => s.id === r.studentId);
+                    const pred = getPredikatInfo(r.skor);
+                    return `<div class="hist-row-card"><div class="hist-row-top"><div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:800;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.jenis)} · ${escapeHtml(r.mapel)} · ${escapeHtml(r.kelas)}</div></div><span class="pred-badge ${pred.cls}" style="flex-shrink:0;">${Number(r.skor).toFixed(1)} (${pred.code})</span></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">PG ${r.pg} · Essay ${r.esai} · 1/2 ${r.half} · ${escapeHtml(r.tanggal)}</div><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:5px 12px;font-size:11.5px;min-height:30px;flex-shrink:0;">Edit</button></div></div>`;
+                  }).join('')}
+                </div>
+              ` : `
+                <div class="rk-desk-only ed-table-wrap">
+                  <table class="ed-table">
+                    <thead><tr><th>Siswa &amp; Mapel</th><th style="text-align:center;">Harian</th><th style="text-align:center;">UTS</th><th style="text-align:center;">UAS</th><th style="text-align:center;">Akhir</th><th style="text-align:center;">Predikat</th><th style="text-align:center;width:64px;">Aksi</th></tr></thead>
+                    <tbody>
+                      ${rows.map((r, i) => {
+                        const st = state.students.find(s => s.id === r.studentId);
+                        const pred = getPredikatInfo(r.finalScore);
+                        return `<tr><td><div style="font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.kelas)}</div></td><td style="text-align:center;">${r.tugas ?? '—'}</td><td style="text-align:center;">${r.uts ?? '—'}</td><td style="text-align:center;">${r.uas ?? '—'}</td><td style="text-align:center;font-weight:800;color:var(--sky-text);">${r.finalScore !== null ? Number(r.finalScore).toFixed(1) : '—'}</td><td style="text-align:center;"><span class="pred-badge ${pred.cls}">${pred.text}</span></td><td style="text-align:center;"><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:4px 10px;font-size:11px;min-height:28px;">Edit</button></td></tr>`;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="rk-mob-only">
+                  ${rows.map((r, i) => {
+                    const st = state.students.find(s => s.id === r.studentId);
+                    const pred = getPredikatInfo(r.finalScore);
+                    return `<div class="hist-row-card"><div class="hist-row-top"><div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:800;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(r.kelas)}</div></div><span class="pred-badge ${pred.cls}" style="flex-shrink:0;">${r.finalScore !== null ? Number(r.finalScore).toFixed(1) : '—'}${pred.code ? ' (' + pred.code + ')' : ''}</span></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Harian ${r.tugas ?? '—'} · UTS ${r.uts ?? '—'} · UAS ${r.uas ?? '—'}</div><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:5px 12px;font-size:11.5px;min-height:30px;flex-shrink:0;">Edit</button></div></div>`;
                   }).join('')}
                 </div>
               `}
@@ -7044,8 +8425,9 @@
     function computeUtsUasStats(list, uc) {
       let rated = 0, sum = 0, tuntas = 0, bimbingan = 0;
       const kktp = Number(state.settings.kktp) || 75;
+      const activeEntries = getActiveUtsUasEntries(uc, false);
       list.forEach(s => {
-        const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+        const ent = activeEntries[s.id] || { pg: 0, esai: 0, half: 0 };
         const hasInput = isUcRated(ent);
         const sc = calcUtsUasScore(ent, uc);
         if (hasInput) {
@@ -7071,6 +8453,7 @@
       const ucMapels = ['Semua / Umum', ...(uc.kelas === 'Semua Kelas' ? state.settings.mapel : getMapelForClass(uc.kelas))];
       if (!ucMapels.includes(uc.mapel)) uc.mapel = ucMapels[0];
       const ucStudents = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
+      const activeEntries = getActiveUtsUasEntries(uc, false);
       const stats = computeUtsUasStats(ucStudents, uc);
 
       return `
@@ -7179,7 +8562,7 @@
               </thead>
               <tbody>
                 ${ucStudents.map((s, idx) => {
-                  const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+                  const ent = activeEntries[s.id] || { pg: 0, esai: 0, half: 0 };
                   const rated = isUcRated(ent);
                   const sc = calcUtsUasScore(ent, uc);
                   const pred = rated ? getPredikatInfo(sc) : getPredikatInfo(null);
@@ -7215,7 +8598,7 @@
           <!-- Kartu Responsif (Mobile <= 768px) -->
           <div class="mdta-mobile-cards">
             ${ucStudents.map((s, idx) => {
-              const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+              const ent = activeEntries[s.id] || { pg: 0, esai: 0, half: 0 };
               const rated = isUcRated(ent);
               const sc = calcUtsUasScore(ent, uc);
               const pred = rated ? getPredikatInfo(sc) : getPredikatInfo(null);
@@ -7258,14 +8641,16 @@
               <span>Tuntas (A/B/C): <strong>${stats.tuntas}</strong></span>
               <span>Perlu Bimbingan (D): <strong>${stats.bimbingan}</strong></span>
             </div>
-            <span style="font-size:11px;color:var(--text-sub);font-weight:600;">Nilai tersimpan otomatis masuk ke Rekap &amp; Database.</span>
+            <span style="font-size:11px;color:var(--text-sub);font-weight:600;">Klik Simpan untuk menyimpan ke Riwayat, Rekap Kelas, Olah Nilai Rapor, serta Google Drive.</span>
           </div>
         </div>
+
+        ${renderCompactHistoryCard('uts_uas')}
 
         <div class="dark-cta">
           <h3>Simpan &amp; Ekspor <span class="tilted">Nilai ${uc.jenis}</span></h3>
           <button id="btnUcSave" type="button" class="sky-btn" style="width:100%;" ${ucStudents.length === 0 ? 'disabled' : ''}>Simpan Nilai ${uc.jenis}</button>
-          <button id="btnUcCopyRapor" type="button" class="pill-btn dark-cta-sub" style="width:100%;" ${ucStudents.length === 0 ? 'disabled' : ''}>Kirim ke Rapor</button>
+          <button id="btnUcCopyRapor" type="button" class="pill-btn dark-cta-sub" style="width:100%;" ${ucStudents.length === 0 ? 'disabled' : ''}>Simpan &amp; Buka Rapor</button>
           <div class="g3" style="position:relative;z-index:2;">
             <button id="btnUcPdf" type="button" class="pill-btn dark-cta-sub" ${ucStudents.length === 0 ? 'disabled' : ''}>Unduh PDF</button>
             <button id="btnUcCsv" type="button" class="pill-btn dark-cta-sub" ${ucStudents.length === 0 ? 'disabled' : ''}>Unduh Excel</button>
@@ -7499,6 +8884,8 @@
             </div>
           </div>
 
+          ${renderCompactHistoryCard('rapor')}
+
           <div class="dark-cta">
             <h3>Simpan &amp; Ekspor <span class="tilted">Nilai Mapel</span></h3>
             <button id="btnRaporSaveDb" type="button" class="sky-btn" style="width:100%;">Simpan Rapor</button>
@@ -7684,6 +9071,8 @@
             }).join('')}
           </div>
         </div>
+
+        ${renderCompactHistoryCard('rapor')}
 
         <div class="dark-cta">
           <h3>Simpan &amp; Ekspor <span class="tilted">Leger Rapor</span></h3>
@@ -9627,6 +11016,12 @@
 
     function bindViewEvents() {
       document.querySelectorAll('.feature-card').forEach(el => el.addEventListener('click', () => navigate(el.dataset.goto)));
+      document.querySelectorAll('.btn-open-hist-mod').forEach(btn => btn.addEventListener('click', () => openStandaloneHistoryModal(btn.dataset.openHistMod)));
+      document.querySelectorAll('.btn-refresh-hist-mod').forEach(btn => btn.addEventListener('click', () => {
+        const mod = btn.dataset.refreshHistMod;
+        document.querySelectorAll(`[data-hist-summary="${mod}"]`).forEach(el => { el.textContent = getHistorySummaryText(mod); });
+        showToast('Ringkasan riwayat diperbarui.');
+      }));
 
       const absenSearch = document.getElementById('absenSearch');
       if (absenSearch) {
@@ -9637,14 +11032,21 @@
         document.getElementById('btnAbsenManual').addEventListener('click', openManualAbsenModal);
         document.getElementById('btnSubmitAbsenRekap').addEventListener('click', () => {
           if (!state.todayAttendance.length) return;
-          const tgl = todayIso(), bln = todayBulan(), sem = state.settings.semester;
+          const tgl = todayIso(), bln = isoToBulan(tgl), sem = state.settings.semester, ta = state.settings.tahunAjaran || '2026/2027';
           state.todayAttendance.forEach(r => {
-            const item = { tanggal: tgl, bulan: bln, semester: sem, kelas: r.kelas || state.absenFilter.kelas, mapel: r.mapel, studentId: r.studentId, status: r.status, ket: r.ket };
             const existIdx = state.rekapAbsensi.findIndex(x => x.tanggal === tgl && x.studentId === r.studentId && x.mapel === r.mapel);
+            const prevId = existIdx >= 0 ? state.rekapAbsensi[existIdx].id : null;
+            const item = {
+              id: prevId || ('ra-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+              tanggal: tgl, bulan: bln, semester: sem, tahunAjaran: ta,
+              kelas: r.kelas || state.absenFilter.kelas, mapel: r.mapel,
+              studentId: r.studentId, status: r.status, ket: r.ket || ''
+            };
             if (existIdx >= 0) state.rekapAbsensi[existIdx] = item;
             else state.rekapAbsensi.unshift(item);
           });
           saveLocalState();
+          render();
           showToast(`${state.todayAttendance.length} data absensi disinkronkan ke Rekap!`);
         });
         document.getElementById('btnAbsenPDF').addEventListener('click', () => {
@@ -9727,17 +11129,25 @@
           saveLocalState();
         }));
         document.getElementById('btnSubmitNilaiRekap').addEventListener('click', () => {
-          getClassStudents(state.nilaiFilter.kelas).forEach(s => {
+          const tgl = todayIso(), bln = isoToBulan(tgl), sem = state.settings.semester, ta = state.settings.tahunAjaran || '2026/2027';
+          const list = getClassStudents(state.nilaiFilter.kelas);
+          list.forEach(s => {
             const sc = state.dailyScores[s.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
             state.rekapNilai.unshift({
-              tanggal: todayIso(), bulan: todayBulan(), semester: state.settings.semester, kelas: state.nilaiFilter.kelas,
-              mapel: state.nilaiFilter.mapel, metode: state.nilaiFilter.metode, studentId: s.id,
+              id: 'rn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              tanggal: tgl, bulan: bln, semester: sem, tahunAjaran: ta,
+              kelas: state.nilaiFilter.kelas,
+              mapel: state.nilaiFilter.mapel, metode: state.nilaiFilter.metode,
+              ket: state.nilaiFilter.metode || '',
+              studentId: s.id,
               sikap: scoreFromInstrument(sc.sikap, state.rubrics.sikap.mode),
               keterampilan: scoreFromInstrument(sc.keterampilan, state.rubrics.keterampilan.mode),
               tugas: scoreFromInstrument(sc.tugas, state.rubrics.tugas.mode)
             });
           });
-          showToast(`Nilai ${state.nilaiFilter.mapel} tersimpan ke Rekap!`);
+          saveLocalState();
+          render();
+          showToast(`Nilai ${state.nilaiFilter.mapel} (${list.length} siswa) tersimpan ke Rekap!`);
         });
         document.getElementById('btnNilaiPDF').addEventListener('click', () => {
           const list = getClassStudents(state.nilaiFilter.kelas);
@@ -9786,76 +11196,97 @@
         rkMapel.addEventListener('change', (e) => { state.rekapFilter.mapel = e.target.value; render(); });
         document.getElementById('rkBulan').addEventListener('change', (e) => { state.rekapFilter.bulan = e.target.value; render(); });
         document.getElementById('rkSem').addEventListener('change', (e) => { state.rekapFilter.semester = e.target.value; render(); });
+        const rkJenis = document.getElementById('rkJenis');
+        if (rkJenis) rkJenis.addEventListener('change', (e) => { state.rekapFilter.jenis = e.target.value; render(); });
         document.querySelectorAll('.rk-mode-btn').forEach(btn => btn.addEventListener('click', () => { state.rekapFilter.mode = btn.dataset.rkMode; render(); }));
-        const getFilteredRekapRows = () => {
-          const rf = state.rekapFilter;
-          const q = (rf.search || '').toLowerCase();
-          const match = (r) => {
-            const st = state.students.find(s => s.id === r.studentId);
-            const rk = r.kelas || (st && st.kelas) || state.settings.className;
-            return (rf.kelas === 'Semua Kelas' || rk === rf.kelas)
-              && (rf.mapel === 'Seluruh Mapel' || r.mapel === rf.mapel)
-              && (rf.bulan === 'Semua Bulan' || r.bulan === rf.bulan)
-              && r.semester === rf.semester
-              && (!q || (st && st.nama.toLowerCase().includes(q)));
-          };
-          return (rf.mode === 'nilai' ? state.rekapNilai : state.rekapAbsensi).filter(match);
-        };
         const rkS = document.getElementById('rkSearch');
         rkS.addEventListener('input', () => { const p = rkS.selectionStart; state.rekapFilter.search = rkS.value; render(); const el = document.getElementById('rkSearch'); if (el) { el.focus(); try { el.setSelectionRange(p, p); } catch(e){} } });
-        document.getElementById('btnRekapPDF').addEventListener('click', () => {
+        document.querySelectorAll('.btn-rk-edit').forEach(btn => btn.addEventListener('click', () => {
+          const item = getFilteredRekapRows()[Number(btn.dataset.rkEdit)];
+          if (item) openEditHistoryItemModal(state.rekapFilter.mode, item, () => { closeModal(); render(); });
+        }));
+        const buildRekapExport = () => {
+          const mode = state.rekapFilter.mode || 'nilai';
           const list = getFilteredRekapRows();
-          const isNilai = state.rekapFilter.mode === 'nilai';
-          const hdrs = isNilai
-            ? ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Sikap', 'Ktrmp', 'Tugas']
-            : ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Status', 'Keterangan'];
+          let title = 'Laporan Rekap Nilai Harian';
+          let hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Sikap', 'Keterampilan', 'Tugas'];
+          let csvRows = [['Tanggal', 'Mapel', 'Siswa', 'Sikap', 'Keterampilan', 'Tugas']];
+          if (mode === 'absensi') {
+            title = 'Laporan Rekap Absensi';
+            hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Status', 'Keterangan'];
+            csvRows = [['Tanggal', 'Mapel', 'Siswa', 'Status', 'Keterangan']];
+          } else if (mode === 'uts_uas') {
+            title = 'Laporan Rekap Nilai UTS/UAS';
+            hdrs = ['No', 'Tanggal', 'Kelas', 'Mapel', 'Jenis', 'NISN', 'Nama Peserta Didik', 'PG', 'Essay', '1/2', 'Skor', 'Predikat'];
+            csvRows = [['Tanggal', 'Kelas', 'Mapel', 'Jenis', 'Siswa', 'PG', 'Essay', '1/2', 'Skor', 'Predikat']];
+          } else if (mode === 'rapor') {
+            title = 'Laporan Rekap Nilai Rapor';
+            hdrs = ['No', 'Kelas', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Harian', 'UTS', 'UAS', 'Nilai Akhir', 'Predikat'];
+            csvRows = [['Kelas', 'Mapel', 'Siswa', 'Harian', 'UTS', 'UAS', 'Nilai Akhir', 'Predikat']];
+          }
           const rows = list.map((r, i) => {
             const st = state.students.find(x => x.id === r.studentId);
-            return isNilai
-              ? [i + 1, r.tanggal, r.mapel, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.sikap, r.keterampilan, r.tugas]
-              : [i + 1, r.tanggal, r.mapel, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.status, r.ket || '-'];
+            const nm = st ? st.nama : r.studentId;
+            const nisn = (st && st.nisn) || '-';
+            if (mode === 'absensi') {
+              csvRows.push([r.tanggal, r.mapel, nm, r.status, r.ket || '']);
+              return [i + 1, r.tanggal, r.mapel, nisn, nm, r.status, r.ket || '-'];
+            }
+            if (mode === 'uts_uas') {
+              const pred = getPredikatInfo(r.skor).text;
+              csvRows.push([r.tanggal, r.kelas, r.mapel, r.jenis, nm, r.pg, r.esai, r.half, Number(r.skor).toFixed(1), pred]);
+              return [i + 1, r.tanggal, r.kelas, r.mapel, r.jenis, nisn, nm, r.pg, r.esai, r.half, Number(r.skor).toFixed(1), pred];
+            }
+            if (mode === 'rapor') {
+              const pred = getPredikatInfo(r.finalScore).text;
+              const fin = r.finalScore !== null ? Number(r.finalScore).toFixed(1) : '-';
+              csvRows.push([r.kelas, r.mapel, nm, r.tugas ?? '-', r.uts ?? '-', r.uas ?? '-', fin, pred]);
+              return [i + 1, r.kelas, r.mapel, nisn, nm, r.tugas ?? '-', r.uts ?? '-', r.uas ?? '-', fin, pred];
+            }
+            csvRows.push([r.tanggal, r.mapel, nm, r.sikap, r.keterampilan, r.tugas]);
+            return [i + 1, r.tanggal, r.mapel, nisn, nm, r.sikap, r.keterampilan, r.tugas];
           });
-          exportPDF(`Laporan Rekap ${isNilai ? 'Nilai Harian' : 'Absensi'}`, hdrs, rows, `Rekap_${state.rekapFilter.mode}_${todayIso()}.pdf`, {
+          return { mode, title, hdrs, rows, csvRows };
+        };
+        document.getElementById('btnRekapPDF').addEventListener('click', () => {
+          const ex = buildRekapExport();
+          exportPDF(ex.title, ex.hdrs, ex.rows, `Rekap_${ex.mode}_${todayIso()}.pdf`, {
             kelas: state.rekapFilter.kelas,
             mapel: state.rekapFilter.mapel,
             semester: state.rekapFilter.semester,
             periode: state.rekapFilter.bulan,
-            summaryLines: [`Total Baris: ${rows.length}`]
+            summaryLines: [`Total Baris: ${ex.rows.length}`]
           });
         });
-        document.getElementById('btnRekapDrive').addEventListener('click', () => { const list = getFilteredRekapRows(); const rows = state.rekapFilter.mode === 'nilai' ? [['Tanggal','Mapel','Siswa','Sikap','Keterampilan','Tugas'], ...list.map(r => { const st = state.students.find(x => x.id === r.studentId); return [r.tanggal, r.mapel, st ? st.nama : r.studentId, r.sikap, r.keterampilan, r.tugas]; })] : [['Tanggal','Mapel','Siswa','Status','Keterangan'], ...list.map(r => { const st = state.students.find(x => x.id === r.studentId); return [r.tanggal, r.mapel, st ? st.nama : r.studentId, r.status, r.ket]; })]; saveCsvToDrive(`Rekap_${state.rekapFilter.mode}_${todayIso()}.csv`, rows, { title: 'Rekap Siap Dibagikan', subtitle: `Rekap_${state.rekapFilter.mode}_${todayIso()}.csv` }); });
+        document.getElementById('btnRekapDrive').addEventListener('click', () => {
+          const ex = buildRekapExport();
+          saveCsvToDrive(`Rekap_${ex.mode}_${todayIso()}.csv`, ex.csvRows, { title: 'Rekap Siap Dibagikan', subtitle: `Rekap_${ex.mode}_${todayIso()}.csv` });
+        });
         document.getElementById('btnRekapCSV').addEventListener('click', () => {
-          const list = getFilteredRekapRows();
-          const isNilai = state.rekapFilter.mode === 'nilai';
-          const hdrs = isNilai
-            ? ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Sikap', 'Keterampilan', 'Tugas']
-            : ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Status', 'Keterangan'];
-          const rows = list.map((r, i) => {
-            const st = state.students.find(s => s.id === r.studentId);
-            return isNilai
-              ? [i + 1, r.tanggal, r.mapel, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.sikap, r.keterampilan, r.tugas]
-              : [i + 1, r.tanggal, r.mapel, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.status, r.ket || '-'];
-          });
-          exportExcelFormal(`Laporan Rekap ${isNilai ? 'Nilai Harian' : 'Absensi'}`, hdrs, rows, `Rekap_${state.rekapFilter.mode}_${todayIso()}.xlsx`, {
+          const ex = buildRekapExport();
+          exportExcelFormal(ex.title, ex.hdrs, ex.rows, `Rekap_${ex.mode}_${todayIso()}.xlsx`, {
             kelas: state.rekapFilter.kelas,
             mapel: state.rekapFilter.mapel,
             semester: state.rekapFilter.semester,
             periode: state.rekapFilter.bulan,
-            summaryLines: [`Total Baris: ${rows.length}`]
+            summaryLines: [`Total Baris: ${ex.rows.length}`]
           });
         });
         const btnResetRekap = document.getElementById('btnResetRekap');
         if (btnResetRekap) btnResetRekap.addEventListener('click', () => {
-          const modeLabel = state.rekapFilter.mode === 'nilai' ? 'Rekap Nilai' : 'Rekap Absensi';
-          const toDelete = new Set(getFilteredRekapRows());
+          const mode = state.rekapFilter.mode || 'nilai';
+          const modeLabel = { nilai: 'Rekap Nilai', absensi: 'Rekap Absensi', uts_uas: 'Rekap UTS/UAS', rapor: 'Rekap Rapor' }[mode] || 'Rekap';
+          const filtered = getFilteredRekapRows();
+          const toDelete = new Set(filtered);
           openConfirmModal({
             title: `Reset ${modeLabel}?`,
-            message: `Hapus ${toDelete.size} baris data ${modeLabel} yang sesuai filter saat ini?`,
+            message: `Hapus ${filtered.length} baris data ${modeLabel} yang sesuai filter saat ini?`,
             confirmText: 'Reset Rekap',
             danger: true,
             onConfirm: () => {
-              if (state.rekapFilter.mode === 'nilai') state.rekapNilai = (state.rekapNilai || []).filter(r => !toDelete.has(r));
-              else state.rekapAbsensi = (state.rekapAbsensi || []).filter(r => !toDelete.has(r));
+              if (mode === 'nilai') state.rekapNilai = (state.rekapNilai || []).filter(r => !toDelete.has(r));
+              else if (mode === 'absensi') state.rekapAbsensi = (state.rekapAbsensi || []).filter(r => !toDelete.has(r));
+              else filtered.forEach(r => deleteHistoryItem(mode, r));
               saveLocalState(); render(); showToast(`${modeLabel} direset.`);
             }
           });
@@ -9987,9 +11418,10 @@
         if (btnSyncRekap) btnSyncRekap.addEventListener('click', () => {
           const activeKelas = state.raporFilter.kelas || state.settings.className;
           const activeMapel = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
+          const activeSem = state.settings.semester || 'Ganjil';
+          const activeTa = String(state.settings.tahunAjaran || '2026/2027').trim() || '2026/2027';
           const bucket = getMapelRaporBucket(activeKelas, activeMapel);
-          const uc = state.utsUasCalc || {};
-          const ucMatch = (!uc.kelas || uc.kelas === 'Semua Kelas' || uc.kelas === activeKelas) && (!uc.mapel || uc.mapel === activeMapel);
+          const allUc = getUnifiedUtsUasRecords();
           const isHadirActive = getActiveWeightComponents().some(c => c.key === 'kehadiran');
           let updated = 0;
 
@@ -10012,15 +11444,23 @@
                 updated++;
               }
             }
-            if (ucMatch && uc.entries && uc.entries[s.id]) {
-              const ent = uc.entries[s.id];
-              const hasUc = (Number(ent.pg) || 0) > 0 || (Number(ent.esai) || 0) > 0 || (Number(ent.half) || 0) > 0;
-              if (hasUc) {
-                const ucField = uc.jenis === 'UTS' ? 'uts' : 'uas';
-                bucket[s.id][ucField] = calcUtsUasScore(ent, uc);
+            ['UTS', 'UAS'].forEach(jns => {
+              const matches = allUc.filter(r =>
+                r.studentId === s.id
+                && r.jenis === jns
+                && (r.kelas === 'Semua Kelas' || r.kelas === activeKelas)
+                && r.mapel === activeMapel
+                && (r.semester || activeSem) === activeSem
+                && String(r.tahunAjaran || activeTa) === activeTa
+              ).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+              if (matches.length) {
+                bucket[s.id][jns === 'UTS' ? 'uts' : 'uas'] = matches[0].skor;
                 updated++;
               }
-            }
+            });
+            bucket[s.id].semester = activeSem;
+            bucket[s.id].tahunAjaran = activeTa;
+            bucket[s.id].tanggal = todayIso();
           });
           saveLocalState(); render();
           showToast(updated > 0 ? `Nilai ${activeMapel} (${activeKelas}) ditarik dari Rekap & UTS/UAS!` : `Entri siswa ${activeKelas} siap, belum ada data Rekap/UTS-UAS untuk ${activeMapel}.`);
@@ -10320,8 +11760,23 @@
 
         const btnRaporSaveDb = document.getElementById('btnRaporSaveDb');
         if (btnRaporSaveDb) btnRaporSaveDb.addEventListener('click', () => {
+          if (state.raporTab === 'mapel' || !state.raporTab) {
+            const activeKelas = state.raporFilter.kelas || state.settings.className;
+            const activeMapel = state.raporFilter.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
+            const bucket = getMapelRaporBucket(activeKelas, activeMapel);
+            const tgl = todayIso(), sem = state.settings.semester || 'Ganjil', ta = state.settings.tahunAjaran || '2026/2027';
+            Object.keys(bucket).forEach(sid => {
+              const row = bucket[sid];
+              if (row && typeof row === 'object' && calcRaporFinal(row) !== null) {
+                row.semester = sem;
+                row.tahunAjaran = ta;
+                row.tanggal = tgl;
+              }
+            });
+          }
           saveLocalState();
-          showToast('Data Rapor berhasil disimpan ke Rekap Rapor lokal!');
+          render();
+          showToast('Data Rapor berhasil disimpan ke Riwayat & Rekap lokal!');
         });
       }
 
@@ -10332,9 +11787,9 @@
         ucKelasEl.addEventListener('change', (e) => { state.utsUasCalc.kelas = e.target.value; render(); });
         document.getElementById('ucMapel').addEventListener('change', (e) => { state.utsUasCalc.mapel = e.target.value; render(); });
         const ucSem = document.getElementById('ucSemester');
-        if (ucSem) ucSem.addEventListener('change', (e) => { state.utsUasCalc.semester = e.target.value; saveLocalState(); });
+        if (ucSem) ucSem.addEventListener('change', (e) => { state.utsUasCalc.semester = e.target.value; saveLocalState(); render(); });
         const ucTa = document.getElementById('ucTahunAjaran');
-        if (ucTa) ucTa.addEventListener('change', (e) => { state.utsUasCalc.tahunAjaran = e.target.value; saveLocalState(); });
+        if (ucTa) ucTa.addEventListener('change', (e) => { state.utsUasCalc.tahunAjaran = e.target.value; saveLocalState(); render(); });
         const ucPreset = document.getElementById('ucPreset');
         if (ucPreset) ucPreset.addEventListener('change', (e) => {
           const val = e.target.value;
@@ -10352,18 +11807,28 @@
         const btnUcReset = document.getElementById('btnUcReset');
         if (btnUcReset) btnUcReset.addEventListener('click', () => {
           const uc = state.utsUasCalc;
-          const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
-          list.forEach(s => { uc.entries[s.id] = { pg: 0, esai: 0, half: 0 }; });
-          render(); showToast('Form penilaian direset ke 0');
+          openConfirmModal({
+            title: `Reset Form ${uc.jenis}?`,
+            message: `Kosongkan nilai form ${uc.jenis} untuk ${uc.mapel} · ${uc.kelas} (${uc.semester} ${uc.tahunAjaran})? Riwayat mapel/jenis lain tetap aman.`,
+            confirmText: 'Reset Form',
+            danger: true,
+            onConfirm: () => {
+              const activeKey = getUtsUasBucketKey(uc);
+              if (!uc.entriesByKey) uc.entriesByKey = {};
+              uc.entriesByKey[activeKey] = {};
+              if (uc.bucketMeta) delete uc.bucketMeta[activeKey];
+              saveLocalState(); render(); showToast(`Form ${uc.jenis} (${uc.mapel}) direset.`);
+            }
+          });
         });
         const updateUcRowDom = (sid) => {
-          const ent = state.utsUasCalc.entries[sid];
+          const uc = state.utsUasCalc;
+          const ent = getActiveUtsUasEntries(uc, false)[sid];
           const rated = isUcRated(ent);
-          const sc = calcUtsUasScore(ent, state.utsUasCalc);
+          const sc = calcUtsUasScore(ent, uc);
           const pred = rated ? getPredikatInfo(sc) : getPredikatInfo(null);
           ['ucRes_', 'ucResMob_'].forEach(pfx => { const el = document.getElementById(pfx + sid); if (el) el.textContent = rated ? sc.toFixed(1) : '—'; });
           ['ucPred_', 'ucPredMob_'].forEach(pfx => { const el = document.getElementById(pfx + sid); if (el) { el.textContent = pred.text; el.className = 'pred-badge ' + pred.cls; } });
-          const uc = state.utsUasCalc;
           const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
           const st = computeUtsUasStats(list, uc);
           const sr = document.getElementById('ucStatsRow');
@@ -10385,43 +11850,42 @@
         }));
         document.querySelectorAll('.uc-ent-inp').forEach(inp => inp.addEventListener('input', () => {
           const sid = inp.dataset.ucSid, f = inp.dataset.ucF;
-          if (!state.utsUasCalc.entries[sid]) state.utsUasCalc.entries[sid] = { pg: 0, esai: 0, half: 0 };
-          state.utsUasCalc.entries[sid][f] = Number(inp.value) || 0;
+          const entries = getActiveUtsUasEntries(state.utsUasCalc, true);
+          if (!entries[sid]) entries[sid] = { pg: 0, esai: 0, half: 0 };
+          entries[sid][f] = Number(inp.value) || 0;
           updateUcRowDom(sid);
           saveLocalState();
         }));
         document.getElementById('btnUcSave').addEventListener('click', () => {
           const uc = state.utsUasCalc;
-          saveLocalState();
-          showToast(`Nilai ${uc.jenis} (${uc.mapel}) tersimpan di perangkat!`);
+          const res = saveActiveUtsUasAll();
+          render();
+          const msg = res.savedCount > 0
+            ? `${res.savedCount} nilai ${uc.jenis} (${uc.mapel}) disimpan${res.syncedRapor > 0 ? ` & sinkron ke Rapor (${res.syncedRapor})` : ''}!`
+            : `Belum ada nilai ${uc.jenis} yang diisi untuk disimpan.`;
+          showToast(msg);
         });
         document.getElementById('btnUcCopyRapor').addEventListener('click', () => {
           const uc = state.utsUasCalc;
+          saveActiveUtsUasAll();
           const targetKelas = (!uc.kelas || uc.kelas === 'Semua Kelas') ? (state.settings.className || getManagedClasses()[0]) : uc.kelas;
-          const targetMapel = uc.mapel || (state.settings.mapel && state.settings.mapel[0]) || 'Umum';
-          const bucket = getMapelRaporBucket(targetKelas, targetMapel);
-          const field = uc.jenis === 'UTS' ? 'uts' : 'uas';
-          getClassStudents(targetKelas).forEach(s => {
-            const ent = uc.entries && uc.entries[s.id];
-            if (!ent) return;
-            const sc = calcUtsUasScore(ent, uc);
-            if (!bucket[s.id] || typeof bucket[s.id] !== 'object') bucket[s.id] = {};
-            bucket[s.id][field] = sc;
-          });
+          const targetMapel = (uc.mapel && uc.mapel !== 'Semua / Umum') ? uc.mapel : ((state.settings.mapel && state.settings.mapel[0]) || 'Umum');
           state.raporTab = 'mapel';
           state.raporFilter.kelas = targetKelas;
           state.raporFilter.mapel = targetMapel;
           state.view = 'rapor';
           saveLocalState();
-          render(); showToast(`Skor ${uc.jenis} (${targetMapel} - ${targetKelas}) disalin ke Olah Nilai Mapel!`);
+          render();
+          showToast(`Nilai ${uc.jenis} (${targetMapel} - ${targetKelas}) disimpan & dibuka di Olah Nilai Mapel!`);
         });
         const btnUcCsv = document.getElementById('btnUcCsv');
         if (btnUcCsv) btnUcCsv.addEventListener('click', () => {
           const uc = state.utsUasCalc;
+          const entries = getActiveUtsUasEntries(uc, false);
           const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
           const headers = ['No', 'NISN', 'Nama Peserta Didik', 'PG Benar', 'Essay Benar', '1/2 Benar', 'Skor ' + uc.jenis, 'Predikat'];
           const rows = list.map((s, i) => {
-            const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+            const ent = entries[s.id] || { pg: 0, esai: 0, half: 0 };
             const sc = calcUtsUasScore(ent, uc);
             return [i + 1, s.nisn || '-', s.nama, ent.pg, ent.esai, ent.half, sc.toFixed(1), getPredikatInfo(sc).text];
           });
@@ -10433,10 +11897,11 @@
         const btnUcPdf = document.getElementById('btnUcPdf');
         if (btnUcPdf) btnUcPdf.addEventListener('click', () => {
           const uc = state.utsUasCalc;
+          const entries = getActiveUtsUasEntries(uc, false);
           const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
           const headers = ['No', 'NISN', 'Nama Peserta Didik', 'PG', 'Essay', '1/2', 'Skor ' + uc.jenis, 'Predikat'];
           const rows = list.map((s, i) => {
-            const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+            const ent = entries[s.id] || { pg: 0, esai: 0, half: 0 };
             const sc = calcUtsUasScore(ent, uc);
             return [i + 1, s.nisn || '-', s.nama, ent.pg, ent.esai, ent.half, sc.toFixed(1), getPredikatInfo(sc).text];
           });
@@ -10448,9 +11913,10 @@
         const btnUcDrive = document.getElementById('btnUcDrive');
         if (btnUcDrive) btnUcDrive.addEventListener('click', () => {
           const uc = state.utsUasCalc;
+          const entries = getActiveUtsUasEntries(uc, false);
           const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
           const rows = [['Nama Siswa', 'Kelas', 'PG', 'Essay', '1/2', 'Skor ' + uc.jenis], ...list.map(s => {
-            const ent = uc.entries[s.id] || { pg: 0, esai: 0, half: 0 };
+            const ent = entries[s.id] || { pg: 0, esai: 0, half: 0 };
             return [s.nama, s.kelas || state.settings.className, ent.pg, ent.esai, ent.half, calcUtsUasScore(ent, uc).toFixed(1)];
           })];
           saveCsvToDrive(`Nilai_${uc.jenis}_${todayIso()}.csv`, rows, { title: `Nilai ${uc.jenis} Siap Dibagikan`, subtitle: `Nilai_${uc.jenis}_${todayIso()}.csv` });

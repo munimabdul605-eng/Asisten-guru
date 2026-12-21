@@ -3741,7 +3741,7 @@
           const k = String(keyFn(item) || '').trim();
           if (!k) return;
           if (!map.has(k)) {
-            map.set(k, JSON.parse(JSON.stringify(item)));
+            map.set(k, structuredClone(item));
             order.push(k);
           } else {
             const cur = map.get(k);
@@ -5416,7 +5416,7 @@
       const isObj = msg && typeof msg === 'object';
       const titleText = isObj ? String(msg.title || '') : String(msg || '');
       const subText = isObj ? String(msg.subtitle || '') : '';
-      el.innerHTML = '';
+      el.replaceChildren();
 
       const iconEl = document.createElement('div');
       iconEl.className = 'toast-icon';
@@ -5910,7 +5910,7 @@
         getWeightComponents();
         if (Object.keys(state.mapelRaporData || {}).length === 0 && state.raporRows && Object.keys(state.raporRows).length > 0) {
           const migKey = (state.settings.className || 'Kelas') + '||' + ((state.settings.mapel && state.settings.mapel[0]) || 'Umum');
-          state.mapelRaporData[migKey] = JSON.parse(JSON.stringify(state.raporRows));
+          state.mapelRaporData[migKey] = structuredClone(state.raporRows);
         }
         if (saved.smpFinalScores) state.smpFinalScores = saved.smpFinalScores;
         if (Array.isArray(saved.berkasCategories)) state.berkasCategories = saved.berkasCategories;
@@ -6334,7 +6334,7 @@
         } else {
           let nama = (namaIdx >= 0 && joined[namaIdx]) ? joined[namaIdx] : (joined.find(v => v && v.length > 2 && isNaN(Number(v)) && !/^(l|p|lk|pr)$/i.test(v)) || joined[0]);
           if (!nama || /^(no|nama|nama\s*peserta\s*didik|nisn|nipd|l\/p)$/i.test(nama.trim())) continue;
-          const rawNum = (nilaiIdx >= 0 && joined[nilaiIdx] !== '') ? joined[nilaiIdx] : joined.slice().reverse().find(v => v !== '' && !isNaN(Number(String(v).replace(',', '.'))));
+          const rawNum = (nilaiIdx >= 0 && joined[nilaiIdx] !== '') ? joined[nilaiIdx] : joined.findLast(v => v !== '' && !isNaN(Number(String(v).replace(',', '.'))));
           const parsedNum = rawNum !== undefined ? Number(String(rawNum).replace(',', '.')) : NaN;
           if (nama && !Number.isNaN(parsedNum)) rows.push({ nama, nilai: parsedNum });
         }
@@ -6593,7 +6593,7 @@
       document.getElementById('modalBackdrop').classList.add('hidden');
       const box = document.getElementById('modalBox');
       box.classList.remove('modal-box-lg');
-      box.innerHTML = '';
+      box.replaceChildren();
       if (typeof desktopLenisInstance !== 'undefined' && desktopLenisInstance) desktopLenisInstance.start();
     }
     document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
@@ -7210,7 +7210,7 @@
       const targetKey = getUtsUasBucketKey(uc);
       if (!uc.entriesByKey[targetKey] || typeof uc.entriesByKey[targetKey] !== 'object') uc.entriesByKey[targetKey] = {};
       legacyKeys.forEach(sid => {
-        if (!uc.entriesByKey[targetKey][sid]) uc.entriesByKey[targetKey][sid] = JSON.parse(JSON.stringify(legacy[sid]));
+        if (!uc.entriesByKey[targetKey][sid]) uc.entriesByKey[targetKey][sid] = structuredClone(legacy[sid]);
       });
       if (!uc.bucketMeta[targetKey]) {
         uc.bucketMeta[targetKey] = {
@@ -7506,7 +7506,7 @@
       if (!item) return null;
       const now = Date.now();
       if (mod === 'uts_uas') {
-        const prev = JSON.parse(JSON.stringify(item));
+        const prev = structuredClone(item);
         const mapel = values.mapel !== undefined ? values.mapel : (item.mapel || 'Umum');
         const jenis = values.jenis !== undefined ? values.jenis : (item.jenis || 'UAS');
         const pg = Math.max(0, Number(values.pg ?? item.pg) || 0);
@@ -8036,7 +8036,7 @@
       const back = () => { if (typeof onBack === 'function') onBack(); else closeModal(); };
 
       if (mod === 'uts_uas') {
-        const prev = JSON.parse(JSON.stringify(item));
+        const prev = structuredClone(item);
         openModal(`
           <div class="sec-head" style="margin-bottom:12px;">
             <div>

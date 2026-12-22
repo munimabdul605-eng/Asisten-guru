@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://script.google.com https://script.googleusercontent.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; frame-src https://accounts.google.com;" />
   <meta name="google-site-verification" content="V3JxXaGZI8Mjg0MkqNzM5sVKF5hp-gh5wvCGy8AM2Q4" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -1265,7 +1266,7 @@
     }
     .nilai-table th small {
       display: block;
-      font-size: 9.5px;
+      font-size:11px;
       font-weight: 600;
       color: var(--text-muted);
       margin-top: 2px;
@@ -2101,7 +2102,7 @@
         line-height: 1.18;
       }
       #app.is-home-view .hub-desc {
-        font-size: 10px;
+        font-size:11px;
         line-height: 1.22;
         margin-top: 2px;
         display: -webkit-box;
@@ -2110,7 +2111,7 @@
         overflow: hidden;
       }
       #app.is-home-view .hub-meta {
-        font-size: 9.5px;
+        font-size:11px;
         padding: 2.5px 7px;
       }
     }
@@ -3568,7 +3569,7 @@
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span>ID Perangkat</span>
-            <strong id="licDeviceIdText" style="font-family:monospace;color:var(--text-main);font-size:10.5px;word-break:break-all;text-align:right;"></strong>
+            <strong id="licDeviceIdText" style="font-family:monospace;color:var(--text-main);font-size:11px;word-break:break-all;text-align:right;"></strong>
           </div>
         </div>
         <div id="licFormPanel" style="display:flex;flex-direction:column;gap:12px;">
@@ -3639,6 +3640,7 @@
       role: (_initSavedP2p && _initSavedP2p.role) || 'host',
       status: _initSavedP2p ? 'waiting' : 'idle', // 'idle' | 'connecting' | 'hosting' | 'waiting' | 'connected'
       code: (_initSavedP2p && _initSavedP2p.code) || '',
+      secret: (_initSavedP2p && _initSavedP2p.secret) || '',
       brokerIndex: (_initSavedP2p && Number.isInteger(_initSavedP2p.brokerIndex)) ? _initSavedP2p.brokerIndex : 0,
       client: null,
       topic: '',
@@ -3728,8 +3730,19 @@
         customRecords: state.customRecords,
         utsUasCalc: state.utsUasCalc,
         riwayatUtsUas: state.riwayatUtsUas,
-        kasExpenses: state.kasExpenses
+        kasExpenses: state.kasExpenses,
+        deletedKeys: state.deletedKeys || {}
       };
+    }
+
+    function markDeletedKey(bucket, key) {
+      if (!bucket || !key) return;
+      if (!state.deletedKeys || typeof state.deletedKeys !== 'object') state.deletedKeys = {};
+      state.deletedKeys[`${bucket}:${key}`] = Date.now();
+    }
+    function clearDeletedKey(bucket, key) {
+      if (!state.deletedKeys || !bucket || !key) return;
+      delete state.deletedKeys[`${bucket}:${key}`];
     }
 
     function mergeByKeyUnique(arrA, arrB, keyFn, preferB, itemMerger) {
@@ -3809,31 +3822,31 @@
       const mergedTodayAtt = mergeByKeyUnique(
         a.todayAttendance,
         b.todayAttendance,
-        (r) => r.id || `${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`,
+        (r) => (r.studentId && r.mapel) ? `${r.tanggal || ''}|${r.kelas || ''}|${r.studentId}|${r.mapel}` : (r.id || ''),
         remoteNewer
       );
       const mergedRekapAbs = mergeByKeyUnique(
         a.rekapAbsensi,
         b.rekapAbsensi,
-        (r) => r.id || `${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`,
+        (r) => (r.tanggal && r.studentId) ? `${r.tanggal}|${r.kelas || ''}|${r.studentId}|${r.mapel || ''}` : (r.id || ''),
         remoteNewer
       );
       const mergedRekapNilai = mergeByKeyUnique(
         a.rekapNilai,
         b.rekapNilai,
-        (r) => r.id || `${r.tanggal || ''}|${r.studentId || ''}|${r.mapel || ''}`,
+        (r) => (r.tanggal && r.studentId) ? `${r.tanggal}|${r.kelas || ''}|${r.studentId}|${r.mapel || ''}|${r.metode || ''}` : (r.id || ''),
         remoteNewer
       );
       const mergedRiwayatUtsUas = mergeByKeyUnique(
         a.riwayatUtsUas,
         b.riwayatUtsUas,
-        (r) => r.id || `${r.kelas || ''}|${r.mapel || ''}|${r.jenis || ''}|${r.semester || ''}|${r.tahunAjaran || ''}|${r.studentId || ''}`,
+        (r) => (r.studentId && r.mapel && r.jenis) ? `${r.kelas || ''}|${r.mapel}|${r.jenis}|${r.semester || ''}|${r.tahunAjaran || ''}|${r.studentId}` : (r.id || ''),
         remoteNewer
       );
       const mergedKas = mergeByKeyUnique(
         a.kasExpenses,
         b.kasExpenses,
-        (r) => r.id || `${r.tanggal || r.date || ''}|${r.ket || r.title || ''}|${r.nominal || r.amount || 0}`,
+        (r) => (r.tanggal || r.date) ? `${r.tanggal || r.date}|${r.ket || r.title || ''}|${r.nominal || r.amount || 0}` : (r.id || ''),
         remoteNewer
       );
       const mergedBerkasCat = mergeByKeyUnique(
@@ -3881,16 +3894,27 @@
         return da >= db ? (da || db || todayIso()) : db;
       };
 
+      const mergedDeleted = { ...(a.deletedKeys || {}) };
+      Object.entries(b.deletedKeys || {}).forEach(([dk, ts]) => {
+        if (!mergedDeleted[dk] || Number(ts) > Number(mergedDeleted[dk])) mergedDeleted[dk] = Number(ts) || Date.now();
+      });
+      const isDel = (bucket, k) => Boolean(k && mergedDeleted[`${bucket}:${k}`]);
+      const cleanStudents = mergedStudents.filter(s => !isDel('student', s.id));
+      const cleanTodayAtt = mergedTodayAtt.filter(r => !isDel('absensi', `${r.tanggal || ''}|${r.kelas || ''}|${r.studentId || ''}|${r.mapel || 'Absensi Harian'}`));
+      const cleanRekapAbs = mergedRekapAbs.filter(r => !isDel('absensi', `${r.tanggal || ''}|${r.kelas || ''}|${r.studentId || ''}|${r.mapel || 'Absensi Harian'}`));
+      const cleanRekapNilai = mergedRekapNilai.filter(r => !isDel('nilai', `${r.tanggal || ''}|${r.kelas || ''}|${r.studentId || ''}|${r.mapel || ''}|${r.metode || ''}`));
+      const cleanRiwayatUts = mergedRiwayatUtsUas.filter(r => !isDel('uts_uas', `${r.kelas || ''}|${r.mapel || ''}|${r.jenis || ''}|${r.semester || ''}|${r.tahunAjaran || ''}|${r.studentId || ''}`));
+
       return {
         ...(remoteNewer ? a : b),
         ...(remoteNewer ? b : a),
         darkMode: typeof a.darkMode === 'boolean' ? a.darkMode : Boolean(b.darkMode),
         settings: mergedSettings,
-        students: mergedStudents,
+        students: cleanStudents,
         todayAttendanceDate: pickDate(),
-        todayAttendance: mergedTodayAtt,
-        rekapAbsensi: mergedRekapAbs,
-        rekapNilai: mergedRekapNilai,
+        todayAttendance: cleanTodayAtt,
+        rekapAbsensi: cleanRekapAbs,
+        rekapNilai: cleanRekapNilai,
         kasExpenses: mergedKas,
         berkasCategories: mergedBerkasCat,
         customRecords: mergedCustomRecords,
@@ -3901,7 +3925,8 @@
         smpFinalScores: deepMergeRecordMap(a.smpFinalScores, b.smpFinalScores, remoteNewer),
         rubrics: deepMergeRecordMap(a.rubrics, b.rubrics, remoteNewer),
         utsUasCalc: deepMergeRecordMap(a.utsUasCalc, b.utsUasCalc, remoteNewer),
-        riwayatUtsUas: mergedRiwayatUtsUas
+        riwayatUtsUas: cleanRiwayatUts,
+        deletedKeys: mergedDeleted
       };
     }
 
@@ -3958,7 +3983,7 @@
         document.head.appendChild(s);
       });
     }
-    async function connectGoogleDrive() {
+    async function connectGoogleDrive(afterMode = 'manual') {
       if (!navigator.onLine) {
         showToast('Hubungkan internet untuk menghubungkan Google Drive.');
         return;
@@ -4022,7 +4047,7 @@
         });
         showToast('Google Drive berhasil terhubung!');
         render();
-        await syncWithGoogleDrive('manual');
+        await syncWithGoogleDrive(['push', 'pull', 'manual'].includes(afterMode) ? afterMode : 'manual');
       } catch (err) {
         showToast((err && err.message) || 'Gagal menghubungkan Google Drive.');
       }
@@ -4390,32 +4415,42 @@
       return out;
     }
 
-    async function deriveP2pAesKey(code) {
-      const k = String(code || '');
+    function genP2pSecret() {
+      const buf = crypto.getRandomValues(new Uint8Array(16));
+      return Array.from(buf).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function deriveP2pAesKey(code, secret = '') {
+      const s = String(secret || '');
+      const k = String(code || '') + (s ? ':' + s : '');
       if (p2pKeyCache.has(k)) return p2pKeyCache.get(k);
       const enc = new TextEncoder();
-      const hash = await crypto.subtle.digest('SHA-256', enc.encode('AG_SYNC_V1:' + k));
+      const material = s ? ('AG_SYNC_V2:' + k) : ('AG_SYNC_V1:' + String(code || ''));
+      const hash = await crypto.subtle.digest('SHA-256', enc.encode(material));
       const imported = await crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
       p2pKeyCache.set(k, imported);
       return imported;
     }
 
-    async function encryptP2pPayload(code, obj) {
-      const key = await deriveP2pAesKey(code);
+    async function encryptP2pPayload(code, obj, secret = '') {
+      const useSecret = secret || p2pState.secret || '';
+      const key = await deriveP2pAesKey(code, useSecret);
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const plainBytes = new TextEncoder().encode(JSON.stringify(obj));
       const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes);
       return JSON.stringify({
-        v: 1,
+        v: useSecret ? 2 : 1,
         iv: p2pBytesToBase64(iv),
         ct: p2pBytesToBase64(new Uint8Array(cipherBuf))
       });
     }
 
-    async function decryptP2pPayload(code, rawStr) {
+    async function decryptP2pPayload(code, rawStr, secret = '') {
       const parsed = JSON.parse(rawStr);
-      if (!parsed || parsed.v !== 1 || !parsed.iv || !parsed.ct) throw new Error('Format terenkripsi tidak valid');
-      const key = await deriveP2pAesKey(code);
+      if (!parsed || (parsed.v !== 1 && parsed.v !== 2) || !parsed.iv || !parsed.ct) throw new Error('Format terenkripsi tidak valid');
+      const useSecret = parsed.v === 2 ? (secret || p2pState.secret || '') : '';
+      if (parsed.v === 2 && !useSecret) throw new Error('Gunakan Scan QR untuk dekripsi sesi aman');
+      const key = await deriveP2pAesKey(code, useSecret);
       const iv = p2pBase64ToBytes(parsed.iv);
       const ct = p2pBase64ToBytes(parsed.ct);
       const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
@@ -4655,6 +4690,7 @@
           enabled: true,
           role: p2pState.role || 'host',
           code: p2pState.code,
+          secret: p2pState.secret || '',
           brokerIndex: p2pState.brokerIndex,
           senderId: p2pState.senderId,
           rev: p2pState.rev,
@@ -4717,6 +4753,7 @@
           enabled: true,
           role: p2pState.role || 'guest',
           code: p2pState.code,
+          secret: p2pState.secret || '',
           brokerIndex: p2pState.brokerIndex,
           senderId: p2pState.senderId,
           rev: p2pState.rev,
@@ -4741,11 +4778,13 @@
       if (!navigator.onLine) { showToast('Hubungkan internet untuk membuat kode sambung.'); return; }
       cleanupP2pHandles();
       const code = String(Math.floor(100000 + Math.random() * 900000));
+      const secret = genP2pSecret();
       const topic = 'asistenguru/v1/sync/' + code;
       const presenceTopic = topic + '/presence';
       p2pState.tab = 'host';
       p2pState.role = 'host';
       p2pState.code = code;
+      p2pState.secret = secret;
       p2pState.brokerIndex = 0;
       p2pState.peerOnline = false;
       p2pState.peerLastSeenAt = 0;
@@ -4778,6 +4817,7 @@
             enabled: true,
             role: 'host',
             code,
+            secret,
             brokerIndex,
             senderId: p2pState.senderId,
             rev: p2pState.rev || 0,
@@ -4799,10 +4839,11 @@
 
     async function connectP2pGuest(rawCode, targetBrokerIndex = 0) {
       const rawStr = String(rawCode || '').trim();
-      const mFull = rawStr.match(/(?:AGSYNC\|)?(\d{6})(?:\|b(\d+))?/i);
+      const mFull = rawStr.match(/(?:AGSYNC\|)?(\d{6})(?:\|([0-9a-f]{16,64}))?(?:\|b(\d+))?/i);
       const clean = mFull ? mFull[1] : rawStr.replace(/\D/g, '').slice(0, 6);
-      const parsedBrokerIdx = (mFull && mFull[2] !== undefined) ? Number(mFull[2]) : targetBrokerIndex;
-      if (clean.length !== 6) { showToast('Masukkan 6 digit kode sambung.'); return; }
+      const parsedSecret = (mFull && mFull[2]) ? mFull[2] : '';
+      const parsedBrokerIdx = (mFull && mFull[3] !== undefined) ? Number(mFull[3]) : targetBrokerIndex;
+      if (clean.length !== 6) { showToast('Masukkan 6 digit kode sambung atau Scan QR.'); return; }
       if (!navigator.onLine) { showToast('Hubungkan internet untuk menyambung perangkat.'); return; }
       cleanupP2pHandles();
       const preferredIdx = Number(parsedBrokerIdx) === 1 ? 1 : 0;
@@ -4811,6 +4852,7 @@
       p2pState.tab = 'guest';
       p2pState.role = 'guest';
       p2pState.code = clean;
+      p2pState.secret = parsedSecret;
       p2pState.brokerIndex = preferredIdx;
       p2pState.peerOnline = false;
       p2pState.peerLastSeenAt = 0;
@@ -4871,6 +4913,7 @@
 
       const savedBrokerIdx = Number.isInteger(sess.brokerIndex) ? sess.brokerIndex : 0;
       p2pState.code = String(sess.code);
+      p2pState.secret = sess.secret || '';
       p2pState.role = sess.role || 'guest';
       p2pState.tab = sess.role || 'guest';
       p2pState.brokerIndex = savedBrokerIdx;
@@ -4966,14 +5009,16 @@
 
     function disconnectP2p(wipeLocal = false) {
       if (p2pState.client && p2pState.client.connected && p2pState.topic && p2pState.code) {
+        try { p2pState.client.publish(p2pState.topic, '', { qos: 1, retain: true }); } catch (e) {}
         publishP2pPresence('offline').catch(() => {});
       }
       cleanupP2pHandles();
-      p2pKeyCache.delete(String(p2pState.code || ''));
+      p2pKeyCache.clear();
       clearP2pSession();
       p2pState.status = 'idle';
       p2pState.role = 'host';
       p2pState.code = '';
+      p2pState.secret = '';
       p2pState.brokerIndex = 0;
       p2pState.rev = 0;
       p2pState.lastHash = '';
@@ -5179,7 +5224,7 @@
             <button type="button" data-replace-dev="${escapeHtml(d.id)}" class="lic-dev-opt" style="width:100%;text-align:left;padding:10px 12px;border-radius:14px;border:2px solid ${isSel ? 'var(--sky-cta)' : 'var(--border)'};background:${isSel ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:inherit;">
               <div style="min-width:0;">
                 <div style="font-size:12.5px;font-weight:800;">${escapeHtml(d.label || 'Perangkat')}</div>
-                <div style="font-size:10.5px;color:var(--text-sub);margin-top:2px;">Terakhir aktif: ${escapeHtml(formatDeviceLastSeen(d.lastSeenAt))} &middot; <span style="font-family:monospace;">${escapeHtml(shortId)}</span></div>
+                <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">Terakhir aktif: ${escapeHtml(formatDeviceLastSeen(d.lastSeenAt))} &middot; <span style="font-family:monospace;">${escapeHtml(shortId)}</span></div>
               </div>
               <span style="width:18px;height:18px;border-radius:50%;border:2px solid ${isSel ? 'var(--sky-cta)' : 'var(--text-muted)'};background:${isSel ? 'var(--sky-cta)' : 'transparent'};flex-shrink:0;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;">${isSel ? '✓' : ''}</span>
             </button>
@@ -5396,6 +5441,7 @@
       tabunganKelas: 'Semua Kelas',
       tabunganSearch: '',
       kasExpenses: [],
+      deletedKeys: {},
       berkasCategories: [],
       activeBerkasId: '',
       customRecords: []
@@ -5923,6 +5969,7 @@
           migrateLegacyUtsUasEntries(state.utsUasCalc);
         }
         if (Array.isArray(saved.kasExpenses)) state.kasExpenses = saved.kasExpenses;
+        if (saved.deletedKeys && typeof saved.deletedKeys === 'object') state.deletedKeys = saved.deletedKeys;
       } catch (e) {}
     }
     function rowsToCsvString(rows) {
@@ -6446,7 +6493,7 @@
           if (fill) cells.push(`<rect x="${c * 10 + 10}" y="${r * 10 + 10}" width="9" height="9" rx="1.5" fill="#111317"/>`);
         }
       }
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" style="width:168px;height:168px;margin:0 auto;display:block;background:#fff;border-radius:16px;padding:8px;border:1px solid #EEF0F4;">${cells.join('')}</svg><div style="font-size:10px;color:var(--butter-text);margin-top:4px;">Mode offline: library QR belum termuat</div>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" style="width:168px;height:168px;margin:0 auto;display:block;background:#fff;border-radius:16px;padding:8px;border:1px solid #EEF0F4;">${cells.join('')}</svg><div style="font-size:11px;color:var(--butter-text);margin-top:4px;">Mode offline: library QR belum termuat</div>`;
     }
 
 
@@ -6500,8 +6547,8 @@
       const initials = shortN.replace(/^(Ibu|Bpk\.?|Bapak)\s+/i, '').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'GR';
       const av = document.getElementById('headerAvatar');
       if (av) {
-        if (state.settings.photoDataUrl) {
-          av.innerHTML = `<img src="${state.settings.photoDataUrl}" alt="Foto Guru"/>`;
+        if (state.settings.photoDataUrl && /^data:image\//i.test(String(state.settings.photoDataUrl))) {
+          av.innerHTML = `<img src="${escapeHtml(state.settings.photoDataUrl)}" alt="Foto Guru"/>`;
         } else {
           av.textContent = initials;
         }
@@ -6749,6 +6796,49 @@
       return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
     }
 
+    function getScopedTodayAbsenRows(kelas = null, mapel = null, tanggal = null) {
+      const targetKelas = kelas || (state.absenFilter && state.absenFilter.kelas) || state.settings.className;
+      const targetMapel = mapel || (state.absenFilter && state.absenFilter.mapel) || 'Seluruh Mapel';
+      const targetDate = tanggal || (state.absenFilter && state.absenFilter.tanggal) || todayIso();
+      const matchScope = (row, fallbackDate) => {
+        const st = state.students.find(s => s.id === row.studentId);
+        const rowKelas = row.kelas || (st && st.kelas) || state.settings.className;
+        const rowDate = row.tanggal || fallbackDate;
+        const matchKelas = targetKelas === 'Semua Kelas' || rowKelas === targetKelas;
+        const matchMapel = targetMapel === 'Seluruh Mapel' || row.mapel === targetMapel;
+        return matchKelas && matchMapel && rowDate === targetDate;
+      };
+      const merged = [];
+      const seen = new Set();
+      const keyOf = (row, fallbackDate) => {
+        const st = state.students.find(s => s.id === row.studentId);
+        const rowKelas = row.kelas || (st && st.kelas) || state.settings.className;
+        const rowDate = row.tanggal || fallbackDate;
+        return `${rowDate}|${rowKelas}|${row.studentId}|${row.mapel || 'Absensi Harian'}`;
+      };
+      (state.todayAttendance || []).forEach(row => {
+        const fb = state.todayAttendanceDate || todayIso();
+        if (matchScope(row, fb)) {
+          const k = keyOf(row, fb);
+          if (!seen.has(k)) {
+            seen.add(k);
+            merged.push(row);
+          }
+        }
+      });
+      (state.rekapAbsensi || []).forEach(row => {
+        const fb = row.tanggal || todayIso();
+        if (matchScope(row, fb)) {
+          const k = keyOf(row, fb);
+          if (!seen.has(k)) {
+            seen.add(k);
+            merged.push(Object.assign({}, row, { jam: row.jam || '-', _fromRekap: true }));
+          }
+        }
+      });
+      return merged;
+    }
+
     function renderAbsen() {
       const kelasOpts = getManagedClasses();
       const activeKelas = kelasOpts.includes(state.absenFilter.kelas) ? state.absenFilter.kelas : kelasOpts[0];
@@ -6758,10 +6848,10 @@
       const isBackdate = activeDate !== todayIso();
       const mapelOpts = ['Seluruh Mapel', ...getMapelForClass(activeKelas)];
       const q = state.absenFilter.search.toLowerCase();
-      const filteredRows = state.todayAttendance.filter(row => {
+      const scopeRows = getScopedTodayAbsenRows(activeKelas, state.absenFilter.mapel, activeDate);
+      const filteredRows = scopeRows.filter(row => {
         const st = state.students.find(s => s.id === row.studentId);
-        const rowKelas = row.kelas || (st && st.kelas) || state.settings.className;
-        return rowKelas === activeKelas && (!q || (st && st.nama.toLowerCase().includes(q))) && (state.absenFilter.mapel === 'Seluruh Mapel' || row.mapel === state.absenFilter.mapel);
+        return (!q || (st && st.nama.toLowerCase().includes(q)));
       });
       const absentRows = filteredRows.filter(row => row.status !== 'H');
       const stStyle = {
@@ -6771,7 +6861,7 @@
         A: 'background:var(--danger-bg);color:var(--danger-text);'
       };
       const stName = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' };
-      const hasAttendance = state.todayAttendance.length > 0;
+      const hasAttendance = scopeRows.length > 0;
 
       return `
         <div class="rk-filter-grid">
@@ -6818,15 +6908,20 @@
               </div>
             ` : `
               <div class="ed-list">
-                ${filteredRows.map(row => {
+                ${filteredRows.map((row, rIdx) => {
                   const st = state.students.find(s => s.id === row.studentId);
+                  const rowTgl = row.tanggal || activeDate;
+                  const rowKelas = row.kelas || (st && st.kelas) || activeKelas;
                   return `
                     <div class="ed-row filled">
-                      <div>
+                      <div style="min-width:0;flex:1;">
                         <div style="font-size:13px;font-weight:700;">${escapeHtml(st ? st.nama : row.studentId)}</div>
-                        <div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(row.mapel)} · ${escapeHtml(row.jam)} ${row.ket && row.ket !== '-' ? '· ' + escapeHtml(row.ket) : ''}</div>
+                        <div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(row.mapel)} · ${escapeHtml(row.jam || '-')} ${row.ket && row.ket !== '-' ? '· ' + escapeHtml(row.ket) : ''}</div>
                       </div>
-                      <span style="font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;${stStyle[row.status]}">${stName[row.status]}</span>
+                      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                        <span style="font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;${stStyle[row.status]}">${stName[row.status]}</span>
+                        <button type="button" class="pill-btn btn-absen-preview-edit" data-sid="${escapeHtml(row.studentId)}" data-tgl="${escapeHtml(rowTgl)}" data-kelas="${escapeHtml(rowKelas)}" data-mapel="${escapeHtml(row.mapel || 'Absensi Harian')}" style="padding:4px 10px;font-size:11px;min-height:28px;">Edit</button>
+                      </div>
                     </div>
                   `;
                 }).join('')}
@@ -6849,7 +6944,7 @@
                       <div style="min-width:0;">
                         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                           <span style="font-size:13px;font-weight:700;">${escapeHtml(st ? st.nama : row.studentId)}</span>
-                          <span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;${stStyle[row.status]}">${stName[row.status]}</span>
+                          <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;${stStyle[row.status]}">${stName[row.status]}</span>
                         </div>
                         <div style="font-size:11px;color:var(--text-sub);font-weight:600;margin-top:2px;">${escapeHtml(row.mapel)}${row.ket && row.ket !== '-' ? ' · ' + escapeHtml(row.ket) : ''}</div>
                       </div>
@@ -6907,7 +7002,7 @@
               <button type="button" data-scan-id="${s.id}" class="scan-sim-btn ed-row filled clickable" style="${isHadir ? 'background:var(--mint-card);' : ''}">
                 <div>
                   <div style="font-size:12.5px;font-weight:700;">${escapeHtml(s.nama)}</div>
-                  <div style="font-size:10.5px;color:var(--text-sub);">${s.id} · NISN ${s.nisn}</div>
+                  <div style="font-size:11px;color:var(--text-sub);">${s.id} · NISN ${s.nisn}</div>
                 </div>
                 <span class="${isHadir ? 'mint-btn' : (rec ? 'pill-btn' : 'dark-pill')}" style="padding:6px 12px;font-size:11px;">${isHadir ? 'Terscan ✓' : (rec ? stLabel + ' · Tap Hadir' : 'Scan')}</span>
               </button>
@@ -6934,8 +7029,9 @@
                 const match = state.students.find(s => decodedText.includes(s.id) || decodedText.includes(s.nisn));
                 if (match) {
                   const now = new Date().toTimeString().slice(0, 5) + ' WIB';
-                  const idx = state.todayAttendance.findIndex(r => r.studentId === match.id && r.mapel === activeMapel);
-                  const rec = { studentId: match.id, kelas: state.absenFilter.kelas, mapel: activeMapel, status: 'H', ket: 'Via Kamera QR', jam: now };
+                  const activeDate = state.absenFilter.tanggal || todayIso();
+                  const idx = state.todayAttendance.findIndex(r => r.studentId === match.id && r.mapel === activeMapel && (r.tanggal || state.todayAttendanceDate || todayIso()) === activeDate);
+                  const rec = { tanggal: activeDate, studentId: match.id, kelas: state.absenFilter.kelas, mapel: activeMapel, status: 'H', ket: 'Via Kamera QR', jam: now };
                   if (idx >= 0) state.todayAttendance[idx] = rec; else state.todayAttendance.unshift(rec);
                   showToast(`Scan berhasil: ${match.nama} (Hadir)`);
                   closeModal(); render();
@@ -6955,8 +7051,9 @@
         btn.addEventListener('click', () => {
           const sid = btn.dataset.scanId;
           const now = new Date().toTimeString().slice(0, 5) + ' WIB';
-          const idx = state.todayAttendance.findIndex(r => r.studentId === sid && r.mapel === activeMapel);
-          const rec = { studentId: sid, kelas: state.absenFilter.kelas, mapel: activeMapel, status: 'H', ket: 'Via Scan QR', jam: now };
+          const activeDate = state.absenFilter.tanggal || todayIso();
+          const idx = state.todayAttendance.findIndex(r => r.studentId === sid && r.mapel === activeMapel && (r.tanggal || state.todayAttendanceDate || todayIso()) === activeDate);
+          const rec = { tanggal: activeDate, studentId: sid, kelas: state.absenFilter.kelas, mapel: activeMapel, status: 'H', ket: 'Via Scan QR', jam: now };
           if (idx >= 0) state.todayAttendance[idx] = rec; else state.todayAttendance.push(rec);
           showToast('QR terbaca: Hadir tercatat!');
           openScanQrModal(); render();
@@ -6972,7 +7069,8 @@
         : (classMapels[0] || state.settings.mapel[0] || 'Umum');
       const loadDraftForMapel = (mp) => {
         state.students.forEach(s => {
-          const existing = state.todayAttendance.find(r => r.studentId === s.id && r.mapel === mp);
+          const activeDate = state.absenFilter.tanggal || todayIso();
+          const existing = state.todayAttendance.find(r => r.studentId === s.id && r.mapel === mp && (r.tanggal || state.todayAttendanceDate || todayIso()) === activeDate);
           state.manualDraft[s.id] = { status: existing ? existing.status : 'H', ket: existing && existing.ket !== '-' ? existing.ket : '' };
         });
       };
@@ -7052,11 +7150,12 @@
         }));
         document.getElementById('btnSaveManualAbsen').addEventListener('click', () => {
           const now = new Date().toTimeString().slice(0, 5) + ' WIB';
-          state.todayAttendanceDate = todayIso();
+          const activeDate = state.absenFilter.tanggal || todayIso();
+          if (activeDate === todayIso()) state.todayAttendanceDate = activeDate;
           studentsList.forEach(s => {
             const d = state.manualDraft[s.id] || { status: 'H', ket: '' };
-            const idx = state.todayAttendance.findIndex(r => r.studentId === s.id && r.mapel === selectedMapel);
-            const rec = { studentId: s.id, kelas: s.kelas || activeClass, mapel: selectedMapel, status: d.status, ket: d.status === 'H' ? '-' : (d.ket || '-'), jam: now };
+            const idx = state.todayAttendance.findIndex(r => r.studentId === s.id && r.mapel === selectedMapel && (r.tanggal || state.todayAttendanceDate || todayIso()) === activeDate);
+            const rec = { tanggal: activeDate, studentId: s.id, kelas: s.kelas || activeClass, mapel: selectedMapel, status: d.status, ket: d.status === 'H' ? '-' : (d.ket || '-'), jam: now };
             if (idx >= 0) state.todayAttendance[idx] = rec; else state.todayAttendance.push(rec);
           });
           closeModal(); render(); showToast('Absensi manual berhasil disimpan!');
@@ -7073,14 +7172,14 @@
           <div class="sec-head" style="margin-bottom:0;">
             <span style="font-size:13.5px;font-weight:800;color:${txtVar};">${title}</span>
             <div class="seg-bar" style="grid-template-columns:1fr 1fr;padding:3px;background:var(--sheet-bg);">
-              <button type="button" data-rb-key="${key}" data-rb-mode="likert" class="rb-mode-btn seg-btn ${rb.mode === 'likert' ? 'active' : ''}" style="padding:4px 9px;font-size:10px;">Likert</button>
-              <button type="button" data-rb-key="${key}" data-rb-mode="angka" class="rb-mode-btn seg-btn ${rb.mode === 'angka' ? 'active' : ''}" style="padding:4px 9px;font-size:10px;">Angka</button>
+              <button type="button" data-rb-key="${key}" data-rb-mode="likert" class="rb-mode-btn seg-btn ${rb.mode === 'likert' ? 'active' : ''}" style="padding:4px 9px;font-size:11px;">Likert</button>
+              <button type="button" data-rb-key="${key}" data-rb-mode="angka" class="rb-mode-btn seg-btn ${rb.mode === 'angka' ? 'active' : ''}" style="padding:4px 9px;font-size:11px;">Angka</button>
             </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;">
             ${rb.indicators.map((ind, idx) => `
               <div style="display:flex;align-items:center;gap:6px;">
-                <span style="font-size:10.5px;font-weight:800;color:var(--text-sub);width:14px;">${idx + 1}.</span>
+                <span style="font-size:11px;font-weight:800;color:var(--text-sub);width:14px;">${idx + 1}.</span>
                 <input type="text" data-rb-ind-key="${key}" data-rb-ind-idx="${idx}" value="${escapeHtml(ind)}" class="rb-ind-input ed-input" style="padding:7px 10px;font-size:11.5px;background:var(--sheet-bg);"/>
                 ${rb.indicators.length > 1 ? `<button type="button" data-rb-del-key="${key}" data-rb-del-idx="${idx}" class="rb-del-btn icon-circle" style="width:28px;height:28px;font-size:14px;color:var(--danger-text);">&times;</button>` : ''}
               </div>
@@ -8009,6 +8108,7 @@
     function deleteHistoryItem(mod, item) {
       if (!item) return;
       if (mod === 'uts_uas') {
+        markDeletedKey('uts_uas', `${item.kelas || ''}|${item.mapel || ''}|${item.jenis || ''}|${item.semester || ''}|${item.tahunAjaran || ''}|${item.studentId || ''}`);
         state.riwayatUtsUas = (state.riwayatUtsUas || []).filter(x =>
           !(x.id === item.id || (x.kelas === item.kelas && x.mapel === item.mapel && x.jenis === item.jenis && x.semester === item.semester && String(x.tahunAjaran) === String(item.tahunAjaran) && x.studentId === item.studentId))
         );
@@ -8017,9 +8117,21 @@
           delete state.utsUasCalc.entriesByKey[bKey][item.studentId];
         }
       } else if (mod === 'nilai') {
+        markDeletedKey('nilai', `${item.tanggal || ''}|${item.kelas || ''}|${item.studentId || ''}|${item.mapel || ''}|${item.metode || ''}`);
         state.rekapNilai = (state.rekapNilai || []).filter(x => x !== item && (!item.id || x.id !== item.id));
       } else if (mod === 'absensi') {
+        const delTgl = item.tanggal || state.todayAttendanceDate || todayIso();
+        const delMp = item.mapel || 'Absensi Harian';
+        const delKelas = item.kelas || '';
+        markDeletedKey('absensi', `${delTgl}|${delKelas}|${item.studentId || ''}|${delMp}`);
         state.rekapAbsensi = (state.rekapAbsensi || []).filter(x => x !== item && (!item.id || x.id !== item.id));
+        state.todayAttendance = (state.todayAttendance || []).filter(t => {
+          const tTgl = t.tanggal || state.todayAttendanceDate || todayIso();
+          const tMp = t.mapel || 'Absensi Harian';
+          const tKelas = t.kelas || '';
+          const sameKelas = !delKelas || !tKelas || tKelas === delKelas;
+          return !(t.studentId === item.studentId && tTgl === delTgl && tMp === delMp && sameKelas);
+        });
       } else if (mod === 'rapor') {
         if (state.mapelRaporData && state.mapelRaporData[item.bucketKey]) {
           delete state.mapelRaporData[item.bucketKey][item.studentId];
@@ -8187,12 +8299,29 @@
           document.getElementById('ehKet').addEventListener('input', (e) => { selKet = e.target.value; });
           document.getElementById('ehSave').addEventListener('click', () => {
             syncAbsDraft();
+            const oldTgl = item.tanggal || state.todayAttendanceDate || todayIso();
+            const oldMp = item.mapel || 'Absensi Harian';
+            const oldKelas = item.kelas || cls || '';
+            const nextKet = selSt === 'H' && !selKet.trim() ? '-' : (selKet.trim() || '-');
             item.id = item.id || ('ra-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
             item.status = selSt;
             item.tanggal = selTgl;
             item.bulan = isoToBulan(selTgl);
             item.mapel = selMp;
-            item.ket = selSt === 'H' && !selKet.trim() ? '-' : (selKet.trim() || '-');
+            item.ket = nextKet;
+            // Sync back to preview list in Absen tab
+            (state.todayAttendance || []).forEach(t => {
+              const tTgl = t.tanggal || state.todayAttendanceDate || todayIso();
+              const tMp = t.mapel || 'Absensi Harian';
+              const tKelas = t.kelas || '';
+              const sameKelas = !oldKelas || !tKelas || tKelas === oldKelas;
+              if (t.studentId === item.studentId && tTgl === oldTgl && tMp === oldMp && sameKelas) {
+                t.status = selSt;
+                t.tanggal = selTgl;
+                t.mapel = selMp;
+                t.ket = nextKet;
+              }
+            });
             saveLocalState(); render();
             showToast('Absensi diperbarui.');
             back();
@@ -8489,7 +8618,7 @@
               <span class="sec-meta">${mode === 'absensi' && absView === 'summary' ? `${absSummary.totalSessions} sesi · ${absSummary.rows.length} siswa` : `${rows.length} baris`}</span>
             </div>
             ${mode === 'absensi' && absView === 'summary' ? (
-              absSummary.rows.length === 0 ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data siswa untuk filter ini.</div>` : `
+              (absSummary.totalSessions === 0 || absSummary.rows.length === 0) ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data absensi untuk filter ini.</div>` : `
                 <div class="rk-desk-only ed-table-wrap">
                   <table class="ed-table">
                     <thead><tr><th>Nama Siswa</th><th style="text-align:center;">Sesi</th><th style="text-align:center;">H</th><th style="text-align:center;">S</th><th style="text-align:center;">I</th><th style="text-align:center;">A</th><th style="text-align:center;">% Hadir</th></tr></thead>
@@ -8498,7 +8627,7 @@
                         const pctTxt = sr.pctMurni !== null ? `${sr.pctMurni}%` : '—';
                         const pctCls = sr.pctMurni === null ? '' : (sr.pctMurni >= 90 ? 'pred-a' : sr.pctMurni >= 75 ? 'pred-b' : 'pred-d');
                         const partial = absSummary.totalSessions > 0 && sr.recorded < absSummary.totalSessions;
-                        return `<tr><td><div style="font-weight:700;">${escapeHtml(sr.nama)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(sr.kelas)}</div></td><td style="text-align:center;font-weight:700;">${sr.recorded}/${absSummary.totalSessions}${partial ? ' <span style="font-size:10px;color:var(--butter-text);">(belum lengkap)</span>' : ''}</td><td style="text-align:center;font-weight:800;color:var(--mint-text);">${sr.h}</td><td style="text-align:center;font-weight:700;color:var(--sky-text);">${sr.s}</td><td style="text-align:center;font-weight:700;color:var(--butter-text);">${sr.i}</td><td style="text-align:center;font-weight:800;color:var(--danger-text);">${sr.a}</td><td style="text-align:center;"><span class="pred-badge ${pctCls}">${pctTxt}</span></td></tr>`;
+                        return `<tr><td><div style="font-weight:700;">${escapeHtml(sr.nama)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(sr.kelas)}</div></td><td style="text-align:center;font-weight:700;">${sr.recorded}/${absSummary.totalSessions}${partial ? ' <span style="font-size:11px;color:var(--butter-text);">(belum lengkap)</span>' : ''}</td><td style="text-align:center;font-weight:800;color:var(--mint-text);">${sr.h}</td><td style="text-align:center;font-weight:700;color:var(--sky-text);">${sr.s}</td><td style="text-align:center;font-weight:700;color:var(--butter-text);">${sr.i}</td><td style="text-align:center;font-weight:800;color:var(--danger-text);">${sr.a}</td><td style="text-align:center;"><span class="pred-badge ${pctCls}">${pctTxt}</span></td></tr>`;
                       }).join('')}
                     </tbody>
                   </table>
@@ -8808,15 +8937,15 @@
                   </div>
                   <div class="mdta-m-inputs">
                     <div>
-                      <div style="font-size:10px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">PG Benar</div>
+                      <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">PG Benar</div>
                       <input type="number" min="0" max="${uc.pgCount}" data-uc-sid="${s.id}" data-uc-f="pg" value="${ent.pg}" class="uc-ent-inp mdta-num-inp"/>
                     </div>
                     <div>
-                      <div style="font-size:10px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">Essay Benar</div>
+                      <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">Essay Benar</div>
                       <input type="number" min="0" max="${uc.esaiCount}" data-uc-sid="${s.id}" data-uc-f="esai" value="${ent.esai}" class="uc-ent-inp mdta-num-inp"/>
                     </div>
                     <div>
-                      <div style="font-size:10px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">1/2 Benar</div>
+                      <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">1/2 Benar</div>
                       <input type="number" min="0" max="${uc.esaiCount}" data-uc-sid="${s.id}" data-uc-f="half" value="${ent.half}" class="uc-ent-inp mdta-num-inp"/>
                     </div>
                   </div>
@@ -9065,7 +9194,7 @@
                     <div class="mdta-m-inputs cols-5">
                       ${activeComps.map(c => `
                         <div>
-                          <div style="font-size:10px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">${escapeHtml(c.short || c.label)}</div>
+                          <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;">${escapeHtml(c.short || c.label)}</div>
                           <input type="number" data-rp-sid="${s.id}" data-rp-field="${escapeHtml(c.key)}" value="${valStr(c.key)}" placeholder="-" class="rp-num-input mdta-num-inp sm"/>
                         </div>
                       `).join('')}
@@ -9252,7 +9381,7 @@
                   <div class="mdta-m-inputs">
                     ${shownMapel.map(mp => `
                       <div>
-                        <div style="font-size:10px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(mp)}</div>
+                        <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(mp)}</div>
                         <input type="number" data-smp-sid="${s.id}" data-smp-mp="${escapeHtml(mp)}" value="${hasNumericScore(smpScores[mp]) ? smpScores[mp] : ''}" placeholder="-" class="smp-val-input mdta-num-inp sm"/>
                       </div>
                     `).join('')}
@@ -9492,13 +9621,13 @@
             ${list.map(s => `
               <div class="qr-batch-card" style="border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#FFFFFF;color:#111317;">
                 <div style="background:#181A1F;color:#FFFFFF;padding:8px 6px;text-align:center;">
-                  <div style="font-size:9.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(schoolLabel)}</div>
+                  <div style="font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(schoolLabel)}</div>
                   <div style="font-size:8.5px;color:#A2A8B4;">KARTU QR · ${escapeHtml(s.kelas || state.settings.className || 'UMUM')}</div>
                 </div>
                 <div style="padding:10px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;">
                   <div style="width:108px;max-width:100%;">${makeQrSvg('AG|' + s.id + '|' + (s.nisn || ''))}</div>
                   <div style="font-size:11.5px;font-weight:800;line-height:1.2;margin-top:4px;">${escapeHtml(s.nama)}</div>
-                  <div style="font-size:9.5px;color:#5B6270;font-weight:600;">NISN: ${escapeHtml(s.nisn || '-')}</div>
+                  <div style="font-size:11px;color:#5B6270;font-weight:600;">NISN: ${escapeHtml(s.nisn || '-')}</div>
                   <div style="font-size:8.5px;color:#6B7280;">Wali: ${escapeHtml(s.ortu || '-')}</div>
                 </div>
               </div>
@@ -9640,10 +9769,10 @@
                 <div>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span style="font-size:13.5px;font-weight:700;">${escapeHtml(s.nama)}</span>
-                    ${s.kelas ? `<span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--sky-card);color:var(--sky-text);">${escapeHtml(s.kelas)}</span>` : ''}
+                    ${s.kelas ? `<span style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--sky-card);color:var(--sky-text);">${escapeHtml(s.kelas)}</span>` : ''}
                   </div>
                   <div style="font-size:11px;color:var(--text-sub);font-weight:600;">NISN ${escapeHtml(s.nisn)} · ${escapeHtml(s.ortu)} (${escapeHtml(s.wa)})</div>
-                  ${s.customFields && s.customFields.length ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${s.customFields.map(cf => `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sheet-bg);color:var(--text-sub);">${escapeHtml(cf.label)}: ${escapeHtml(cf.val)}</span>`).join('')}</div>` : ''}
+                  ${s.customFields && s.customFields.length ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${s.customFields.map(cf => `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sheet-bg);color:var(--text-sub);">${escapeHtml(cf.label)}: ${escapeHtml(cf.val)}</span>`).join('')}</div>` : ''}
                 </div>
               </div>
               <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -9682,7 +9811,7 @@
         <div id="qrPrintArea" style="border-radius:20px;overflow:hidden;border:1px solid var(--border);">
           <div style="background:#181A1F;color:#fff;padding:12px;text-align:center;">
             <div style="font-size:11.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;">${escapeHtml(state.settings.schoolName || 'ASISTEN GURU')}</div>
-            <div style="font-size:10px;color:#A2A8B4;">KARTU PRESENSI QR · ${escapeHtml(s.kelas || state.settings.className || 'UMUM')}</div>
+            <div style="font-size:11px;color:#A2A8B4;">KARTU PRESENSI QR · ${escapeHtml(s.kelas || state.settings.className || 'UMUM')}</div>
           </div>
           <div style="background:var(--sheet-bg);padding:18px;text-align:center;">
             ${makeQrSvg('AG|' + s.id + '|' + (s.nisn || ''))}
@@ -10312,7 +10441,7 @@
                           <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
                           <div style="min-width:0;">
                             <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.nama)}</div>
-                            <div style="font-size:10.5px;color:${ok ? 'var(--mint-text)' : 'var(--butter-text)'};font-weight:700;">${activeKelas === 'Semua Kelas' && s.kelas ? escapeHtml(s.kelas) + ' · ' : ''}${ok ? 'Lengkap' : 'Belum'}</div>
+                            <div style="font-size:11px;color:${ok ? 'var(--mint-text)' : 'var(--butter-text)'};font-weight:700;">${activeKelas === 'Semua Kelas' && s.kelas ? escapeHtml(s.kelas) + ' · ' : ''}${ok ? 'Lengkap' : 'Belum'}</div>
                           </div>
                         </div>
                         <button type="button" data-bk-sid="${s.id}" data-bk-key="${t.activeBk.id}" class="bk-toggle-btn ${ok ? 'sky-btn' : 'pill-btn'}" style="padding:7px 12px;font-size:11px;flex-shrink:0;">${ok ? '✓ Lengkap' : 'Centang'}</button>
@@ -10377,7 +10506,7 @@
                           <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
                           <div style="min-width:0;">
                             <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.nama)}</div>
-                            ${activeKelas === 'Semua Kelas' && s.kelas ? `<div style="font-size:10.5px;color:var(--text-sub);font-weight:600;">${escapeHtml(s.kelas)}</div>` : ''}
+                            ${activeKelas === 'Semua Kelas' && s.kelas ? `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(s.kelas)}</div>` : ''}
                           </div>
                         </div>
                         <button type="button" data-ck-tab="${customActive.id}" data-ck-sid="${s.id}" class="btn-toggle-ck ${ok ? 'sky-btn' : 'pill-btn'}" style="padding:7px 12px;font-size:11px;flex-shrink:0;">${ok ? '✓ Sudah' : 'Centang'}</button>
@@ -10902,11 +11031,11 @@
                 <div class="g2">
                   <button type="button" data-role-opt="sd" class="role-opt-btn" style="text-align:left;padding:14px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === 'sd' ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === 'sd' ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
                     <div style="font-size:13px;font-weight:800;">Guru Wali SD</div>
-                    <div style="font-size:10.5px;color:var(--text-sub);margin-top:3px;">1 rombel tetap · Multi-mapel SD</div>
+                    <div style="font-size:11px;color:var(--text-sub);margin-top:3px;">1 rombel tetap · Multi-mapel SD</div>
                   </button>
                   <button type="button" data-role-opt="smp" class="role-opt-btn" style="text-align:left;padding:14px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === 'smp' ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === 'smp' ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
                     <div style="font-size:13px;font-weight:800;">Guru Wali SMP/SMA</div>
-                    <div style="font-size:10.5px;color:var(--text-sub);margin-top:3px;">Kelas binaan · Mapel SMP/SMA</div>
+                    <div style="font-size:11px;color:var(--text-sub);margin-top:3px;">Kelas binaan · Mapel SMP/SMA</div>
                   </button>
                 </div>
               </div>
@@ -10992,7 +11121,7 @@
                 <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(getLicenseState().licenseCode))}</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(getLicenseState().buyerName || state.settings.teacherName || 'Guru')}</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>Perangkat</span><strong>${escapeHtml(getDeviceLabel())}</strong></div>
-                <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:10.5px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:11px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
                 ${getLicenseState().active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(getLicenseState().activeCount || 1))} / ${escapeHtml(String(getLicenseState().maxDevice || 1))} aktif</strong></div>` : ''}
                 <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
               </div>
@@ -11010,28 +11139,30 @@
               return `
                 <div class="panel">
                   <div class="sec-head" style="margin-bottom:0;">
-                    <span class="sec-title">Sinkronisasi Google Drive (Pribadi Guru)</span>
-                    <span class="pred-badge ${dm.connected ? (dm.needsReauth ? 'pred-C' : 'pred-A') : 'pred-B'}">${dm.connected ? (dm.needsReauth ? 'Perlu Login Ulang' : 'Terhubung') : 'Belum Terhubung'}</span>
+                    <span class="sec-title">Cadangan &amp; Sinkronisasi Google Drive (Opsional)</span>
+                    <span class="pred-badge ${dm.connected ? (dm.needsReauth ? 'pred-C' : 'pred-A') : 'pred-B'}">${dm.connected ? (dm.needsReauth ? 'Sesi Habis (Tap Login)' : 'Terhubung') : 'Opsional'}</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
+                    Simpan cadangan ke Google Drive pribadi Anda (<code>appDataFolder</code>) agar data aman saat ganti HP, atau login akun yang sama di perangkat lain untuk membuka &amp; menggabungkan seluruh data.
                   </div>
                   ${!dm.connected ? `
-                    <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-                      Database Anda disimpan aman di ruang privat Google Drive pribadi Anda sendiri (<code>appDataFolder</code>), bukan di server pengembang. Tetap berjalan offline dan sinkron otomatis saat online.
-                    </div>
-                    <div>
-                      <button id="btnConnectDrive" type="button" class="sky-btn">Hubungkan Google Drive</button>
+                    <div class="g2">
+                      <button id="btnConnectDrivePush" type="button" class="sky-btn">Cadangkan ke Drive</button>
+                      <button id="btnConnectDrivePull" type="button" class="dark-pill">Pulihkan dari Drive</button>
                     </div>
                   ` : `
                     <div class="panel-soft" style="gap:6px;font-size:12px;">
                       <div class="sec-head" style="margin-bottom:0;"><span>Akun Google</span><strong>${escapeHtml(dm.email || 'Terhubung')}</strong></div>
-                      <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(dm.lastSyncedAt))}</strong></div>
+                      <div class="sec-head" style="margin-bottom:0;"><span>Cadangan Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(dm.lastSyncedAt))}</strong></div>
+                      ${dm.needsReauth ? `<div style="font-size:11.5px;color:var(--butter-text);font-weight:700;">Sesi login 1 jam berakhir. Klik tombol di bawah untuk memilih akun Google dan lanjut mencadangkan.</div>` : ''}
                     </div>
                     <div class="g2">
-                      <button id="btnSyncDriveNow" type="button" class="dark-pill">${dm.needsReauth ? 'Hubungkan Ulang' : 'Sinkronkan Sekarang'}</button>
-                      <button id="btnDisconnectDrive" type="button" class="pill-btn">Putuskan Akun</button>
+                      <button id="btnPushDrive" type="button" class="sky-btn">${dm.needsReauth ? 'Login &amp; Cadangkan' : 'Cadangkan ke Drive'}</button>
+                      <button id="btnSyncDriveNow" type="button" class="dark-pill">${dm.needsReauth ? 'Login &amp; Sinkronkan' : 'Gabungkan / Sinkron'}</button>
                     </div>
                     <div class="g2" style="margin-top:6px;">
-                      <button id="btnPullDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Ambil dari Drive</button>
-                      <button id="btnPushDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Kirim ke Drive</button>
+                      <button id="btnPullDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Pulihkan dari Drive</button>
+                      <button id="btnDisconnectDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Putuskan Akun</button>
                     </div>
                   `}
                 </div>
@@ -11110,8 +11241,8 @@
                         <div class="panel-soft" style="align-items:center;text-align:center;gap:10px;padding:16px;">
                           <div style="font-size:11px;font-weight:700;color:var(--text-sub);">KODE SAMBUNG 6 DIGIT</div>
                           <div style="font-size:28px;font-weight:800;letter-spacing:0.18em;font-family:monospace;">${escapeHtml(p2pState.code)}</div>
-                          <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code + (p2pState.brokerIndex === 1 ? '|b1' : ''))}</div>
-                          ${p2pState.brokerIndex === 1 ? `<div style="font-size:10.5px;color:var(--text-sub);font-weight:700;">Relay Cadangan Aktif (HiveMQ) · Gunakan Scan QR</div>` : ''}
+                          <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code + (p2pState.secret ? '|' + p2pState.secret : '') + (p2pState.brokerIndex === 1 ? '|b1' : ''))}</div>
+                          ${p2pState.brokerIndex === 1 ? `<div style="font-size:11px;color:var(--text-sub);font-weight:700;">Relay Cadangan Aktif (HiveMQ) · Gunakan Scan QR</div>` : ''}
                           <div style="display:flex;gap:8px;width:100%;">
                             <button id="btnP2pCopyCode" type="button" class="sky-btn" style="flex:1;">Salin Kode</button>
                             <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Batalkan</button>
@@ -11246,31 +11377,36 @@
         document.getElementById('btnScanQR').addEventListener('click', openScanQrModal);
         document.getElementById('btnAbsenManual').addEventListener('click', openManualAbsenModal);
         document.getElementById('btnSubmitAbsenRekap').addEventListener('click', () => {
-          if (!state.todayAttendance.length) return;
-          const tgl = state.absenFilter.tanggal || todayIso(), bln = isoToBulan(tgl), sem = state.settings.semester, ta = state.settings.tahunAjaran || '2026/2027';
-          state.todayAttendance.forEach(r => {
-            const existIdx = state.rekapAbsensi.findIndex(x => x.tanggal === tgl && x.studentId === r.studentId && x.mapel === r.mapel);
+          const tgl = state.absenFilter.tanggal || todayIso();
+          const activeRows = getScopedTodayAbsenRows(state.absenFilter.kelas, state.absenFilter.mapel, tgl);
+          if (!activeRows.length) return showToast('Tidak ada data absensi pada filter aktif.');
+          const bln = isoToBulan(tgl), sem = state.settings.semester, ta = state.settings.tahunAjaran || '2026/2027';
+          activeRows.forEach(r => {
+            const rowKelas = r.kelas || state.absenFilter.kelas;
+            const existIdx = state.rekapAbsensi.findIndex(x => x.tanggal === tgl && (x.kelas || rowKelas) === rowKelas && x.studentId === r.studentId && x.mapel === r.mapel);
             const prevId = existIdx >= 0 ? state.rekapAbsensi[existIdx].id : null;
             const item = {
               id: prevId || ('ra-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
               tanggal: tgl, bulan: bln, semester: sem, tahunAjaran: ta,
-              kelas: r.kelas || state.absenFilter.kelas, mapel: r.mapel,
-              studentId: r.studentId, status: r.status, ket: r.ket || ''
+              kelas: rowKelas, mapel: r.mapel,
+              studentId: r.studentId, status: r.status, ket: r.ket || '', jam: r.jam || ''
             };
+            clearDeletedKey('absensi', `${tgl}|${rowKelas}|${r.studentId}|${r.mapel || 'Absensi Harian'}`);
             if (existIdx >= 0) state.rekapAbsensi[existIdx] = item;
             else state.rekapAbsensi.unshift(item);
           });
           saveLocalState();
           render();
-          showToast(`${state.todayAttendance.length} data absensi (${tgl}) disinkronkan ke Rekap!`);
+          showToast(`${activeRows.length} data absensi (${tgl}) disinkronkan ke Rekap!`);
         });
         document.getElementById('btnAbsenPDF').addEventListener('click', () => {
           const tgl = state.absenFilter.tanggal || todayIso();
-          const rows = state.todayAttendance.map((r, i) => {
+          const activeRows = getScopedTodayAbsenRows(state.absenFilter.kelas, state.absenFilter.mapel, tgl);
+          const rows = activeRows.map((r, i) => {
             const st = state.students.find(x => x.id === r.studentId);
-            return [i + 1, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket || '-'];
+            return [i + 1, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.mapel, r.jam || '-', r.status, r.ket || '-'];
           });
-          const hadir = state.todayAttendance.filter(r => r.status === 'H').length;
+          const hadir = activeRows.filter(r => r.status === 'H').length;
           exportPDF('Laporan Absensi Harian Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', 'Jam', 'Status', 'Ket'], rows, `Absensi_${tgl}.pdf`, {
             kelas: state.absenFilter.kelas,
             mapel: state.absenFilter.mapel,
@@ -11281,11 +11417,12 @@
         const btnAbsenExcel = document.getElementById('btnAbsenExcel');
         if (btnAbsenExcel) btnAbsenExcel.addEventListener('click', () => {
           const tgl = state.absenFilter.tanggal || todayIso();
-          const rows = state.todayAttendance.map((r, i) => {
+          const activeRows = getScopedTodayAbsenRows(state.absenFilter.kelas, state.absenFilter.mapel, tgl);
+          const rows = activeRows.map((r, i) => {
             const st = state.students.find(x => x.id === r.studentId);
-            return [i + 1, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket || '-'];
+            return [i + 1, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.mapel, r.jam || '-', r.status, r.ket || '-'];
           });
-          const hadir = state.todayAttendance.filter(r => r.status === 'H').length;
+          const hadir = activeRows.filter(r => r.status === 'H').length;
           exportExcelFormal('Laporan Absensi Harian Siswa', ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', 'Jam', 'Status', 'Keterangan'], rows, `Absensi_${tgl}.xlsx`, {
             kelas: state.absenFilter.kelas,
             mapel: state.absenFilter.mapel,
@@ -11293,25 +11430,38 @@
             summaryLines: [`Total Tercatat: ${rows.length}`, `Hadir: ${hadir}`]
           });
         });
-        document.getElementById('btnAbsenDrive').addEventListener('click', () => { const tgl = state.absenFilter.tanggal || todayIso(); const rows = [['Siswa','Mapel','Jam','Status','Ket'], ...state.todayAttendance.map(r => { const st = state.students.find(x => x.id === r.studentId); return [st ? st.nama : r.studentId, r.mapel, r.jam, r.status, r.ket]; })]; saveCsvToDrive(`Absensi_${tgl}.csv`, rows, { title: 'Absensi Siap Dibagikan', subtitle: `Absensi_${tgl}.csv` }); });
+        document.getElementById('btnAbsenDrive').addEventListener('click', () => { const tgl = state.absenFilter.tanggal || todayIso(); const activeRows = getScopedTodayAbsenRows(state.absenFilter.kelas, state.absenFilter.mapel, tgl); const rows = [['Siswa','Mapel','Jam','Status','Ket'], ...activeRows.map(r => { const st = state.students.find(x => x.id === r.studentId); return [st ? st.nama : r.studentId, r.mapel, r.jam || '-', r.status, r.ket || '-']; })]; saveCsvToDrive(`Absensi_${tgl}.csv`, rows, { title: 'Absensi Siap Dibagikan', subtitle: `Absensi_${tgl}.csv` }); });
+        document.querySelectorAll('.btn-absen-preview-edit').forEach(btn => btn.addEventListener('click', () => {
+          const sid = btn.dataset.sid;
+          const tgl = btn.dataset.tgl || state.absenFilter.tanggal || todayIso();
+          const kls = btn.dataset.kelas || state.absenFilter.kelas || state.settings.className;
+          const mp = btn.dataset.mapel || 'Absensi Harian';
+          const rekapItem = (state.rekapAbsensi || []).find(x => x.studentId === sid && (x.tanggal || todayIso()) === tgl && (x.kelas || kls) === kls && (x.mapel || 'Absensi Harian') === mp);
+          const draftItem = (state.todayAttendance || []).find(x => x.studentId === sid && (x.tanggal || state.todayAttendanceDate || todayIso()) === tgl && (x.kelas || kls) === kls && (x.mapel || 'Absensi Harian') === mp);
+          const target = rekapItem || draftItem;
+          if (!target) return showToast('Data absensi tidak ditemukan.');
+          openEditHistoryItemModal('absensi', target);
+        }));
         const btnResetAbsen = document.getElementById('btnResetAbsen');
         if (btnResetAbsen) btnResetAbsen.addEventListener('click', () => {
           const fk = state.absenFilter.kelas;
           const fm = state.absenFilter.mapel;
+          const ft = state.absenFilter.tanggal || todayIso();
           openConfirmModal({
-            title: 'Reset Absensi Hari Ini?',
-            message: `Hapus log absensi hari ini untuk filter ${fk} · ${fm}?`,
+            title: ft === todayIso() ? 'Reset Absensi Hari Ini?' : `Reset Absensi (${ft})?`,
+            message: `Hapus preview absensi tanggal ${ft} untuk filter ${fk} · ${fm}?`,
             confirmText: 'Reset Absensi',
             danger: true,
             onConfirm: () => {
               state.todayAttendance = (state.todayAttendance || []).filter(r => {
                 const st = state.students.find(x => x.id === r.studentId);
                 const rk = r.kelas || (st && st.kelas) || state.settings.className;
+                const rt = r.tanggal || state.todayAttendanceDate || todayIso();
                 const matchK = fk === 'Semua Kelas' || rk === fk;
                 const matchM = fm === 'Seluruh Mapel' || r.mapel === fm;
-                return !(matchK && matchM);
+                return !(matchK && matchM && rt === ft);
               });
-              saveLocalState(); render(); showToast('Absensi hari ini direset.');
+              saveLocalState(); render(); showToast(`Absensi (${ft}) direset.`);
             }
           });
         });
@@ -11522,8 +11672,8 @@
             confirmText: 'Reset Rekap',
             danger: true,
             onConfirm: () => {
-              if (mode === 'nilai') state.rekapNilai = (state.rekapNilai || []).filter(r => !toDelete.has(r));
-              else if (mode === 'absensi') state.rekapAbsensi = (state.rekapAbsensi || []).filter(r => !toDelete.has(r));
+              if (mode === 'nilai') filtered.forEach(r => deleteHistoryItem('nilai', r));
+              else if (mode === 'absensi') filtered.forEach(r => deleteHistoryItem('absensi', r));
               else filtered.forEach(r => deleteHistoryItem(mode, r));
               saveLocalState(); render(); showToast(`${modeLabel} direset.`);
             }
@@ -12073,7 +12223,7 @@
           const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
           const st = computeUtsUasStats(list, uc);
           const sr = document.getElementById('ucStatsRow');
-          if (sr) sr.innerHTML = `<span>Siswa Dinilai: <strong>${st.rated} / ${st.total}</strong></span><span>Rata-rata ${uc.jenis}: <strong>${st.avg}</strong></span><span>Tuntas (A/B/C): <strong>${st.tuntas}</strong></span><span>Perlu Bimbingan (D): <strong>${st.bimbingan}</strong></span>`;
+          if (sr) sr.innerHTML = `<span>Siswa Dinilai: <strong>${st.rated} / ${st.total}</strong></span><span>Rata-rata ${escapeHtml(uc.jenis)}: <strong>${st.avg}</strong></span><span>Tuntas (A/B/C): <strong>${st.tuntas}</strong></span><span>Perlu Bimbingan (D): <strong>${st.bimbingan}</strong></span>`;
         };
         document.querySelectorAll('.uc-cfg-inp').forEach(inp => inp.addEventListener('input', () => {
           state.utsUasCalc[inp.dataset.ucCfg] = Number(inp.value) || 0;
@@ -12247,6 +12397,7 @@
             confirmText: 'Hapus Siswa',
             danger: true,
             onConfirm: () => {
+              markDeletedKey('student', sid);
               state.students = state.students.filter(x => x.id !== sid);
               delete state.dailyScores[sid];
               delete state.raporRows[sid];
@@ -12617,12 +12768,14 @@
           render();
           showToast('Pengaturan berhasil disimpan!');
         });
-        const btnConnDrive = document.getElementById('btnConnectDrive');
-        if (btnConnDrive) btnConnDrive.addEventListener('click', connectGoogleDrive);
+        const btnConnDrivePush = document.getElementById('btnConnectDrivePush');
+        if (btnConnDrivePush) btnConnDrivePush.addEventListener('click', () => connectGoogleDrive('push'));
+        const btnConnDrivePull = document.getElementById('btnConnectDrivePull');
+        if (btnConnDrivePull) btnConnDrivePull.addEventListener('click', () => connectGoogleDrive('pull'));
         const btnSyncNow = document.getElementById('btnSyncDriveNow');
         if (btnSyncNow) btnSyncNow.addEventListener('click', () => {
           const dm = getDriveSyncMeta();
-          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive();
+          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive('manual');
           else syncWithGoogleDrive('manual');
         });
         const btnDiscDrive = document.getElementById('btnDisconnectDrive');
@@ -12630,13 +12783,13 @@
         const btnPullDrive = document.getElementById('btnPullDrive');
         if (btnPullDrive) btnPullDrive.addEventListener('click', () => {
           const dm = getDriveSyncMeta();
-          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive();
+          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive('pull');
           else syncWithGoogleDrive('pull');
         });
         const btnPushDrive = document.getElementById('btnPushDrive');
         if (btnPushDrive) btnPushDrive.addEventListener('click', () => {
           const dm = getDriveSyncMeta();
-          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive();
+          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive('push');
           else syncWithGoogleDrive('push');
         });
         document.querySelectorAll('.p2p-tab-btn').forEach(btn => btn.addEventListener('click', () => {

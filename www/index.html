@@ -3602,7 +3602,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.31';
+    const APP_VERSION = '1.0.32';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
@@ -3843,6 +3843,11 @@
           entries: (Array.isArray(r.entries) ? r.entries : []).filter(e => !isDel('custom_entry', e.id || `${e.studentId || ''}|${e.val || ''}`))
         }));
 
+      const mergedRubrics = deepMergeRecordMap(a.rubrics, b.rubrics, remoteNewer);
+      Object.keys(mergedRubrics).forEach(rk => {
+        if (isDel('rubric', rk)) delete mergedRubrics[rk];
+      });
+
       return {
         ...(remoteNewer ? a : b),
         ...(remoteNewer ? b : a),
@@ -3861,7 +3866,7 @@
         mapelRaporData: deepMergeRecordMap(a.mapelRaporData, b.mapelRaporData, remoteNewer),
         raporMeta: deepMergeRecordMap(a.raporMeta, b.raporMeta, remoteNewer),
         smpFinalScores: deepMergeRecordMap(a.smpFinalScores, b.smpFinalScores, remoteNewer),
-        rubrics: deepMergeRecordMap(a.rubrics, b.rubrics, remoteNewer),
+        rubrics: mergedRubrics,
         utsUasCalc: deepMergeRecordMap(a.utsUasCalc, b.utsUasCalc, remoteNewer),
         riwayatUtsUas: cleanRiwayatUts,
         deletedKeys: mergedDeleted
@@ -4654,9 +4659,9 @@
       manualDraft: {},
       nilaiFilter: { kelas: 'Semua Kelas', mapel: 'Matematika', metode: '' },
       rubrics: {
-        sikap: { mode: 'likert', indicators: ['Disiplin & Tepat Waktu', 'Kerja Sama Tim', 'Tanggung Jawab'] },
-        keterampilan: { mode: 'likert', indicators: ['Ketepatan Langkah Praktik', 'Kreativitas & Presentasi'] },
-        tugas: { mode: 'angka', indicators: ['Ketepatan Jawaban', 'Kerapian & Kelengkapan'] }
+        sikap: { label: 'Sikap', mode: 'likert', indicators: ['Disiplin & Tepat Waktu', 'Kerja Sama Tim', 'Tanggung Jawab'] },
+        keterampilan: { label: 'Keterampilan', mode: 'likert', indicators: ['Ketepatan Langkah Praktik', 'Kreativitas & Presentasi'] },
+        tugas: { label: 'Tugas', mode: 'angka', indicators: ['Ketepatan Jawaban', 'Kerapian & Kelengkapan'] }
       },
       dailyScores: {},
       rekapFilter: { kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', jenis: 'Semua', bulan: 'Semua Bulan', semester: 'Ganjil', mode: 'nilai', search: '', absRange: 'semester', dateFrom: '', dateTo: '', absView: 'summary' },
@@ -5172,7 +5177,8 @@
           state.todayAttendanceDate = saved.todayAttendanceDate || todayIso();
           if (Array.isArray(saved.todayAttendance)) state.todayAttendance = saved.todayAttendance;
         }
-        if (saved.rubrics) state.rubrics = saved.rubrics;
+        if (saved.rubrics && typeof saved.rubrics === 'object') state.rubrics = saved.rubrics;
+        ensureRubricsNormalized();
         if (saved.dailyScores) state.dailyScores = saved.dailyScores;
         if (Array.isArray(saved.rekapAbsensi)) state.rekapAbsensi = saved.rekapAbsensi;
         if (Array.isArray(saved.rekapNilai)) state.rekapNilai = saved.rekapNilai;
@@ -6398,28 +6404,140 @@
       drawManual();
     }
 
-    // ==================== TAB 3: NILAI TUGAS, SIKAP & KETERAMPILAN ====================
-    function renderRubricCard(key, title, bgVar, txtVar) {
-      const rb = state.rubrics[key];
+    // ==================== TAB 3: NILAI HARIAN (RUBRIK MODULAR) ====================
+    const DEFAULT_RUBRIC_LABELS = { sikap: 'Sikap', keterampilan: 'Keterampilan', tugas: 'Tugas' };
+    const RUBRIC_PALETTE = [
+      ['var(--mint-card)', 'var(--mint-text)'],
+      ['var(--lavender-card)', 'var(--lavender-text)'],
+      ['var(--sky-card)', 'var(--sky-text)'],
+      ['var(--butter-card)', 'var(--butter-text)']
+    ];
+
+    function getDefaultScoreForMode(mode) {
+      return mode === 'likert' ? 3 : 80;
+    }
+
+    function ensureRubricsNormalized() {
+      if (!state.rubrics || typeof state.rubrics !== 'object' || Object.keys(state.rubrics).length === 0) {
+        state.rubrics = {
+          sikap: { label: 'Sikap', mode: 'likert', indicators: ['Disiplin & Tepat Waktu', 'Kerja Sama Tim', 'Tanggung Jawab'] },
+          keterampilan: { label: 'Keterampilan', mode: 'likert', indicators: ['Ketepatan Langkah Praktik', 'Kreativitas & Presentasi'] },
+          tugas: { label: 'Tugas', mode: 'angka', indicators: ['Ketepatan Jawaban', 'Kerapian & Kelengkapan'] }
+        };
+      }
+      Object.entries(state.rubrics).forEach(([key, rb]) => {
+        if (!rb || typeof rb !== 'object') {
+          state.rubrics[key] = { label: DEFAULT_RUBRIC_LABELS[key] || key, mode: 'angka', indicators: ['Indikator 1'] };
+          return;
+        }
+        if (!String(rb.label || '').trim()) rb.label = DEFAULT_RUBRIC_LABELS[key] || key;
+        rb.mode = rb.mode === 'likert' ? 'likert' : 'angka';
+        if (!Array.isArray(rb.indicators) || rb.indicators.length === 0) rb.indicators = ['Indikator 1'];
+      });
+      return state.rubrics;
+    }
+
+    function getRubricList() {
+      const rbs = ensureRubricsNormalized();
+      return Object.entries(rbs).map(([key, rb], idx) => ({
+        key,
+        label: String(rb.label || DEFAULT_RUBRIC_LABELS[key] || key).trim() || key,
+        mode: rb.mode === 'likert' ? 'likert' : 'angka',
+        indicators: rb.indicators,
+        palette: RUBRIC_PALETTE[idx % RUBRIC_PALETTE.length]
+      }));
+    }
+
+    function getRubricLabel(key) {
+      const rb = state.rubrics && state.rubrics[key];
+      return (rb && rb.label) || DEFAULT_RUBRIC_LABELS[key] || key;
+    }
+
+    function getNilaiRowEntries(r) {
+      if (!r || typeof r !== 'object') return [];
+      if (r.scores && typeof r.scores === 'object' && Object.keys(r.scores).length > 0) {
+        const labels = (r.rubricLabels && typeof r.rubricLabels === 'object') ? r.rubricLabels : {};
+        return Object.entries(r.scores).map(([key, val]) => ({
+          key,
+          label: labels[key] || getRubricLabel(key),
+          val: Number(val) || 0
+        }));
+      }
+      return [
+        { key: 'sikap', label: getRubricLabel('sikap'), val: Number(r.sikap) || 0 },
+        { key: 'keterampilan', label: getRubricLabel('keterampilan'), val: Number(r.keterampilan) || 0 },
+        { key: 'tugas', label: getRubricLabel('tugas'), val: Number(r.tugas) || 0 }
+      ];
+    }
+
+    function openAddRubricModal() {
+      openModal(`
+        <div class="sec-head" style="margin-bottom:12px;">
+          <div style="font-size:15px;font-weight:800;">Tambah Rubrik Penilaian Baru</div>
+          <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div><label class="field-label">Nama Rubrik</label><input id="newRbName" type="text" placeholder="Misal: Praktik, Hafalan, Proyek, Keaktifan" class="ed-input"/></div>
+          <div>
+            <label class="field-label">Skala Penilaian</label>
+            <select id="newRbMode" class="ed-select">
+              <option value="angka">Angka (0 - 100)</option>
+              <option value="likert">Likert (1 - 4)</option>
+            </select>
+          </div>
+          <div><label class="field-label">Indikator Awal</label><input id="newRbInd" type="text" placeholder="Misal: Ketepatan &amp; Kerapian" class="ed-input"/></div>
+          <div class="g2">
+            <button type="button" onclick="closeModal()" class="pill-btn">Batal</button>
+            <button id="btnSaveNewRubric" type="button" class="dark-pill">Tambah Rubrik</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btnSaveNewRubric').addEventListener('click', () => {
+        const label = (document.getElementById('newRbName').value || '').trim();
+        if (!label) { showToast('Nama rubrik wajib diisi.'); return; }
+        const mode = document.getElementById('newRbMode').value === 'likert' ? 'likert' : 'angka';
+        const ind = (document.getElementById('newRbInd').value || '').trim() || 'Indikator 1';
+        const key = 'rb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+        ensureRubricsNormalized();
+        clearDeletedKey('rubric', key);
+        state.rubrics[key] = { label, mode, indicators: [ind] };
+        const defScore = getDefaultScoreForMode(mode);
+        (state.students || []).forEach(s => {
+          if (!state.dailyScores[s.id]) state.dailyScores[s.id] = {};
+          if (state.dailyScores[s.id][key] === undefined) state.dailyScores[s.id][key] = defScore;
+        });
+        saveLocalState();
+        closeModal();
+        render();
+        showToast(`Rubrik "${label}" ditambahkan!`);
+      });
+    }
+
+    function renderRubricCard(rb, totalCount) {
+      const [bgVar, txtVar] = rb.palette;
+      const key = rb.key;
       return `
         <div class="panel" style="background:${bgVar};border:none;">
-          <div class="sec-head" style="margin-bottom:0;">
-            <span style="font-size:13.5px;font-weight:800;color:${txtVar};">${title}</span>
-            <div class="seg-bar" style="grid-template-columns:1fr 1fr;padding:3px;background:var(--sheet-bg);">
-              <button type="button" data-rb-key="${key}" data-rb-mode="likert" class="rb-mode-btn seg-btn ${rb.mode === 'likert' ? 'active' : ''}" style="padding:4px 9px;font-size:11px;">Likert</button>
-              <button type="button" data-rb-key="${key}" data-rb-mode="angka" class="rb-mode-btn seg-btn ${rb.mode === 'angka' ? 'active' : ''}" style="padding:4px 9px;font-size:11px;">Angka</button>
+          <div class="sec-head" style="margin-bottom:0;gap:6px;flex-wrap:wrap;">
+            <input type="text" data-rb-name="${escapeHtml(key)}" value="${escapeHtml(rb.label)}" aria-label="Nama rubrik" class="rb-name-inp ed-input" style="flex:1;min-width:110px;padding:5px 9px;font-size:13px;font-weight:800;color:${txtVar};background:rgba(255,255,255,0.65);border-color:transparent;"/>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <div class="seg-bar" style="grid-template-columns:1fr 1fr;padding:3px;background:var(--sheet-bg);">
+                <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="likert" class="rb-mode-btn seg-btn ${rb.mode === 'likert' ? 'active' : ''}" style="padding:4px 9px;font-size:11px;">Likert</button>
+                <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="angka" class="rb-mode-btn seg-btn ${rb.mode === 'angka' ? 'active' : ''}" style="padding:4px 9px;font-size:11px;">Angka</button>
+              </div>
+              ${totalCount > 1 ? `<button type="button" data-rb-remove="${escapeHtml(key)}" title="Hapus rubrik ini" class="rb-remove-btn icon-circle" style="width:28px;height:28px;font-size:15px;background:var(--sheet-bg);color:var(--danger-text);">&times;</button>` : ''}
             </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;">
             ${rb.indicators.map((ind, idx) => `
               <div style="display:flex;align-items:center;gap:6px;">
                 <span style="font-size:11px;font-weight:800;color:var(--text-sub);width:14px;">${idx + 1}.</span>
-                <input type="text" data-rb-ind-key="${key}" data-rb-ind-idx="${idx}" value="${escapeHtml(ind)}" class="rb-ind-input ed-input" style="padding:7px 10px;font-size:11.5px;background:var(--sheet-bg);"/>
-                ${rb.indicators.length > 1 ? `<button type="button" data-rb-del-key="${key}" data-rb-del-idx="${idx}" class="rb-del-btn icon-circle" style="width:28px;height:28px;font-size:14px;color:var(--danger-text);">&times;</button>` : ''}
+                <input type="text" data-rb-ind-key="${escapeHtml(key)}" data-rb-ind-idx="${idx}" value="${escapeHtml(ind)}" class="rb-ind-input ed-input" style="padding:7px 10px;font-size:11.5px;background:var(--sheet-bg);"/>
+                ${rb.indicators.length > 1 ? `<button type="button" data-rb-del-key="${escapeHtml(key)}" data-rb-del-idx="${idx}" class="rb-del-btn icon-circle" style="width:28px;height:28px;font-size:14px;color:var(--danger-text);">&times;</button>` : ''}
               </div>
             `).join('')}
           </div>
-          <button type="button" data-rb-add="${key}" class="rb-add-btn" style="border:none;background:transparent;text-align:left;font-family:inherit;font-size:11.5px;font-weight:800;color:${txtVar};cursor:pointer;">+ Tambah Indikator</button>
+          <button type="button" data-rb-add="${escapeHtml(key)}" class="rb-add-btn" style="border:none;background:transparent;text-align:left;font-family:inherit;font-size:11.5px;font-weight:800;color:${txtVar};cursor:pointer;">+ Tambah Indikator</button>
         </div>
       `;
     }
@@ -6431,9 +6549,7 @@
       const classMapels = getMapelForClass(activeKelas);
       if (!classMapels.includes(state.nilaiFilter.mapel)) state.nilaiFilter.mapel = classMapels[0] || state.settings.mapel[0];
       const classStudents = getClassStudents(activeKelas);
-      const mSikap = state.rubrics.sikap.mode;
-      const mKet = state.rubrics.keterampilan.mode;
-      const mTugas = state.rubrics.tugas.mode;
+      const rubricList = getRubricList();
 
       return `
         <div class="g3">
@@ -6455,46 +6571,46 @@
           </div>
         </div>
 
+        <div class="sec-head" style="margin-bottom:0;margin-top:2px;">
+          <span class="sec-title">Rubrik Penilaian (${rubricList.length})</span>
+          <button id="btnAddRubric" type="button" class="sky-btn" style="padding:7px 14px;font-size:12px;min-height:34px;">+ Tambah Rubrik</button>
+        </div>
+
         <div class="rubric-grid">
-          ${renderRubricCard('sikap', 'Rubrik Sikap', 'var(--mint-card)', 'var(--mint-text)')}
-          ${renderRubricCard('keterampilan', 'Rubrik Keterampilan', 'var(--lavender-card)', 'var(--lavender-text)')}
-          ${renderRubricCard('tugas', 'Rubrik Tugas', 'var(--sky-card)', 'var(--sky-text)')}
+          ${rubricList.map(rb => renderRubricCard(rb, rubricList.length)).join('')}
         </div>
 
         <div class="bottom-split">
           <div class="panel nilai-panel">
             <div class="sec-head" style="margin-bottom:0;">
               <span class="sec-title">Tabel Instrumen Penilaian Siswa</span>
-
             </div>
             <div class="ed-table-wrap nilai-table-wrap">
               <table class="ed-table nilai-table">
                 <colgroup>
                   <col style="width:auto;" />
-                  <col style="width:56px;" />
-                  <col style="width:56px;" />
-                  <col style="width:58px;" />
+                  ${rubricList.map(() => '<col style="width:66px;" />').join('')}
                 </colgroup>
                 <thead>
                   <tr>
                     <th>Nama Siswa</th>
-                    <th style="text-align:center;">Sikap<small>(${mSikap === 'likert' ? '1-4' : '0-100'})</small></th>
-                    <th style="text-align:center;">Ktrmp<small>(${mKet === 'likert' ? '1-4' : '0-100'})</small></th>
-                    <th style="text-align:center;">Tugas<small>(${mTugas === 'likert' ? '1-4' : '0-100'})</small></th>
+                    ${rubricList.map(rb => `<th style="text-align:center;">${escapeHtml(rb.label)}<small>(${rb.mode === 'likert' ? '1-4' : '0-100'})</small></th>`).join('')}
                   </tr>
                 </thead>
                 <tbody>
-                  ${classStudents.length === 0 ? `<tr><td colspan="4" style="text-align:center;color:var(--text-sub);padding:18px;">Belum ada siswa pada kelas ini.</td></tr>` : classStudents.map(s => {
-                    const sc = state.dailyScores[s.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
-                    const cell = (field, mode) => {
-                      if (mode === 'likert') {
-                        const v = Math.min(4, Math.max(1, Number(sc[field]) || 3));
-                        return `<select data-sc-sid="${s.id}" data-sc-field="${field}" class="sc-input ed-select">${[1,2,3,4].map(n => `<option value="${n}" ${v===n?'selected':''}>${n}</option>`).join('')}</select>`;
+                  ${classStudents.length === 0 ? `<tr><td colspan="${rubricList.length + 1}" style="text-align:center;color:var(--text-sub);padding:18px;">Belum ada siswa pada kelas ini.</td></tr>` : classStudents.map(s => {
+                    const sc = state.dailyScores[s.id] || {};
+                    const cell = (rb) => {
+                      const defVal = getDefaultScoreForMode(rb.mode);
+                      const raw = sc[rb.key] !== undefined ? sc[rb.key] : defVal;
+                      if (rb.mode === 'likert') {
+                        const v = Math.min(4, Math.max(1, Number(raw) || 3));
+                        return `<select data-sc-sid="${s.id}" data-sc-field="${escapeHtml(rb.key)}" class="sc-input ed-select">${[1,2,3,4].map(n => `<option value="${n}" ${v===n?'selected':''}>${n}</option>`).join('')}</select>`;
                       }
-                      const v = Math.min(100, Math.max(0, Number(sc[field]) || 0));
-                      return `<input type="number" data-sc-sid="${s.id}" data-sc-field="${field}" value="${v}" class="sc-input ed-input"/>`;
+                      const v = Math.min(100, Math.max(0, Number(raw) || 0));
+                      return `<input type="number" data-sc-sid="${s.id}" data-sc-field="${escapeHtml(rb.key)}" value="${v}" class="sc-input ed-input"/>`;
                     };
-                    return `<tr><td style="font-weight:700;">${escapeHtml(s.nama)}</td><td style="text-align:center;">${cell('sikap', mSikap)}</td><td style="text-align:center;">${cell('keterampilan', mKet)}</td><td style="text-align:center;">${cell('tugas', mTugas)}</td></tr>`;
+                    return `<tr><td style="font-weight:700;">${escapeHtml(s.nama)}</td>${rubricList.map(rb => `<td style="text-align:center;">${cell(rb)}</td>`).join('')}</tr>`;
                   }).join('')}
                 </tbody>
               </table>
@@ -6874,9 +6990,18 @@
         item.id = item.id || ('rn-' + now + '-' + Math.random().toString(36).slice(2, 6));
         if (values.mapel !== undefined) item.mapel = values.mapel;
         const clamp = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fb; };
-        item.sikap = clamp(values.sikap ?? item.sikap, Number(item.sikap) || 0);
-        item.keterampilan = clamp(values.keterampilan ?? item.keterampilan, Number(item.keterampilan) || 0);
-        item.tugas = clamp(values.tugas ?? item.tugas, Number(item.tugas) || 0);
+        const entries = getNilaiRowEntries(item);
+        const nextScores = { ...(item.scores || {}) };
+        const nextLabels = { ...(item.rubricLabels || {}) };
+        entries.forEach(e => {
+          const valSource = (values.scores && values.scores[e.key] !== undefined) ? values.scores[e.key] : values[e.key];
+          const nv = clamp(valSource ?? e.val, Number(e.val) || 0);
+          nextScores[e.key] = nv;
+          nextLabels[e.key] = e.label;
+          if (e.key === 'sikap' || e.key === 'keterampilan' || e.key === 'tugas') item[e.key] = nv;
+        });
+        item.scores = nextScores;
+        item.rubricLabels = nextLabels;
         const ket = values.ket !== undefined ? String(values.ket).trim() : String(item.ket || item.metode || '').trim();
         item.ket = ket;
         item.metode = ket;
@@ -6950,7 +7075,11 @@
       };
       const makeDraft = (r) => {
         if (mod === 'uts_uas') return { mapel: r.mapel || '', jenis: r.jenis || 'UAS', pg: Number(r.pg) || 0, esai: Number(r.esai) || 0, half: Number(r.half) || 0, ket: r.ket && r.ket !== '-' ? r.ket : '' };
-        if (mod === 'nilai') return { mapel: r.mapel || '', sikap: Number(r.sikap) || 0, keterampilan: Number(r.keterampilan) || 0, tugas: Number(r.tugas) || 0, ket: r.ket || r.metode || '' };
+        if (mod === 'nilai') {
+          const scores = {};
+          getNilaiRowEntries(r).forEach(e => { scores[e.key] = Number(e.val) || 0; });
+          return { mapel: r.mapel || '', scores, ket: r.ket || r.metode || '' };
+        }
         if (mod === 'absensi') return { status: ['H','S','I','A'].includes(r.status) ? r.status : 'H', tanggal: r.tanggal || todayIso(), mapel: r.mapel || 'Absensi Harian', ket: r.ket && r.ket !== '-' ? r.ket : '' };
         return { tugas: hasNumericScore(r.tugas) ? String(r.tugas) : '', sikap: hasNumericScore(r.sikap) ? String(r.sikap) : '', keterampilan: hasNumericScore(r.keterampilan) ? String(r.keterampilan) : '', uts: hasNumericScore(r.uts) ? String(r.uts) : '', uas: hasNumericScore(r.uas) ? String(r.uas) : '', ket: r.ket || '' };
       };
@@ -6959,7 +7088,9 @@
         if (!draft) return null;
         document.querySelectorAll(`[data-hi-rk="${CSS.escape(rk)}"]`).forEach(el => {
           const f = el.dataset.hiF;
-          if (f) draft[f] = el.value;
+          const sk = el.dataset.hiScoreKey;
+          if (sk && draft.scores) draft.scores[sk] = el.value;
+          else if (f) draft[f] = el.value;
         });
         return draft;
       };
@@ -7035,8 +7166,11 @@
                 badgeHtml = `<span data-hi-preview="${escapeHtml(rowKey)}" class="pred-badge ${pred.cls}">${Number(r.skor).toFixed(1)} (${pred.code})</span>`;
                 detailHtml = `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.jenis)} · ${escapeHtml(r.mapel)} · ${escapeHtml(kls)} · ${escapeHtml(r.semester)} ${escapeHtml(r.tahunAjaran || '')} · PG ${r.pg}, Essay ${r.esai}, ½ ${r.half}${r.ket && r.ket !== '-' ? ' · ' + escapeHtml(r.ket) : ''}</div>`;
               } else if (mod === 'nilai') {
-                badgeHtml = `<span class="pill-btn" style="padding:3px 9px;font-size:11px;font-weight:800;min-height:24px;">T: ${r.tugas}</span>`;
-                detailHtml = `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(kls)} · ${escapeHtml(r.tanggal)} · Sikap ${r.sikap}, Ktrmp ${r.keterampilan}, Tugas ${r.tugas}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div>`;
+                const nEntries = getNilaiRowEntries(r);
+                const lastEnt = nEntries[nEntries.length - 1];
+                const scoreSummary = nEntries.map(e => `${escapeHtml(e.label)} ${e.val}`).join(', ');
+                badgeHtml = lastEnt ? `<span class="pill-btn" style="padding:3px 9px;font-size:11px;font-weight:800;min-height:24px;">${escapeHtml(lastEnt.label.slice(0, 6))}: ${lastEnt.val}</span>` : '';
+                detailHtml = `<div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(kls)} · ${escapeHtml(r.tanggal)} · ${scoreSummary}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div>`;
               } else if (mod === 'absensi') {
                 const stColor = { H: 'var(--mint-card);color:var(--mint-text)', S: 'var(--sky-card);color:var(--sky-text)', I: 'var(--butter-card);color:var(--butter-text)', A: 'var(--danger-bg);color:var(--danger-text)' }[r.status] || 'var(--muted-bg)';
                 badgeHtml = `<span style="padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;background:${stColor};">${escapeHtml(r.status)}</span>`;
@@ -7070,13 +7204,12 @@
                     </div>
                   `;
                 } else if (mod === 'nilai') {
+                  const nEntries = getNilaiRowEntries(r);
                   inlineFormHtml = `
                     <div class="hist-inline-form">
                       <div><label class="field-label">Mapel</label><select data-hi-rk="${rkAttr}" data-hi-f="mapel" class="ed-select">${mapelChoices.map(m => `<option value="${escapeHtml(m)}" ${m === draft.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
                       <div class="hist-inline-grid-3">
-                        <div><label class="field-label">Sikap</label><input data-hi-rk="${rkAttr}" data-hi-f="sikap" type="number" min="0" max="100" value="${escapeHtml(draft.sikap)}" class="ed-input"/></div>
-                        <div><label class="field-label">Ktrmp</label><input data-hi-rk="${rkAttr}" data-hi-f="keterampilan" type="number" min="0" max="100" value="${escapeHtml(draft.keterampilan)}" class="ed-input"/></div>
-                        <div><label class="field-label">Tugas</label><input data-hi-rk="${rkAttr}" data-hi-f="tugas" type="number" min="0" max="100" value="${escapeHtml(draft.tugas)}" class="ed-input"/></div>
+                        ${nEntries.map(e => `<div><label class="field-label">${escapeHtml(e.label)}</label><input data-hi-rk="${rkAttr}" data-hi-score-key="${escapeHtml(e.key)}" type="number" min="0" max="100" value="${escapeHtml(draft.scores && draft.scores[e.key] !== undefined ? draft.scores[e.key] : e.val)}" class="ed-input"/></div>`).join('')}
                       </div>
                       <div><label class="field-label">Keterangan / Metode</label><input data-hi-rk="${rkAttr}" data-hi-f="ket" type="text" value="${escapeHtml(draft.ket)}" placeholder="Opsional..." class="ed-input"/></div>
                       <div class="hist-row-actions">
@@ -7203,7 +7336,8 @@
             const rk = el.dataset.hiRk;
             const draft = editingMap.get(rk);
             if (draft) {
-              draft[el.dataset.hiF] = el.value;
+              if (el.dataset.hiScoreKey && draft.scores) draft.scores[el.dataset.hiScoreKey] = el.value;
+              else draft[el.dataset.hiF] = el.value;
               const matchedItem = filtered.find(it => getHistRowKey(mod, it) === rk);
               if (matchedItem) updatePreviewBadge(rk, matchedItem);
             }
@@ -7360,14 +7494,15 @@
         const delMp = item.mapel || 'Absensi Harian';
         const delKelas = item.kelas || '';
         markDeletedKey('absensi', `${delTgl}|${delKelas}|${item.studentId || ''}|${delMp}`);
-        state.rekapAbsensi = (state.rekapAbsensi || []).filter(x => x !== item && (!item.id || x.id !== item.id));
-        state.todayAttendance = (state.todayAttendance || []).filter(t => {
-          const tTgl = t.tanggal || state.todayAttendanceDate || todayIso();
-          const tMp = t.mapel || 'Absensi Harian';
-          const tKelas = t.kelas || '';
-          const sameKelas = !delKelas || !tKelas || tKelas === delKelas;
-          return !(t.studentId === item.studentId && tTgl === delTgl && tMp === delMp && sameKelas);
-        });
+        const matchAbsRow = (x, fallbackTgl) => {
+          const xTgl = x.tanggal || fallbackTgl;
+          const xMp = x.mapel || 'Absensi Harian';
+          const xKelas = x.kelas || '';
+          const sameKelas = !delKelas || !xKelas || xKelas === delKelas;
+          return (item.id && x.id === item.id) || x === item || (x.studentId === item.studentId && xTgl === delTgl && xMp === delMp && sameKelas);
+        };
+        state.rekapAbsensi = (state.rekapAbsensi || []).filter(x => !matchAbsRow(x, delTgl));
+        state.todayAttendance = (state.todayAttendance || []).filter(t => !matchAbsRow(t, state.todayAttendanceDate || todayIso()));
       } else if (mod === 'rapor') {
         if (state.mapelRaporData && state.mapelRaporData[item.bucketKey]) {
           delete state.mapelRaporData[item.bucketKey][item.studentId];
@@ -7447,6 +7582,7 @@
       }
 
       if (mod === 'nilai') {
+        const nEntries = getNilaiRowEntries(item);
         openModal(`
           <div class="sec-head" style="margin-bottom:12px;">
             <div>
@@ -7458,9 +7594,7 @@
           <div style="display:flex;flex-direction:column;gap:10px;">
             <div><label class="field-label">Mapel</label><select id="ehMapel" class="ed-select">${mapelChoices.filter(m => m !== 'Absensi Harian').map(m => `<option value="${escapeHtml(m)}" ${m === item.mapel ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}</select></div>
             <div class="g3">
-              <div><label class="field-label">Sikap</label><input id="ehSikap" type="number" min="0" max="100" value="${Number(item.sikap) || 0}" class="ed-input"/></div>
-              <div><label class="field-label">Keterampilan</label><input id="ehKetmp" type="number" min="0" max="100" value="${Number(item.keterampilan) || 0}" class="ed-input"/></div>
-              <div><label class="field-label">Tugas</label><input id="ehTugas" type="number" min="0" max="100" value="${Number(item.tugas) || 0}" class="ed-input"/></div>
+              ${nEntries.map(e => `<div><label class="field-label">${escapeHtml(e.label)}</label><input data-eh-rb="${escapeHtml(e.key)}" type="number" min="0" max="100" value="${Number(e.val) || 0}" class="eh-rb-inp ed-input"/></div>`).join('')}
             </div>
             <div><label class="field-label">Keterangan / Metode</label><input id="ehKet" type="text" value="${escapeHtml(item.ket || item.metode || '')}" class="ed-input"/></div>
             <div class="g2">
@@ -7472,16 +7606,24 @@
         document.getElementById('ehCloseX').addEventListener('click', back);
         document.getElementById('ehCancel').addEventListener('click', back);
         document.getElementById('ehSave').addEventListener('click', () => {
-          const sikap = Number(document.getElementById('ehSikap').value);
-          const keterampilan = Number(document.getElementById('ehKetmp').value);
-          const tugas = Number(document.getElementById('ehTugas').value);
-          if ([sikap, keterampilan, tugas].some(v => !Number.isFinite(v) || v < 0 || v > 100)) { showToast('Nilai harus di antara 0–100.'); return; }
+          const nextScores = { ...(item.scores || {}) };
+          const nextLabels = { ...(item.rubricLabels || {}) };
+          const inputs = Array.from(document.querySelectorAll('.eh-rb-inp'));
+          for (const inp of inputs) {
+            const v = Number(inp.value);
+            if (!Number.isFinite(v) || v < 0 || v > 100) { showToast('Nilai harus di antara 0–100.'); return; }
+            const k = inp.dataset.ehRb;
+            nextScores[k] = v;
+            const ent = nEntries.find(e => e.key === k);
+            nextLabels[k] = (ent && ent.label) || getRubricLabel(k);
+            if (k === 'sikap' || k === 'keterampilan' || k === 'tugas') item[k] = v;
+          }
           item.id = item.id || ('rn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+          item.scores = nextScores;
+          item.rubricLabels = nextLabels;
           item.mapel = document.getElementById('ehMapel').value;
-          item.sikap = sikap;
-          item.keterampilan = keterampilan;
-          item.tugas = tugas;
           item.ket = document.getElementById('ehKet').value.trim();
+          item.metode = item.ket;
           saveLocalState(); render();
           showToast('Nilai harian diperbarui.');
           back();
@@ -7518,6 +7660,7 @@
                 <button type="button" id="ehCancel" class="pill-btn">Batal</button>
                 <button type="button" id="ehSave" class="dark-pill">Simpan &amp; Submit Ulang</button>
               </div>
+              <button type="button" id="ehDelete" class="danger-btn" style="width:100%;">Hapus / Batalkan Absensi</button>
             </div>
           `);
           const syncAbsDraft = () => {
@@ -7530,6 +7673,23 @@
           };
           document.getElementById('ehCloseX').addEventListener('click', back);
           document.getElementById('ehCancel').addEventListener('click', back);
+          document.getElementById('ehDelete').addEventListener('click', () => {
+            syncAbsDraft();
+            openConfirmModal({
+              title: 'Hapus / Batalkan Absensi?',
+              message: `Batalkan absensi ${nama} (${selMp}, ${selTgl})? Data akan dihapus dari Hasil Absensi dan Rekap Kelas.`,
+              confirmText: 'Hapus Absensi',
+              danger: true,
+              onCancel: () => drawAbs(),
+              onConfirm: () => {
+                deleteHistoryItem('absensi', item);
+                saveLocalState();
+                render();
+                showToast(`Absensi ${nama} dibatalkan.`);
+                back();
+              }
+            });
+          });
           document.querySelectorAll('.eh-ast-btn').forEach(b => b.addEventListener('click', () => { syncAbsDraft(); selSt = b.dataset.ehAst; drawAbs(); }));
           document.getElementById('ehTgl').addEventListener('change', (e) => { selTgl = e.target.value || todayIso(); });
           document.getElementById('ehMapel').addEventListener('change', (e) => { selMp = e.target.value; });
@@ -7879,25 +8039,33 @@
                 </div>
               `
             ) : rows.length === 0 ? `<div style="padding:28px;text-align:center;font-size:12.5px;color:var(--text-sub);">Tidak ada data ${escapeHtml(modeTitle.toLowerCase())} untuk filter ini.</div>` :
-              mode === 'nilai' ? `
-                <div class="rk-desk-only ed-table-wrap">
-                  <table class="ed-table">
-                    <thead><tr><th>Siswa &amp; Mapel</th><th style="text-align:center;">Sikap</th><th style="text-align:center;">Keterampilan</th><th style="text-align:center;">Tugas</th><th style="text-align:center;width:64px;">Aksi</th></tr></thead>
-                    <tbody>
-                      ${rows.map((r, i) => {
-                        const st = state.students.find(s => s.id === r.studentId);
-                        return `<tr><td><div style="font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div></td><td style="text-align:center;font-weight:800;">${r.sikap}</td><td style="text-align:center;font-weight:800;">${r.keterampilan}</td><td style="text-align:center;font-weight:800;color:var(--sky-text);">${r.tugas}</td><td style="text-align:center;"><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:4px 10px;font-size:11px;min-height:28px;">Edit</button></td></tr>`;
-                      }).join('')}
-                    </tbody>
-                  </table>
-                </div>
-                <div class="rk-mob-only">
-                  ${rows.map((r, i) => {
-                    const st = state.students.find(s => s.id === r.studentId);
-                    return `<div class="hist-row-card"><div class="hist-row-top"><div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:800;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div></div><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:5px 12px;font-size:11.5px;min-height:30px;flex-shrink:0;">Edit</button></div><div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--text-sub);font-weight:600;"><span>Sikap: <strong style="color:var(--text-main);">${r.sikap}</strong></span><span>Ktrmp: <strong style="color:var(--text-main);">${r.keterampilan}</strong></span><span>Tugas: <strong style="color:var(--sky-text);">${r.tugas}</strong></span></div></div>`;
-                  }).join('')}
-                </div>
-              ` : mode === 'absensi' ? `
+              mode === 'nilai' ? (() => {
+                const colMap = new Map();
+                getRubricList().forEach(rb => colMap.set(rb.key, rb.label));
+                rows.forEach(r => getNilaiRowEntries(r).forEach(e => { if (!colMap.has(e.key)) colMap.set(e.key, e.label); }));
+                const cols = Array.from(colMap.entries()).map(([key, label]) => ({ key, label }));
+                return `
+                  <div class="rk-desk-only ed-table-wrap">
+                    <table class="ed-table">
+                      <thead><tr><th>Siswa &amp; Mapel</th>${cols.map(c => `<th style="text-align:center;">${escapeHtml(c.label)}</th>`).join('')}<th style="text-align:center;width:64px;">Aksi</th></tr></thead>
+                      <tbody>
+                        ${rows.map((r, i) => {
+                          const st = state.students.find(s => s.id === r.studentId);
+                          const entMap = new Map(getNilaiRowEntries(r).map(e => [e.key, e.val]));
+                          return `<tr><td><div style="font-weight:700;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div></td>${cols.map(c => `<td style="text-align:center;font-weight:800;">${entMap.has(c.key) ? entMap.get(c.key) : '—'}</td>`).join('')}<td style="text-align:center;"><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:4px 10px;font-size:11px;min-height:28px;">Edit</button></td></tr>`;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="rk-mob-only">
+                    ${rows.map((r, i) => {
+                      const st = state.students.find(s => s.id === r.studentId);
+                      const nEntries = getNilaiRowEntries(r);
+                      return `<div class="hist-row-card"><div class="hist-row-top"><div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:800;">${escapeHtml(st ? st.nama : r.studentId)}</div><div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(r.mapel)} · ${escapeHtml(r.tanggal)}${r.ket || r.metode ? ' · ' + escapeHtml(r.ket || r.metode) : ''}</div></div><button type="button" data-rk-edit="${i}" class="btn-rk-edit pill-btn" style="padding:5px 12px;font-size:11.5px;min-height:30px;flex-shrink:0;">Edit</button></div><div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--text-sub);font-weight:600;">${nEntries.map(e => `<span>${escapeHtml(e.label)}: <strong style="color:var(--text-main);">${e.val}</strong></span>`).join('')}</div></div>`;
+                    }).join('')}
+                  </div>
+                `;
+              })() : mode === 'absensi' ? `
                 <div class="ed-list">
                   ${rows.map((r, i) => {
                     const st = state.students.find(s => s.id === r.studentId);
@@ -9371,30 +9539,51 @@
       if (customRec) {
         const slug = safeSlug(customRec.name);
         if (customRec.kind === 'money') {
-          const entries = Array.isArray(customRec.entries) ? customRec.entries : [];
-          const net = entries.reduce((a, e) => a + (e.jenis === 'masuk' ? Number(e.nominal || 0) : -Number(e.nominal || 0)), 0);
+          const cmTot = getCustomMoneyTotals(customRec, students);
+          const target = cmTot.target;
+          if (target > 0) {
+            return {
+              sub,
+              ctaLabel: customRec.name,
+              resetLabel: activeKelas === 'Semua Kelas' ? `Reset ${customRec.name}` : `Reset ${customRec.name} (${activeKelas})`,
+              waPreview: `Update ${customRec.name}${clsParen}: Terkumpul ${formatRp(cmTot.totalSaldo)} (${cmTot.lunasCount}/${students.length} lunas · sisa ${formatRp(cmTot.totalSisa)}).`,
+              title: `Laporan ${customRec.name} — ${activeKelas}`,
+              pdfFile: `Laporan_${slug}${clsSlug}_${tgl}.pdf`,
+              xlsxFile: `Laporan_${slug}${clsSlug}_${tgl}.xlsx`,
+              csvFile: `Laporan_${slug}${clsSlug}_${tgl}.csv`,
+              pdfHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Kelas', 'Terbayar', 'Target', 'Sisa Cicilan', 'Status'],
+              pdfRows: students.map((st, i) => {
+                const sm = getCustomMoneyStudentSummary(customRec, st.id);
+                return [i + 1, st.nisn || '-', st.nama, st.kelas || '-', formatRp(sm.saldo), formatRp(sm.target), formatRp(sm.sisa), sm.lunas ? 'Lunas' : (sm.saldo > 0 ? 'Cicilan' : 'Belum')];
+              }),
+              xlsxHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Kelas', 'Terbayar (Rp)', 'Target (Rp)', 'Sisa Cicilan (Rp)', 'Status'],
+              xlsxRows: students.map((st, i) => {
+                const sm = getCustomMoneyStudentSummary(customRec, st.id);
+                return [i + 1, st.nisn || '-', st.nama, st.kelas || '-', sm.saldo, sm.target, sm.sisa, sm.lunas ? 'Lunas' : (sm.saldo > 0 ? 'Cicilan' : 'Belum')];
+              }),
+              summaryLines: [`Kelas: ${activeKelas}`, `Jumlah Siswa: ${students.length}`, `Target/Siswa: ${formatRp(target)}`, `Lunas: ${cmTot.lunasCount}/${students.length}`, `Total Terkumpul: ${formatRp(cmTot.totalSaldo)}`, `Total Sisa: ${formatRp(cmTot.totalSisa)}`]
+            };
+          }
           return {
             sub,
             ctaLabel: customRec.name,
-            resetLabel: `Reset ${customRec.name}`,
-            waPreview: `Update ${customRec.name}: ${entries.length} entri tercatat · Total saldo ${formatRp(net)}.`,
-            title: `Laporan ${customRec.name}`,
-            pdfFile: `Laporan_${slug}_${tgl}.pdf`,
-            xlsxFile: `Laporan_${slug}_${tgl}.xlsx`,
-            csvFile: `Laporan_${slug}_${tgl}.csv`,
-            pdfHeaders: ['No', 'Tanggal', 'Siswa / Keterangan', 'Jenis', 'Nominal'],
-            pdfRows: entries.map((e, i) => {
-              const stObj = (state.students || []).find(x => x.id === e.studentId);
-              const label = (stObj ? stObj.nama + ' · ' : '') + (e.ket || '-');
-              return [i + 1, e.tanggal || '-', label, e.jenis === 'masuk' ? 'Masuk' : 'Keluar', (e.jenis === 'masuk' ? '+ ' : '- ') + formatRp(e.nominal)];
+            resetLabel: activeKelas === 'Semua Kelas' ? `Reset ${customRec.name}` : `Reset ${customRec.name} (${activeKelas})`,
+            waPreview: `Update ${customRec.name}${clsParen}: Total saldo ${formatRp(cmTot.totalSaldo)} (${cmTot.aktifCount}/${students.length} siswa aktif).`,
+            title: `Laporan ${customRec.name} — ${activeKelas}`,
+            pdfFile: `Laporan_${slug}${clsSlug}_${tgl}.pdf`,
+            xlsxFile: `Laporan_${slug}${clsSlug}_${tgl}.xlsx`,
+            csvFile: `Laporan_${slug}${clsSlug}_${tgl}.csv`,
+            pdfHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Kelas', 'Saldo'],
+            pdfRows: students.map((st, i) => {
+              const sm = getCustomMoneyStudentSummary(customRec, st.id);
+              return [i + 1, st.nisn || '-', st.nama, st.kelas || '-', formatRp(sm.saldo)];
             }),
-            xlsxHeaders: ['No', 'Tanggal', 'Siswa / Keterangan', 'Jenis', 'Nominal (Rp)'],
-            xlsxRows: entries.map((e, i) => {
-              const stObj = (state.students || []).find(x => x.id === e.studentId);
-              const label = (stObj ? stObj.nama + ' · ' : '') + (e.ket || '-');
-              return [i + 1, e.tanggal || '-', label, e.jenis === 'masuk' ? 'Masuk' : 'Keluar', e.jenis === 'masuk' ? Number(e.nominal || 0) : -Number(e.nominal || 0)];
+            xlsxHeaders: ['No', 'NISN', 'Nama Peserta Didik', 'Kelas', 'Saldo (Rp)'],
+            xlsxRows: students.map((st, i) => {
+              const sm = getCustomMoneyStudentSummary(customRec, st.id);
+              return [i + 1, st.nisn || '-', st.nama, st.kelas || '-', sm.saldo];
             }),
-            summaryLines: [`Jumlah Entri: ${entries.length}`, `Total Saldo: ${formatRp(net)}`]
+            summaryLines: [`Kelas: ${activeKelas}`, `Jumlah Siswa: ${students.length}`, `Siswa Aktif: ${cmTot.aktifCount}`, `Total Saldo: ${formatRp(cmTot.totalSaldo)}`]
           };
         }
         const checks = (customRec.checks && typeof customRec.checks === 'object') ? customRec.checks : {};
@@ -9436,6 +9625,64 @@
       };
     }
 
+    function getCustomMoneyStudentSummary(cr, studentId) {
+      const target = Math.max(0, Number(cr && cr.targetNominal) || 0);
+      const entries = (cr && Array.isArray(cr.entries) ? cr.entries : []).filter(e => e.studentId === studentId);
+      let masuk = 0;
+      let keluar = 0;
+      entries.forEach(e => {
+        const nom = Math.max(0, Number(e.nominal) || 0);
+        if (e.jenis === 'keluar') keluar += nom;
+        else masuk += nom;
+      });
+      const saldo = masuk - keluar;
+      const hasTarget = target > 0;
+      const sisa = hasTarget ? Math.max(0, target - saldo) : 0;
+      const lunas = hasTarget ? saldo >= target : saldo > 0;
+      const pct = hasTarget ? Math.min(100, Math.round((Math.max(0, saldo) / target) * 100)) : 0;
+      return {
+        target,
+        hasTarget,
+        masuk,
+        keluar,
+        saldo,
+        sisa,
+        lunas,
+        pct,
+        txCount: entries.length,
+        logs: entries
+      };
+    }
+
+    function getCustomMoneyTotals(cr, students) {
+      const list = Array.isArray(students) ? students : [];
+      const target = Math.max(0, Number(cr && cr.targetNominal) || 0);
+      let totalSaldo = 0;
+      let aktifCount = 0;
+      let lunasCount = 0;
+      let totalSisa = 0;
+      list.forEach(s => {
+        const sm = getCustomMoneyStudentSummary(cr, s.id);
+        totalSaldo += sm.saldo;
+        if (sm.saldo > 0 || sm.txCount > 0) aktifCount++;
+        if (target > 0) {
+          if (sm.lunas) lunasCount++;
+          totalSisa += sm.sisa;
+        }
+      });
+      const generalEntries = (cr && Array.isArray(cr.entries) ? cr.entries : []).filter(e => !e.studentId);
+      return {
+        target,
+        hasTarget: target > 0,
+        totalSaldo,
+        aktifCount,
+        lunasCount,
+        belumCount: Math.max(0, list.length - (target > 0 ? lunasCount : aktifCount)),
+        totalSisa,
+        generalEntries
+      };
+    }
+
     function renderTabungan() {
       const kelasOpts = getTabunganClassOptions();
       const scopedStudents = getTabunganScopedStudents();
@@ -9449,6 +9696,7 @@
       const searchQ = (state.tabunganSearch || '').trim().toLowerCase();
       const customActive = (state.customRecords || []).find(c => c.id === sub);
       const isCustomMoney = !!(customActive && customActive.kind === 'money');
+      const cmTot = isCustomMoney ? getCustomMoneyTotals(customActive, scopedStudents) : null;
       const hasActiveFilter = qf !== 'semua' || searchQ.length > 0;
 
       const filterStudent = (s) => {
@@ -9464,6 +9712,10 @@
           const ok = !!(s.berkas && s.berkas[t.activeBk.id]);
           return qf === 'lunas' ? ok : !ok;
         }
+        if (isCustomMoney) {
+          const sm = getCustomMoneyStudentSummary(customActive, s.id);
+          return qf === 'lunas' ? sm.lunas : !sm.lunas;
+        }
         if (customActive && customActive.kind === 'check') {
           const checks = (customActive.checks && typeof customActive.checks === 'object') ? customActive.checks : {};
           return qf === 'lunas' ? !!checks[s.id] : !checks[s.id];
@@ -9471,20 +9723,6 @@
         return true;
       };
       const shownStudents = scopedStudents.filter(filterStudent);
-
-      const customEntries = isCustomMoney && Array.isArray(customActive.entries) ? customActive.entries : [];
-      const masukCount = customEntries.filter(e => e.jenis === 'masuk').length;
-      const keluarCount = customEntries.length - masukCount;
-      const shownEntries = isCustomMoney ? customEntries.filter(e => {
-        if (qf === 'lunas' && e.jenis !== 'masuk') return false;
-        if (qf === 'belum' && e.jenis !== 'keluar') return false;
-        if (searchQ) {
-          const stObj = (state.students || []).find(x => x.id === e.studentId);
-          const hay = `${e.ket || ''} ${e.tanggal || ''} ${stObj ? stObj.nama : ''}`.toLowerCase();
-          if (!hay.includes(searchQ)) return false;
-        }
-        return true;
-      }) : [];
 
       const exportInfo = getPencatatanExportPayload();
       const waPreview = exportInfo.waPreview;
@@ -9521,20 +9759,36 @@
           };
         }
         if (customActive) {
-          if (customActive.kind === 'money') {
-            const net = customEntries.reduce((a, e) => a + (e.jenis === 'masuk' ? Number(e.nominal || 0) : -Number(e.nominal || 0)), 0);
+          if (customActive.kind === 'money' && cmTot) {
+            if (cmTot.hasTarget) {
+              const pctLunas = Math.round((cmTot.lunasCount / totalS) * 100);
+              return {
+                topL: `${escapeHtml(customActive.name)} · ${escapeHtml(activeKelas)}`,
+                topR: `Target ${formatRp(cmTot.target)}/siswa`,
+                bigVal: formatRp(cmTot.totalSaldo),
+                bigSub: `${cmTot.lunasCount}/${scopedStudents.length} Lunas · Total sisa ${formatRp(cmTot.totalSisa)}`,
+                rightNum: `${pctLunas}%`,
+                rightLbl: 'Lunas',
+                cntAll: scopedStudents.length,
+                cntLunas: cmTot.lunasCount,
+                cntBelum: cmTot.belumCount,
+                pillLunas: 'Lunas',
+                pillBelum: 'Belum Lunas'
+              };
+            }
+            const pctAktif = Math.round((cmTot.aktifCount / totalS) * 100);
             return {
-              topL: `${escapeHtml(customActive.name)} · Catatan Custom`,
-              topR: `${customEntries.length} entri`,
-              bigVal: formatRp(net),
-              bigSub: `Total saldo catatan custom (${masukCount} masuk · ${keluarCount} keluar)`,
-              rightNum: `${customEntries.length}`,
-              rightLbl: 'Transaksi',
-              cntAll: customEntries.length,
-              cntLunas: masukCount,
-              cntBelum: keluarCount,
-              pillLunas: 'Masuk',
-              pillBelum: 'Keluar'
+              topL: `${escapeHtml(customActive.name)} · ${escapeHtml(activeKelas)}`,
+              topR: `${cmTot.aktifCount}/${scopedStudents.length} Aktif`,
+              bigVal: formatRp(cmTot.totalSaldo),
+              bigSub: `Total saldo ${escapeHtml(customActive.name)}`,
+              rightNum: `${pctAktif}%`,
+              rightLbl: 'Siswa Aktif',
+              cntAll: scopedStudents.length,
+              cntLunas: cmTot.aktifCount,
+              cntBelum: cmTot.belumCount,
+              pillLunas: 'Aktif',
+              pillBelum: 'Belum'
             };
           }
           const checks = (customActive.checks && typeof customActive.checks === 'object') ? customActive.checks : {};
@@ -9569,9 +9823,7 @@
         };
       })();
 
-      const filterControlsHtml = isCustomMoney
-        ? `<input id="tbSearch" type="search" class="ed-input" value="${escapeHtml(state.tabunganSearch || '')}" placeholder="Cari keterangan / nama siswa..." style="min-height:40px;font-size:12.5px;"/>`
-        : `<div class="kas-filter-row">
+      const filterControlsHtml = `<div class="kas-filter-row">
             <select id="tbKelas" class="ed-select" aria-label="Filter Kelas">
               ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
             </select>
@@ -9614,7 +9866,7 @@
             <button type="button" data-tb-sub="berkas" class="tb-sub-btn kas-seg-btn ${sub === 'berkas' ? 'active' : ''}">Berkas</button>
           </div>
           <div class="kas-custom-bar">
-            <button id="btnOpenAddCustomRec" type="button" class="pill-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">+ Tab Custom</button>
+            <button id="btnOpenAddCustomRec" type="button" class="pill-btn" style="padding:6px 12px;font-size:11.5px;min-height:32px;">+ Pencatatan</button>
             ${(state.customRecords || []).map(cr => `
               <button type="button" data-tb-sub="${cr.id}" class="tb-sub-btn ${sub === cr.id ? 'dark-pill' : 'pill-btn'}" style="padding:6px 12px;font-size:11.5px;min-height:32px;">${escapeHtml(cr.name)}</button>
             `).join('')}
@@ -9693,38 +9945,76 @@
               `}
             ` : customActive ? (() => {
               if (customActive.kind === 'money') {
-                const net = customEntries.reduce((a, e) => a + (e.jenis === 'masuk' ? Number(e.nominal || 0) : -Number(e.nominal || 0)), 0);
+                const target = cmTot ? cmTot.target : 0;
+                const generalEntries = cmTot ? cmTot.generalEntries : [];
                 return `
-                  <div class="sec-head" style="margin-bottom:0;flex-wrap:wrap;">
+                  <div class="sec-head" style="margin-bottom:0;flex-wrap:wrap;gap:6px;">
                     <div>
                       <span class="sec-title">${escapeHtml(customActive.name)}</span>
-                      <div style="font-size:11px;color:var(--sky-text);font-weight:800;">Total Saldo: ${formatRp(net)}</div>
+                      ${target > 0 ? `<div style="font-size:11px;color:var(--sky-text);font-weight:800;">Target Pelunasan: ${formatRp(target)} / siswa</div>` : ''}
                     </div>
-                    <div style="display:flex;gap:6px;">
-                      <button type="button" data-add-ce="${customActive.id}" class="btn-add-ce dark-pill" style="padding:7px 12px;font-size:11px;">+ Catat Entri</button>
-                      <button type="button" data-del-cr="${customActive.id}" class="btn-del-cr pill-btn" style="padding:7px 11px;font-size:11px;color:var(--danger-text);">Hapus Tab</button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" data-cm-open-tx="${customActive.id}" class="btn-cm-open-tx dark-pill" style="padding:6px 12px;font-size:11.5px;min-height:34px;">+ Catat</button>
+                      <button type="button" data-cm-target="${customActive.id}" class="btn-cm-edit-target pill-btn" style="padding:6px 11px;font-size:11px;min-height:34px;">Atur Target</button>
+                      <button type="button" data-del-cr="${customActive.id}" class="btn-del-cr pill-btn" style="padding:6px 11px;font-size:11px;min-height:34px;color:var(--danger-text);">Hapus Tab</button>
                     </div>
                   </div>
-                  ${customEntries.length > 0 ? filterControlsHtml : ''}
-                  ${shownEntries.length === 0 ? `<div class="kas-empty-state"><span>${customEntries.length === 0 ? `Belum ada catatan pada ${escapeHtml(customActive.name)}.` : 'Tidak ada entri sesuai filter atau pencarian.'}</span>${emptyResetBtn}</div>` : `
-                    <div class="ed-list">
-                      ${shownEntries.map((e, idx) => {
-                        const stObj = (state.students || []).find(x => x.id === e.studentId);
-                        return `
+                  ${filterControlsHtml}
+                  <div class="ed-list kas-grid-2">
+                    ${shownStudents.length === 0 ? `<div class="kas-empty-state"><span>${scopedStudents.length === 0 ? 'Belum ada data siswa pada kelas ini.' : 'Tidak ada siswa sesuai filter atau pencarian.'}</span>${emptyResetBtn}</div>` : shownStudents.map((s, idx) => {
+                      const sm = getCustomMoneyStudentSummary(customActive, s.id);
+                      const metaSub = `${activeKelas === 'Semua Kelas' && s.kelas ? escapeHtml(s.kelas) + ' · ' : ''}${sm.txCount}x transaksi · Riwayat &rsaquo;`;
+                      const targetHtml = sm.hasTarget ? `
+                        <div style="display:flex;flex-direction:column;gap:4px;">
+                          <div style="height:5px;border-radius:999px;background:var(--muted-bg);overflow:hidden;">
+                            <div style="height:100%;width:${sm.pct}%;background:${sm.lunas ? 'var(--mint-text)' : 'var(--sky-cta)'};border-radius:999px;"></div>
+                          </div>
+                          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
+                            <span style="color:${sm.lunas ? 'var(--mint-text)' : (sm.saldo > 0 ? 'var(--butter-text)' : 'var(--text-sub)')};">${sm.lunas ? '✓ Lunas' : (sm.saldo > 0 ? `Cicilan (${sm.pct}%)` : 'Belum Bayar')}</span>
+                            <span style="color:${sm.sisa > 0 ? 'var(--danger-text)' : 'var(--mint-text)'};">${sm.sisa > 0 ? 'Sisa ' + formatRp(sm.sisa) : 'Target ' + formatRp(sm.target)}</span>
+                          </div>
+                        </div>
+                      ` : '';
+                      return `
+                        <div class="tab-student-card">
+                          <div class="tab-student-head">
+                            <div class="brand-left" style="min-width:0;gap:9px;">
+                              <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
+                              <div style="min-width:0;">
+                                <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.nama)}</div>
+                                <button type="button" data-cm-tab="${customActive.id}" data-cm-hist="${s.id}" class="cm-history-trigger tab-history-trigger">${metaSub}</button>
+                              </div>
+                            </div>
+                            <div class="tab-student-bal">${formatRp(sm.saldo)}</div>
+                          </div>
+                          ${targetHtml}
+                          <div class="tab-student-actions">
+                            <button type="button" data-cm-tab="${customActive.id}" data-cm-kind="masuk" data-cm-sid="${s.id}" class="btn-cm-quick-tx sky-btn">${sm.hasTarget ? '+ Bayar' : '+ Setor'}</button>
+                            <button type="button" data-cm-tab="${customActive.id}" data-cm-kind="keluar" data-cm-sid="${s.id}" class="btn-cm-quick-tx pill-btn">- Tarik</button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                  ${generalEntries.length > 0 ? `
+                    <div style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border);">
+                      <div style="font-size:11.5px;font-weight:800;color:var(--text-sub);margin-bottom:6px;">Entri Umum (Tanpa Siswa)</div>
+                      <div class="ed-list">
+                        ${generalEntries.map((e, idx) => `
                           <div class="ed-row filled">
                             <div class="brand-left" style="min-width:0;">
                               <div class="dark-sq">${String(idx + 1).padStart(2, '0')}</div>
                               <div style="min-width:0;">
-                                <div style="font-size:13px;font-weight:700;">${escapeHtml(e.ket)}${stObj ? ' · ' + escapeHtml(stObj.nama) : ''}</div>
+                                <div style="font-size:12.5px;font-weight:700;">${escapeHtml(e.ket || customActive.name)}</div>
                                 <div style="font-size:11px;font-weight:800;color:${e.jenis==='masuk'?'var(--mint-text)':'var(--danger-text)'};">${e.jenis==='masuk'?'+':'-'} ${formatRp(e.nominal)} <span style="color:var(--text-sub);font-weight:600;">· ${escapeHtml(e.tanggal)}</span></div>
                               </div>
                             </div>
                             <button type="button" data-del-ce-tab="${customActive.id}" data-del-ce-id="${e.id}" class="btn-del-ce pill-btn" style="padding:6px 10px;font-size:11px;color:var(--danger-text);flex-shrink:0;">Hapus</button>
                           </div>
-                        `;
-                      }).join('')}
+                        `).join('')}
+                      </div>
                     </div>
-                  `}
+                  ` : ''}
                 `;
               }
               const checks = (customActive.checks && typeof customActive.checks === 'object') ? customActive.checks : {};
@@ -9884,7 +10174,7 @@
               <button id="btnSaveTx" type="button" class="dark-pill">Simpan</button>
             </div>
             <div style="text-align:center;padding-top:2px;">
-              <button id="btnTxToCustomRec" type="button" style="border:none;background:transparent;color:var(--sky-text);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;">+ Buat Tab Pencatatan Custom</button>
+              <button id="btnTxToCustomRec" type="button" style="border:none;background:transparent;color:var(--sky-text);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;">+ Buat Pencatatan Baru</button>
             </div>
           </div>
         `);
@@ -9930,17 +10220,22 @@
     function openAddCustomRecordModal() {
       openModal(`
         <div class="sec-head" style="margin-bottom:12px;">
-          <div style="font-size:15px;font-weight:800;">Buat Pencatatan Custom Baru</div>
+          <div style="font-size:15px;font-weight:800;">Buat Pencatatan Baru</div>
           <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <div><label class="field-label">Nama Pencatatan</label><input id="crNameInp" type="text" placeholder="Misal: Kas Kelas / Study Tour / Pinjam Buku" class="ed-input"/></div>
+          <div><label class="field-label">Nama Pencatatan</label><input id="crNameInp" type="text" placeholder="Misal: Kas Kelas / Study Tour / LKS / Seragam" class="ed-input"/></div>
           <div>
             <label class="field-label">Jenis Pencatatan</label>
             <select id="crKindInp" class="ed-select">
-              <option value="money">Pencatatan Nominal / Uang (Masuk & Keluar)</option>
+              <option value="money">Setor / Tarik &amp; Cicilan Per Siswa</option>
               <option value="check">Checklist Status Per Siswa</option>
             </select>
+          </div>
+          <div id="crTargetWrap">
+            <label class="field-label">Target Pelunasan Per Siswa (Rp · Opsional)</label>
+            <input id="crTargetInp" type="number" min="0" placeholder="Kosongkan jika tanpa target, misal: 150000" class="ed-input"/>
+            <div style="font-size:11px;color:var(--text-sub);margin-top:4px;">Isi nominal jika pembayaran bisa dicicil agar status Lunas &amp; sisa cicilan tiap siswa otomatis terhitung.</div>
           </div>
           <div class="g2">
             <button type="button" onclick="closeModal()" class="pill-btn">Batal</button>
@@ -9948,18 +10243,249 @@
           </div>
         </div>
       `);
+      const kindEl = document.getElementById('crKindInp');
+      const targetWrap = document.getElementById('crTargetWrap');
+      if (kindEl && targetWrap) {
+        const syncVis = () => { targetWrap.classList.toggle('hidden', kindEl.value !== 'money'); };
+        kindEl.addEventListener('change', syncVis);
+        syncVis();
+      }
       document.getElementById('btnSaveCustomRec').addEventListener('click', () => {
         const nm = document.getElementById('crNameInp').value.trim();
         if (!nm) { showToast('Nama pencatatan wajib diisi'); return; }
+        const kind = document.getElementById('crKindInp').value;
+        const targetRaw = document.getElementById('crTargetInp') ? Number(document.getElementById('crTargetInp').value) : 0;
+        const targetNominal = kind === 'money' && Number.isFinite(targetRaw) && targetRaw > 0 ? Math.round(targetRaw) : 0;
         const newId = 'cust-' + Date.now();
         if (!Array.isArray(state.customRecords)) state.customRecords = [];
-        state.customRecords.push({ id: newId, name: nm, kind: document.getElementById('crKindInp').value, entries: [], checks: {} });
+        clearDeletedKey('custom_record', newId);
+        state.customRecords.push({ id: newId, name: nm, kind, targetNominal, entries: [], checks: {} });
         state.tabunganSub = newId;
         state.tabunganQuickFilter = 'semua';
         state.tabunganSearch = '';
         saveLocalState();
         closeModal(); render(); showToast(`Pencatatan "${nm}" dibuat!`);
       });
+    }
+
+    function openEditCustomTargetModal(tabId) {
+      const cr = (state.customRecords || []).find(c => c.id === tabId);
+      if (!cr || cr.kind !== 'money') return;
+      openModal(`
+        <div class="sec-head" style="margin-bottom:12px;">
+          <div style="font-size:15px;font-weight:800;">Atur Pencatatan — ${escapeHtml(cr.name)}</div>
+          <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div><label class="field-label">Nama Pencatatan</label><input id="edCrName" type="text" value="${escapeHtml(cr.name)}" class="ed-input"/></div>
+          <div>
+            <label class="field-label">Target Pelunasan Per Siswa (Rp · 0 = Tanpa Target)</label>
+            <input id="edCrTarget" type="number" min="0" value="${Math.max(0, Number(cr.targetNominal) || 0)}" class="ed-input"/>
+            <div style="font-size:11px;color:var(--text-sub);margin-top:4px;">Jika diisi &gt; 0, sisa cicilan dan status Lunas dihitung otomatis untuk setiap siswa.</div>
+          </div>
+          <div class="g2">
+            <button type="button" onclick="closeModal()" class="pill-btn">Batal</button>
+            <button id="btnSaveCrTarget" type="button" class="dark-pill">Simpan</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btnSaveCrTarget').addEventListener('click', () => {
+        const nm = (document.getElementById('edCrName').value || '').trim();
+        if (!nm) { showToast('Nama pencatatan wajib diisi.'); return; }
+        const rawT = Number(document.getElementById('edCrTarget').value);
+        cr.name = nm;
+        cr.targetNominal = Number.isFinite(rawT) && rawT > 0 ? Math.round(rawT) : 0;
+        saveLocalState();
+        closeModal();
+        render();
+        showToast(`Pengaturan "${nm}" diperbarui!`);
+      });
+    }
+
+    function openCustomMoneyHistoryModal(tabId, studentId) {
+      const drawHistory = () => {
+        const cr = (state.customRecords || []).find(c => c.id === tabId);
+        const curSt = (state.students || []).find(x => x.id === studentId);
+        if (!cr || !curSt) { closeModal(); return; }
+        const sm = getCustomMoneyStudentSummary(cr, curSt.id);
+        const logs = sm.logs || [];
+        const itemsHtml = logs.length === 0
+          ? `<div class="kas-empty-state" style="padding:18px 10px;"><span>Belum ada riwayat transaksi untuk siswa ini.</span></div>`
+          : logs.map(tx => {
+              const isMasuk = tx.jenis !== 'keluar';
+              return `
+                <div class="ed-row filled" style="padding:9px 11px;">
+                  <div style="min-width:0;">
+                    <div style="font-size:12.5px;font-weight:700;color:${isMasuk ? 'var(--mint-text)' : 'var(--danger-text)'};">${isMasuk ? (sm.hasTarget ? '+ Bayar' : '+ Setor') : '- Tarik'} ${formatRp(tx.nominal)}</div>
+                    <div style="font-size:11px;color:var(--text-sub);font-weight:600;">${escapeHtml(tx.tanggal || '-')} &middot; ${escapeHtml(tx.ket || cr.name)}</div>
+                  </div>
+                  <button type="button" data-del-cm-id="${escapeHtml(tx.id)}" class="btn-del-cm-tx pill-btn" style="padding:5px 10px;font-size:11px;min-height:30px;color:var(--danger-text);flex-shrink:0;">Hapus</button>
+                </div>
+              `;
+            }).join('');
+
+        openModal(`
+          <div class="sec-head" style="margin-bottom:10px;">
+            <div style="min-width:0;">
+              <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cr.name)} · ${escapeHtml(curSt.nama)}</div>
+              <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">${escapeHtml(curSt.kelas || '-')} · ${logs.length}x transaksi</div>
+            </div>
+            <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;flex-shrink:0;">&times;</button>
+          </div>
+          <div class="panel-soft" style="padding:12px;margin-bottom:10px;gap:4px;font-size:12px;">
+            <div class="sec-head" style="margin-bottom:0;">
+              <span>${sm.hasTarget ? 'Total Terbayar' : 'Saldo Saat Ini'}</span>
+              <strong style="font-size:15px;color:var(--sky-text);">${formatRp(sm.saldo)}</strong>
+            </div>
+            ${sm.hasTarget ? `
+              <div class="sec-head" style="margin-bottom:0;"><span>Target Pelunasan</span><strong>${formatRp(sm.target)}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>Sisa Cicilan</span><strong style="color:${sm.sisa > 0 ? 'var(--danger-text)' : 'var(--mint-text)'};">${sm.sisa > 0 ? formatRp(sm.sisa) : 'Lunas ✓'}</strong></div>
+            ` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;margin-bottom:12px;">
+            ${itemsHtml}
+          </div>
+          <div class="g2">
+            <button id="btnCmHistMasuk" type="button" class="sky-btn">${sm.hasTarget ? '+ Bayar' : '+ Setor'}</button>
+            <button id="btnCmHistKeluar" type="button" class="pill-btn">- Tarik</button>
+          </div>
+        `);
+
+        document.getElementById('btnCmHistMasuk').addEventListener('click', () => openCustomMoneyTxModal(tabId, 'masuk', curSt.id));
+        document.getElementById('btnCmHistKeluar').addEventListener('click', () => openCustomMoneyTxModal(tabId, 'keluar', curSt.id));
+        document.querySelectorAll('.btn-del-cm-tx').forEach(btn => btn.addEventListener('click', () => {
+          const entryId = btn.dataset.delCmId;
+          const target = (cr.entries || []).find(e => e.id === entryId);
+          if (!target) return;
+          openConfirmModal({
+            title: 'Hapus Transaksi?',
+            message: `Hapus transaksi ${formatRp(target.nominal)} (${target.tanggal || '-'}) untuk ${curSt.nama}?`,
+            confirmText: 'Hapus',
+            danger: true,
+            onCancel: () => drawHistory(),
+            onConfirm: () => {
+              markDeletedKey('custom_entry', entryId);
+              cr.entries = (cr.entries || []).filter(e => e.id !== entryId);
+              saveLocalState();
+              render();
+              showToast('Transaksi dihapus.');
+              drawHistory();
+            }
+          });
+        }));
+      };
+      drawHistory();
+    }
+
+    function openCustomMoneyTxModal(tabId, initKind = 'masuk', initSid = null) {
+      const cr = (state.customRecords || []).find(c => c.id === tabId);
+      if (!cr) return;
+      const scoped = getTabunganScopedStudents();
+      const studentPool = scoped.length ? scoped : (state.students || []);
+      if (!studentPool.length) { showToast('Tambahkan data siswa terlebih dahulu.'); return; }
+      let txKind = initKind === 'keluar' ? 'keluar' : 'masuk';
+      let selSid = initSid || (studentPool[0] && studentPool[0].id) || '';
+      const initSum = getCustomMoneyStudentSummary(cr, selSid);
+      let nominal = initSum.hasTarget && initSum.sisa > 0 ? Math.min(initSum.sisa, 20000) : 10000;
+      let ket = cr.name;
+      let tgl = todayIso();
+
+      const draw = () => {
+        const stObj = (state.students || []).find(x => x.id === selSid) || studentPool[0];
+        const sm = getCustomMoneyStudentSummary(cr, stObj.id);
+        const delta = txKind === 'keluar' ? -nominal : nominal;
+        const estBal = sm.saldo + delta;
+        const estSisa = sm.hasTarget ? Math.max(0, sm.target - estBal) : 0;
+        const estColor = (txKind === 'keluar' && estBal < 0) ? 'var(--danger-text)' : 'var(--sky-text)';
+
+        openModal(`
+          <div class="sec-head" style="margin-bottom:12px;">
+            <div style="font-size:15px;font-weight:800;">Catat ${escapeHtml(cr.name)}</div>
+            <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="g2">
+              <button type="button" data-cm-kind="masuk" class="cm-kind-btn ${txKind==='masuk'?'sky-btn':'pill-btn'}">${sm.hasTarget ? '+ Bayar / Cicil' : '+ Setor'}</button>
+              <button type="button" data-cm-kind="keluar" class="cm-kind-btn ${txKind==='keluar'?'dark-pill':'pill-btn'}">- Tarik</button>
+            </div>
+            <div><label class="field-label">Pilih Siswa</label><select id="cmSid" class="ed-select">${studentPool.map(x => `<option value="${x.id}" ${x.id===selSid?'selected':''}>${escapeHtml(x.nama)}${x.kelas ? ' (' + escapeHtml(x.kelas) + ')' : ''}</option>`).join('')}</select></div>
+            <div class="g2">
+              <div><label class="field-label">Tanggal</label><input id="cmTgl" type="date" value="${tgl}" class="ed-input"/></div>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <label class="field-label">Nominal (Rp)</label>
+                  ${sm.hasTarget && sm.sisa > 0 && txKind === 'masuk' ? `<button type="button" id="btnCmLunasi" style="border:none;background:transparent;color:var(--sky-text);font-size:11px;font-weight:800;cursor:pointer;padding:0;">Lunasi Sisa</button>` : ''}
+                </div>
+                <input id="cmNom" type="number" min="1" value="${nominal}" class="ed-input"/>
+              </div>
+            </div>
+            <div><label class="field-label">Keterangan</label><input id="cmKet" type="text" value="${escapeHtml(ket)}" class="ed-input"/></div>
+            <div class="panel-soft" style="padding:12px;gap:4px;font-size:11.5px;">
+              <div class="sec-head" style="margin-bottom:0;"><span>${sm.hasTarget ? 'Terbayar' : 'Saldo'} ${escapeHtml(stObj.nama)}</span><strong>${formatRp(sm.saldo)}</strong></div>
+              <div class="sec-head" style="margin-bottom:0;"><span>Estimasi ${sm.hasTarget ? 'Total Terbayar' : 'Saldo Akhir'}</span><strong id="cmEstBal" style="color:${estColor};">${formatRp(estBal)}</strong></div>
+              ${sm.hasTarget ? `<div class="sec-head" style="margin-bottom:0;"><span>Estimasi Sisa Cicilan</span><strong id="cmEstSisa" style="color:${estSisa > 0 ? 'var(--danger-text)' : 'var(--mint-text)'};">${estSisa > 0 ? formatRp(estSisa) : 'Lunas ✓'}</strong></div>` : ''}
+            </div>
+            <div class="g2">
+              <button type="button" onclick="closeModal()" class="pill-btn">Batal</button>
+              <button id="btnSaveCmTx" type="button" class="dark-pill">Simpan</button>
+            </div>
+          </div>
+        `);
+
+        const refreshEst = () => {
+          const nextEst = sm.saldo + (txKind === 'keluar' ? -nominal : nominal);
+          const estEl = document.getElementById('cmEstBal');
+          if (estEl) {
+            estEl.textContent = formatRp(nextEst);
+            estEl.style.color = (txKind === 'keluar' && nextEst < 0) ? 'var(--danger-text)' : 'var(--sky-text)';
+          }
+          const sisaEl = document.getElementById('cmEstSisa');
+          if (sisaEl && sm.hasTarget) {
+            const nextSisa = Math.max(0, sm.target - nextEst);
+            sisaEl.textContent = nextSisa > 0 ? formatRp(nextSisa) : 'Lunas ✓';
+            sisaEl.style.color = nextSisa > 0 ? 'var(--danger-text)' : 'var(--mint-text)';
+          }
+        };
+
+        document.querySelectorAll('.cm-kind-btn').forEach(b => b.addEventListener('click', () => { txKind = b.dataset.cmKind; draw(); }));
+        document.getElementById('cmSid').addEventListener('change', (e) => { selSid = e.target.value; draw(); });
+        document.getElementById('cmTgl').addEventListener('change', (e) => { tgl = e.target.value; });
+        const lunasiBtn = document.getElementById('btnCmLunasi');
+        if (lunasiBtn) lunasiBtn.addEventListener('click', () => {
+          nominal = sm.sisa;
+          const nomInp = document.getElementById('cmNom');
+          if (nomInp) nomInp.value = nominal;
+          refreshEst();
+        });
+        document.getElementById('cmNom').addEventListener('input', (e) => {
+          nominal = Number(e.target.value) || 0;
+          refreshEst();
+        });
+        document.getElementById('cmKet').addEventListener('input', (e) => { ket = e.target.value; });
+        document.getElementById('btnSaveCmTx').addEventListener('click', () => {
+          if (!Number.isFinite(nominal) || nominal <= 0) { showToast('Nominal harus lebih dari Rp 0'); return; }
+          if (txKind === 'keluar' && nominal > sm.saldo) {
+            showToast('Saldo siswa tidak mencukupi (' + formatRp(sm.saldo) + ')');
+            return;
+          }
+          if (!Array.isArray(cr.entries)) cr.entries = [];
+          const id = 'ce-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+          clearDeletedKey('custom_entry', id);
+          cr.entries.unshift({
+            id,
+            tanggal: tgl || todayIso(),
+            jenis: txKind,
+            studentId: stObj.id,
+            ket: (ket || '').trim() || cr.name,
+            nominal: Number(nominal)
+          });
+          saveLocalState();
+          showToast(`${txKind === 'masuk' ? (sm.hasTarget ? 'Bayar' : 'Setor') : 'Tarik'} ${formatRp(nominal)} (${stObj.nama}) tersimpan!`);
+          closeModal();
+          render();
+        });
+      };
+      draw();
     }
 
     function openAddCustomEntryModal(tabId) {
@@ -10611,9 +11137,9 @@
           const fm = state.absenFilter.mapel;
           const ft = state.absenFilter.tanggal || todayIso();
           openConfirmModal({
-            title: ft === todayIso() ? 'Reset Absensi Hari Ini?' : `Reset Absensi (${ft})?`,
-            message: `Hapus preview absensi tanggal ${ft} untuk filter ${fk} · ${fm}?`,
-            confirmText: 'Reset Absensi',
+            title: ft === todayIso() ? 'Reset Draft Absensi Hari Ini?' : `Reset Draft Absensi (${ft})?`,
+            message: `Bersihkan draft absensi tanggal ${ft} (${fk} · ${fm}) yang belum disimpan ke Rekap? Data yang sudah tersimpan di Rekap Kelas tidak ikut terhapus (gunakan Edit → Hapus atau menu Riwayat untuk menghapus dari Rekap).`,
+            confirmText: 'Reset Draft',
             danger: true,
             onConfirm: () => {
               state.todayAttendance = (state.todayAttendance || []).filter(r => {
@@ -10635,24 +11161,84 @@
         document.getElementById('nilaiKelas').addEventListener('change', (e) => { state.nilaiFilter.kelas = e.target.value; render(); });
         nilaiMapel.addEventListener('change', (e) => { state.nilaiFilter.mapel = e.target.value; });
         document.getElementById('nilaiMetode').addEventListener('input', (e) => { state.nilaiFilter.metode = e.target.value; });
+        const btnAddRubric = document.getElementById('btnAddRubric');
+        if (btnAddRubric) btnAddRubric.addEventListener('click', openAddRubricModal);
+        document.querySelectorAll('.rb-name-inp').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const k = inp.dataset.rbName;
+            if (state.rubrics[k]) {
+              state.rubrics[k].label = inp.value;
+              saveLocalState();
+            }
+          });
+          inp.addEventListener('change', () => {
+            const k = inp.dataset.rbName;
+            if (state.rubrics[k]) {
+              state.rubrics[k].label = inp.value.trim() || DEFAULT_RUBRIC_LABELS[k] || 'Rubrik';
+              saveLocalState();
+              render();
+            }
+          });
+        });
+        document.querySelectorAll('.rb-remove-btn').forEach(btn => btn.addEventListener('click', () => {
+          const k = btn.dataset.rbRemove;
+          const rb = state.rubrics[k];
+          const allKeys = Object.keys(state.rubrics || {});
+          if (!rb || allKeys.length <= 1) return;
+          openConfirmModal({
+            title: `Hapus Rubrik "${rb.label || k}"?`,
+            message: `Rubrik "${rb.label || k}" akan dihapus dari form Penilaian Harian. Riwayat nilai yang sudah tersimpan di Rekap tetap aman.`,
+            confirmText: 'Hapus Rubrik',
+            danger: true,
+            onConfirm: () => {
+              markDeletedKey('rubric', k);
+              delete state.rubrics[k];
+              saveLocalState();
+              render();
+              showToast(`Rubrik "${rb.label || k}" dihapus.`);
+            }
+          });
+        }));
         document.querySelectorAll('.rb-mode-btn').forEach(btn => btn.addEventListener('click', () => {
           const k = btn.dataset.rbKey, m = btn.dataset.rbMode;
-          if (state.rubrics[k].mode !== m) {
+          if (state.rubrics[k] && state.rubrics[k].mode !== m) {
             state.rubrics[k].mode = m;
             state.students.forEach(s => {
-              if (!state.dailyScores[s.id]) state.dailyScores[s.id] = { sikap: 3, keterampilan: 3, tugas: 80 };
-              const cur = Number(state.dailyScores[s.id][k]) || 0;
-              state.dailyScores[s.id][k] = m === 'likert' ? Math.max(1, Math.min(4, Math.round(cur / 25))) : Math.min(100, cur * 25);
+              if (!state.dailyScores[s.id]) state.dailyScores[s.id] = {};
+              const cur = Number(state.dailyScores[s.id][k]);
+              if (Number.isFinite(cur)) {
+                state.dailyScores[s.id][k] = m === 'likert' ? Math.max(1, Math.min(4, Math.round(cur / 25))) : Math.min(100, cur * 25);
+              } else {
+                state.dailyScores[s.id][k] = getDefaultScoreForMode(m);
+              }
             });
+            saveLocalState();
             render();
           }
         }));
-        document.querySelectorAll('.rb-ind-input').forEach(inp => inp.addEventListener('input', () => { state.rubrics[inp.dataset.rbIndKey].indicators[Number(inp.dataset.rbIndIdx)] = inp.value; }));
-        document.querySelectorAll('.rb-del-btn').forEach(btn => btn.addEventListener('click', () => { state.rubrics[btn.dataset.rbDelKey].indicators.splice(Number(btn.dataset.rbDelIdx), 1); render(); }));
-        document.querySelectorAll('.rb-add-btn').forEach(btn => btn.addEventListener('click', () => { state.rubrics[btn.dataset.rbAdd].indicators.push('Indikator Baru'); render(); }));
+        document.querySelectorAll('.rb-ind-input').forEach(inp => inp.addEventListener('input', () => {
+          if (state.rubrics[inp.dataset.rbIndKey]) {
+            state.rubrics[inp.dataset.rbIndKey].indicators[Number(inp.dataset.rbIndIdx)] = inp.value;
+            saveLocalState();
+          }
+        }));
+        document.querySelectorAll('.rb-del-btn').forEach(btn => btn.addEventListener('click', () => {
+          if (state.rubrics[btn.dataset.rbDelKey]) {
+            state.rubrics[btn.dataset.rbDelKey].indicators.splice(Number(btn.dataset.rbDelIdx), 1);
+            saveLocalState();
+            render();
+          }
+        }));
+        document.querySelectorAll('.rb-add-btn').forEach(btn => btn.addEventListener('click', () => {
+          if (state.rubrics[btn.dataset.rbAdd]) {
+            state.rubrics[btn.dataset.rbAdd].indicators.push('Indikator Baru');
+            saveLocalState();
+            render();
+          }
+        }));
         document.querySelectorAll('.sc-input').forEach(inp => inp.addEventListener('change', () => {
           const sid = inp.dataset.scSid, f = inp.dataset.scField;
-          if (!state.dailyScores[sid]) state.dailyScores[sid] = { sikap: 3, keterampilan: 3, tugas: 80 };
+          if (!state.dailyScores[sid]) state.dailyScores[sid] = {};
           const mode = state.rubrics[f] ? state.rubrics[f].mode : 'angka';
           const v = Number(inp.value) || 0;
           state.dailyScores[sid][f] = mode === 'likert' ? Math.min(4, Math.max(1, v)) : Math.min(100, Math.max(0, v));
@@ -10661,20 +11247,31 @@
         document.getElementById('btnSubmitNilaiRekap').addEventListener('click', () => {
           const tgl = todayIso(), bln = isoToBulan(tgl), sem = state.settings.semester, ta = state.settings.tahunAjaran || '2026/2027';
           const list = getClassStudents(state.nilaiFilter.kelas);
+          const rubricList = getRubricList();
           list.forEach(s => {
-            const sc = state.dailyScores[s.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
+            const sc = state.dailyScores[s.id] || {};
+            const scores = {};
+            const rubricLabels = {};
+            rubricList.forEach(rb => {
+              const rawVal = sc[rb.key] !== undefined ? sc[rb.key] : getDefaultScoreForMode(rb.mode);
+              scores[rb.key] = scoreFromInstrument(rawVal, rb.mode);
+              rubricLabels[rb.key] = rb.label;
+            });
             clearDeletedKey('nilai', `${tgl}|${state.nilaiFilter.kelas}|${s.id}|${state.nilaiFilter.mapel}|${state.nilaiFilter.metode}`);
-            state.rekapNilai.unshift({
+            const rec = {
               id: 'rn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               tanggal: tgl, bulan: bln, semester: sem, tahunAjaran: ta,
               kelas: state.nilaiFilter.kelas,
               mapel: state.nilaiFilter.mapel, metode: state.nilaiFilter.metode,
               ket: state.nilaiFilter.metode || '',
               studentId: s.id,
-              sikap: scoreFromInstrument(sc.sikap, state.rubrics.sikap.mode),
-              keterampilan: scoreFromInstrument(sc.keterampilan, state.rubrics.keterampilan.mode),
-              tugas: scoreFromInstrument(sc.tugas, state.rubrics.tugas.mode)
-            });
+              scores,
+              rubricLabels
+            };
+            if (scores.sikap !== undefined) rec.sikap = scores.sikap;
+            if (scores.keterampilan !== undefined) rec.keterampilan = scores.keterampilan;
+            if (scores.tugas !== undefined) rec.tugas = scores.tugas;
+            state.rekapNilai.unshift(rec);
           });
           saveLocalState();
           render();
@@ -10682,24 +11279,38 @@
         });
         document.getElementById('btnNilaiPDF').addEventListener('click', () => {
           const list = getClassStudents(state.nilaiFilter.kelas);
+          const rubricList = getRubricList();
+          const hdrs = ['No', 'NISN', 'Nama Peserta Didik', ...rubricList.map(rb => rb.label)];
           const rows = list.map((st, i) => {
-            const sc = state.dailyScores[st.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
-            return [i + 1, st.nisn || '-', st.nama, sc.sikap, sc.keterampilan, sc.tugas];
+            const sc = state.dailyScores[st.id] || {};
+            return [i + 1, st.nisn || '-', st.nama, ...rubricList.map(rb => sc[rb.key] !== undefined ? sc[rb.key] : getDefaultScoreForMode(rb.mode))];
           });
-          exportPDF(`Laporan Nilai Harian - ${state.nilaiFilter.mapel}`, ['No', 'NISN', 'Nama Peserta Didik', 'Sikap', 'Keterampilan', 'Tugas'], rows, `Nilai_Harian_${todayIso()}.pdf`, {
+          exportPDF(`Laporan Nilai Harian - ${state.nilaiFilter.mapel}`, hdrs, rows, `Nilai_Harian_${todayIso()}.pdf`, {
             kelas: state.nilaiFilter.kelas,
             mapel: state.nilaiFilter.mapel,
             summaryLines: [`Jumlah Siswa: ${rows.length}`]
           });
         });
-        document.getElementById('btnNilaiDrive').addEventListener('click', () => { const rows = [['Siswa','Mapel','Sikap','Keterampilan','Tugas'], ...getClassStudents(state.nilaiFilter.kelas).map(st => { const sc = state.dailyScores[st.id] || { sikap: 3, keterampilan: 3, tugas: 80 }; return [st.nama, state.nilaiFilter.mapel, sc.sikap, sc.keterampilan, sc.tugas]; })]; saveCsvToDrive(`Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv`, rows, { title: 'Nilai Siap Dibagikan', subtitle: `Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv` }); });
+        document.getElementById('btnNilaiDrive').addEventListener('click', () => {
+          const rubricList = getRubricList();
+          const rows = [
+            ['Siswa', 'Mapel', ...rubricList.map(rb => rb.label)],
+            ...getClassStudents(state.nilaiFilter.kelas).map(st => {
+              const sc = state.dailyScores[st.id] || {};
+              return [st.nama, state.nilaiFilter.mapel, ...rubricList.map(rb => sc[rb.key] !== undefined ? sc[rb.key] : getDefaultScoreForMode(rb.mode))];
+            })
+          ];
+          saveCsvToDrive(`Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv`, rows, { title: 'Nilai Siap Dibagikan', subtitle: `Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv` });
+        });
         document.getElementById('btnNilaiSheet').addEventListener('click', () => {
           const list = getClassStudents(state.nilaiFilter.kelas);
+          const rubricList = getRubricList();
+          const hdrs = ['No', 'NISN', 'Nama Peserta Didik', ...rubricList.map(rb => rb.label)];
           const rows = list.map((st, i) => {
-            const sc = state.dailyScores[st.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
-            return [i + 1, st.nisn || '-', st.nama, sc.sikap, sc.keterampilan, sc.tugas];
+            const sc = state.dailyScores[st.id] || {};
+            return [i + 1, st.nisn || '-', st.nama, ...rubricList.map(rb => sc[rb.key] !== undefined ? sc[rb.key] : getDefaultScoreForMode(rb.mode))];
           });
-          exportExcelFormal(`Laporan Nilai Harian - ${state.nilaiFilter.mapel}`, ['No', 'NISN', 'Nama Peserta Didik', 'Sikap', 'Keterampilan', 'Tugas'], rows, `Nilai_Harian_${todayIso()}.xlsx`, {
+          exportExcelFormal(`Laporan Nilai Harian - ${state.nilaiFilter.mapel}`, hdrs, rows, `Nilai_Harian_${todayIso()}.xlsx`, {
             kelas: state.nilaiFilter.kelas,
             mapel: state.nilaiFilter.mapel,
             summaryLines: [`Jumlah Siswa: ${rows.length}`]
@@ -10760,10 +11371,18 @@
             });
             return { mode: 'absensi_ringkasan', title: `Ringkasan Absensi (${periode})`, hdrs, rows, csvRows, periode };
           }
+          let nilaiCols = [];
           let title = 'Laporan Rekap Nilai Harian';
-          let hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Sikap', 'Keterampilan', 'Tugas'];
-          let csvRows = [['Tanggal', 'Mapel', 'Siswa', 'Sikap', 'Keterampilan', 'Tugas']];
-          if (mode === 'absensi') {
+          let hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik'];
+          let csvRows = [['Tanggal', 'Mapel', 'Siswa']];
+          if (mode === 'nilai') {
+            const colMap = new Map();
+            getRubricList().forEach(rb => colMap.set(rb.key, rb.label));
+            list.forEach(r => getNilaiRowEntries(r).forEach(e => { if (!colMap.has(e.key)) colMap.set(e.key, e.label); }));
+            nilaiCols = Array.from(colMap.entries()).map(([key, label]) => ({ key, label }));
+            hdrs.push(...nilaiCols.map(c => c.label));
+            csvRows[0].push(...nilaiCols.map(c => c.label));
+          } else if (mode === 'absensi') {
             title = 'Laporan Rekap Absensi (Log Pertemuan)';
             hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Status', 'Keterangan'];
             csvRows = [['Tanggal', 'Mapel', 'Siswa', 'Status', 'Keterangan']];
@@ -10795,8 +11414,10 @@
               csvRows.push([r.kelas, r.mapel, nm, r.tugas ?? '-', r.uts ?? '-', r.uas ?? '-', fin, pred]);
               return [i + 1, r.kelas, r.mapel, nisn, nm, r.tugas ?? '-', r.uts ?? '-', r.uas ?? '-', fin, pred];
             }
-            csvRows.push([r.tanggal, r.mapel, nm, r.sikap, r.keterampilan, r.tugas]);
-            return [i + 1, r.tanggal, r.mapel, nisn, nm, r.sikap, r.keterampilan, r.tugas];
+            const entMap = new Map(getNilaiRowEntries(r).map(e => [e.key, e.val]));
+            const vals = nilaiCols.map(c => entMap.has(c.key) ? entMap.get(c.key) : '-');
+            csvRows.push([r.tanggal, r.mapel, nm, ...vals]);
+            return [i + 1, r.tanggal, r.mapel, nisn, nm, ...vals];
           });
           return { mode, title, hdrs, rows, csvRows, periode };
         };
@@ -10979,14 +11600,36 @@
           let updated = 0;
           let usedHarianFallback = false;
 
+          const activeWeightComps = getActiveWeightComponents();
           getClassStudents(activeKelas).forEach(s => {
             if (!bucket[s.id] || typeof bucket[s.id] !== 'object') bucket[s.id] = {};
             const nRows = (state.rekapNilai || []).filter(r => r.studentId === s.id && (r.kelas === 'Semua Kelas' || (r.kelas || activeKelas) === activeKelas) && r.mapel === activeMapel);
             if (nRows.length) {
-              const avg = (k) => Math.round(nRows.reduce((a, b) => a + (Number(b[k]) || 0), 0) / nRows.length);
-              bucket[s.id].sikap = avg('sikap');
-              bucket[s.id].keterampilan = avg('keterampilan');
-              bucket[s.id].tugas = avg('tugas');
+              const avgForKey = (k) => {
+                const vals = nRows
+                  .map(r => (r.scores && r.scores[k] !== undefined) ? Number(r.scores[k]) : (r[k] !== undefined ? Number(r[k]) : NaN))
+                  .filter(v => Number.isFinite(v));
+                return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+              };
+              ['sikap', 'keterampilan', 'tugas'].forEach(k => {
+                const v = avgForKey(k);
+                if (v !== null) bucket[s.id][k] = v;
+              });
+              activeWeightComps.filter(c => c.custom).forEach(comp => {
+                const normComp = String(comp.label || '').trim().toLowerCase();
+                if (!normComp) return;
+                const matchedVals = [];
+                nRows.forEach(r => {
+                  getNilaiRowEntries(r).forEach(e => {
+                    if (String(e.label || '').trim().toLowerCase() === normComp && Number.isFinite(Number(e.val))) {
+                      matchedVals.push(Number(e.val));
+                    }
+                  });
+                });
+                if (matchedVals.length) {
+                  bucket[s.id][comp.key] = Math.round(matchedVals.reduce((a, b) => a + b, 0) / matchedVals.length);
+                }
+              });
               updated++;
             }
             const aRes = getScopedAbsenRows({ studentId: s.id, kelas: activeKelas, mapel: activeMapel, semester: activeSem, tahunAjaran: activeTa, preferMapel: true });
@@ -11661,8 +12304,24 @@
                   state.kasExpenses = [];
                 }
               } else if (customRec) {
-                customRec.checks = {};
-                customRec.entries = [];
+                if (customRec.kind === 'money') {
+                  if (activeKelas === 'Semua Kelas') {
+                    (customRec.entries || []).forEach(e => markDeletedKey('custom_entry', e.id));
+                    customRec.entries = [];
+                  } else {
+                    const scopedIds = new Set(scopedList.map(s => s.id));
+                    customRec.entries = (customRec.entries || []).filter(e => {
+                      if (e.studentId && scopedIds.has(e.studentId)) {
+                        markDeletedKey('custom_entry', e.id);
+                        return false;
+                      }
+                      return true;
+                    });
+                  }
+                } else {
+                  customRec.checks = {};
+                  customRec.entries = [];
+                }
               }
               saveLocalState(); render(); showToast(`${label} direset.`);
             }
@@ -11709,6 +12368,10 @@
         }
       }));
       document.querySelectorAll('.btn-add-ce').forEach(btn => btn.addEventListener('click', () => openAddCustomEntryModal(btn.dataset.addCe)));
+      document.querySelectorAll('.btn-cm-open-tx').forEach(btn => btn.addEventListener('click', () => openCustomMoneyTxModal(btn.dataset.cmOpenTx, 'masuk')));
+      document.querySelectorAll('.btn-cm-quick-tx').forEach(btn => btn.addEventListener('click', () => openCustomMoneyTxModal(btn.dataset.cmTab, btn.dataset.cmKind, btn.dataset.cmSid)));
+      document.querySelectorAll('.cm-history-trigger').forEach(btn => btn.addEventListener('click', () => openCustomMoneyHistoryModal(btn.dataset.cmTab, btn.dataset.cmHist)));
+      document.querySelectorAll('.btn-cm-edit-target').forEach(btn => btn.addEventListener('click', () => openEditCustomTargetModal(btn.dataset.cmTarget)));
       document.querySelectorAll('.btn-del-cr').forEach(btn => btn.addEventListener('click', () => {
         const cr = (state.customRecords || []).find(c => c.id === btn.dataset.delCr);
         if (!cr) return;
@@ -12110,6 +12773,8 @@
       dsKelas: 'Filter Kelas Siswa',
       edKelas: 'Pilih Kelas Siswa',
       txSid: 'Pilih Siswa',
+      cmSid: 'Pilih Siswa',
+      tbKelas: 'Filter Kelas',
       crKindInp: 'Jenis Pencatatan',
       ceJenis: 'Jenis Catatan',
       ceSid: 'Pilih Siswa',
@@ -12117,7 +12782,7 @@
     };
     function getSelectSheetTitle(sel) {
       if (sel.id && SELECT_LABELS[sel.id]) return SELECT_LABELS[sel.id];
-      if (sel.dataset && sel.dataset.scField) return 'Pilih Skor ' + sel.dataset.scField.charAt(0).toUpperCase() + sel.dataset.scField.slice(1);
+      if (sel.dataset && sel.dataset.scField) return 'Pilih Skor ' + getRubricLabel(sel.dataset.scField);
       const wrap = sel.closest('div');
       if (wrap) {
         const lbl = wrap.querySelector('label');

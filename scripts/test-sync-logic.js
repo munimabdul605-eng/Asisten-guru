@@ -360,7 +360,121 @@ async function testClient() {
   assert.strictEqual(merged.customRecords[0].entries.length, 1, 'Deleted custom_entry must stay deleted after merge');
   assert.strictEqual(merged.customRecords[0].entries[0].id, 'ce2');
 
-  console.log('[PASS] Client syntax, E2EE, leftover-symbol, and merge tombstone tests');
+  // Test deleteHistoryItem('absensi'), modular rubrics, and custom money cicilan summary
+  const rubricSnippet = extractRange('const DEFAULT_RUBRIC_LABELS =', 'function openAddRubricModal(');
+  const delHistSnippet = extractRange('function deleteHistoryItem(', 'function openEditHistoryItemModal(');
+  const cmSnippet = extractRange('function getCustomMoneyStudentSummary(', 'function renderTabungan(');
+
+  const uiSandbox = {
+    structuredClone,
+    todayIso: () => '2026-12-28',
+    markDeletedKey: (bucket, key) => {
+      if (!uiSandbox.state.deletedKeys) uiSandbox.state.deletedKeys = {};
+      uiSandbox.state.deletedKeys[`${bucket}:${key}`] = Date.now();
+    },
+    getUtsUasBucketKey: () => '',
+    state: {
+      todayAttendanceDate: '2026-12-28',
+      todayAttendance: [
+        { tanggal: '2026-12-28', kelas: '5A', studentId: 's1', mapel: 'Matematika', status: 'H' },
+        { tanggal: '2026-12-28', kelas: '5A', studentId: 's2', mapel: 'Matematika', status: 'S' }
+      ],
+      rekapAbsensi: [
+        { id: 'ra-1', tanggal: '2026-12-28', kelas: '5A', studentId: 's1', mapel: 'Matematika', status: 'H' }
+      ],
+      riwayatUtsUas: [],
+      rekapNilai: [],
+      utsUasCalc: {},
+      rubrics: {
+        sikap: { mode: 'likert', indicators: ['Disiplin'] },
+        keterampilan: { label: 'Praktik', mode: 'angka', indicators: ['Kerapian'] }
+      },
+      deletedKeys: {}
+    }
+  };
+  vm.createContext(uiSandbox);
+  vm.runInContext(rubricSnippet + '\n' + delHistSnippet + '\n' + cmSnippet, uiSandbox);
+
+  // 1) deleteHistoryItem('absensi') removes from BOTH todayAttendance and rekapAbsensi even via draft item (no id)
+  const draftTarget = uiSandbox.state.todayAttendance[0];
+  uiSandbox.deleteHistoryItem('absensi', draftTarget);
+  assert.strictEqual(uiSandbox.state.todayAttendance.length, 1);
+  assert.strictEqual(uiSandbox.state.todayAttendance[0].studentId, 's2');
+  assert.strictEqual(uiSandbox.state.rekapAbsensi.length, 0);
+  assert.ok(uiSandbox.state.deletedKeys['absensi:2026-12-28|5A|s1|Matematika']);
+
+  // 2) Modular rubrics + getNilaiRowEntries + mergeAppStates rubric tombstone
+  const rList = uiSandbox.getRubricList();
+  assert.strictEqual(rList.length, 2);
+  assert.strictEqual(rList[0].label, 'Sikap');
+  assert.strictEqual(rList[1].label, 'Praktik');
+  uiSandbox.state.rubrics.rb_hafalan = { label: 'Hafalan', mode: 'angka', indicators: ['Kelancaran'] };
+  const modRow = { scores: { sikap: 90, rb_hafalan: 95 }, rubricLabels: { sikap: 'Sikap', rb_hafalan: 'Hafalan' } };
+  const modEntries = uiSandbox.getNilaiRowEntries(modRow);
+  assert.strictEqual(modEntries.length, 2);
+  assert.strictEqual(modEntries[1].label, 'Hafalan');
+  assert.strictEqual(modEntries[1].val, 95);
+  const legEntries = uiSandbox.getNilaiRowEntries({ sikap: 80, keterampilan: 85, tugas: 90 });
+  assert.strictEqual(legEntries.length, 3);
+  assert.strictEqual(legEntries[1].label, 'Praktik');
+
+  const mergedWithDeletedRubric = sandbox.mergeAppStates(
+    { rubrics: { sikap: { label: 'Sikap' } }, deletedKeys: { 'rubric:keterampilan': 3000 } },
+    { rubrics: { sikap: { label: 'Sikap' }, keterampilan: { label: 'Praktik' } }, deletedKeys: {} },
+    3000,
+    1000
+  );
+  assert.strictEqual('keterampilan' in mergedWithDeletedRubric.rubrics, false, 'Deleted rubric must stay deleted after merge');
+
+  // 3) getCustomMoneyStudentSummary (free mode & cicilan target mode)
+  const freeCr = {
+    id: 'c1',
+    name: 'Kas',
+    kind: 'money',
+    targetNominal: 0,
+    entries: [
+      { id: 'e1', studentId: 's1', jenis: 'masuk', nominal: 20000 },
+      { id: 'e2', studentId: 's1', jenis: 'keluar', nominal: 5000 }
+    ]
+  };
+  const freeSum = uiSandbox.getCustomMoneyStudentSummary(freeCr, 's1');
+  assert.strictEqual(freeSum.hasTarget, false);
+  assert.strictEqual(freeSum.saldo, 15000);
+  assert.strictEqual(freeSum.sisa, 0);
+  assert.strictEqual(freeSum.lunas, true);
+
+  const cicilCr = {
+    id: 'c2',
+    name: 'Study Tour',
+    kind: 'money',
+    targetNominal: 150000,
+    entries: []
+  };
+  let cs = uiSandbox.getCustomMoneyStudentSummary(cicilCr, 's1');
+  assert.strictEqual(cs.hasTarget, true);
+  assert.strictEqual(cs.saldo, 0);
+  assert.strictEqual(cs.sisa, 150000);
+  assert.strictEqual(cs.lunas, false);
+
+  cicilCr.entries.push({ id: 'e3', studentId: 's1', jenis: 'masuk', nominal: 50000 });
+  cs = uiSandbox.getCustomMoneyStudentSummary(cicilCr, 's1');
+  assert.strictEqual(cs.saldo, 50000);
+  assert.strictEqual(cs.sisa, 100000);
+  assert.strictEqual(cs.lunas, false);
+
+  cicilCr.entries.push({ id: 'e4', studentId: 's1', jenis: 'masuk', nominal: 100000 });
+  cs = uiSandbox.getCustomMoneyStudentSummary(cicilCr, 's1');
+  assert.strictEqual(cs.saldo, 150000);
+  assert.strictEqual(cs.sisa, 0);
+  assert.strictEqual(cs.lunas, true);
+
+  cicilCr.entries.push({ id: 'e5', studentId: 's1', jenis: 'keluar', nominal: 25000 });
+  cs = uiSandbox.getCustomMoneyStudentSummary(cicilCr, 's1');
+  assert.strictEqual(cs.saldo, 125000);
+  assert.strictEqual(cs.sisa, 25000);
+  assert.strictEqual(cs.lunas, false);
+
+  console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, and cicilan tests');
 }
 
 (async () => {

@@ -1,0 +1,11 @@
+name = "asisten-guru-sync"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "asisten-guru-sync-db"
+database_id = "e39f19a0-b49f-43cd-81c4-c70f8fb50c99"
+
+[vars]
+LICENSE_SERVER_URL = "https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec"

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://script.google.com https://script.googleusercontent.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; frame-src https://accounts.google.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.pages.dev https://*.workers.dev;" />
   <meta name="google-site-verification" content="V3JxXaGZI8Mjg0MkqNzM5sVKF5hp-gh5wvCGy8AM2Q4" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -3602,74 +3602,24 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.30';
+    const APP_VERSION = '1.0.31';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
+    const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
     const LICENSE_STATE_KEY = 'asisten_guru_license_state';
-    const GOOGLE_WEB_CLIENT_ID = '48723932794-m3on9cvs3rjjmvodip0jo80ql7l2agde.apps.googleusercontent.com';
-    const DRIVE_SYNC_META_KEY = 'asisten_guru_drive_sync_meta';
-    const DRIVE_SYNC_FILENAME = 'asisten_guru_sync.json';
-    const DRIVE_SYNC_SCOPE = 'https://www.googleapis.com/auth/drive.appdata email profile';
-    const P2P_SESSION_KEY = 'asisten_guru_p2p_session';
+    const CLOUD_SYNC_META_KEY = 'asisten_guru_cloud_sync_meta';
     const ACTIVE_VIEW_KEY = 'asisten_guru_active_view';
     const SETTINGS_TAB_KEY = 'asisten_guru_settings_tab';
     const VALID_APP_VIEWS = ['beranda', 'absen', 'nilai', 'kalkulator', 'rapor', 'rekap', 'tabungan', 'dataSiswa', 'pengaturan'];
 
-    let isApplyingDriveData = false;
-    let isApplyingP2pData = false;
-    let isDriveSyncing = false;
-    let isCheckingDriveMeta = false;
-    let driveAutoSyncTimer = null;
+    let isApplyingCloudData = false;
+    let isCloudSyncing = false;
+    let isCheckingCloudMeta = false;
+    let pendingCloudSyncAfter = false;
+    let cloudAutoSyncTimer = null;
+    const cloudSyncKeyCache = new Map();
 
-    const P2P_MQTT_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-    function getSavedP2pSession() {
-      try {
-        const raw = localStorage.getItem(P2P_SESSION_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.enabled || !parsed.code) return null;
-        return parsed;
-      } catch (e) {
-        return null;
-      }
-    }
-    const _initSavedP2p = getSavedP2pSession();
-    const p2pState = {
-      tab: (_initSavedP2p && _initSavedP2p.role) || 'host',
-      role: (_initSavedP2p && _initSavedP2p.role) || 'host',
-      status: _initSavedP2p ? 'waiting' : 'idle', // 'idle' | 'connecting' | 'hosting' | 'waiting' | 'connected'
-      code: (_initSavedP2p && _initSavedP2p.code) || '',
-      secret: (_initSavedP2p && _initSavedP2p.secret) || '',
-      brokerIndex: (_initSavedP2p && Number.isInteger(_initSavedP2p.brokerIndex)) ? _initSavedP2p.brokerIndex : 0,
-      client: null,
-      topic: '',
-      senderId: (_initSavedP2p && _initSavedP2p.senderId) || ('ag_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36)),
-      rev: (_initSavedP2p && Number(_initSavedP2p.rev)) || 0,
-      lastHash: (_initSavedP2p && _initSavedP2p.lastHash) || '',
-      subscribedAt: 0,
-      helloRetryTimer: null,
-      guestTimeoutTimer: null,
-      presenceTimer: null,
-      presenceCheckTimer: null,
-      peerOnline: false,
-      peerLastSeenAt: 0,
-      lastSyncAt: (_initSavedP2p && Number(_initSavedP2p.lastSyncAt)) || 0
-    };
-    let p2pResumePromise = null;
-    let p2pOfflineFlushTimer = null;
-    let p2pPublishDebounceTimer = null;
-    const p2pKeyCache = new Map();
-    function getP2pTabClientId() {
-      let tabRand = '';
-      try { tabRand = sessionStorage.getItem('__ag_p2p_tab_id') || ''; } catch (e) {}
-      if (!tabRand) {
-        tabRand = Math.random().toString(36).slice(2, 6);
-        try { sessionStorage.setItem('__ag_p2p_tab_id', tabRand); } catch (e) {}
-      }
-      const devPart = String(getOrCreateDeviceId() || 'web').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16) || 'web';
-      return 'ag_' + devPart + '_' + tabRand;
-    }
     function stableSerializeForHash(val) {
       if (val === null || val === undefined) return 'null';
       if (typeof val !== 'object') return JSON.stringify(val);
@@ -3677,8 +3627,8 @@
       const keys = Object.keys(val).sort();
       return '{' + keys.map(k => JSON.stringify(k) + ':' + stableSerializeForHash(val[k])).join(',') + '}';
     }
-    function computeP2pStateHash(dataObj) {
-      const str = stableSerializeForHash(dataObj || {});
+    function computeStateHash(dataObj) {
+      const str = typeof dataObj === 'string' ? dataObj : stableSerializeForHash(dataObj || {});
       let h1 = 0x811c9dc5;
       let h2 = 0x01000193;
       for (let i = 0; i < str.length; i++) {
@@ -3688,26 +3638,6 @@
         h2 = Math.imul(h2 ^ (c << 3), 0x85ebca6b);
       }
       return (h1 >>> 0).toString(36) + '_' + (h2 >>> 0).toString(36) + '_' + str.length;
-    }
-    function saveP2pSession(patch) {
-      const prev = getSavedP2pSession() || {};
-      const next = {
-        enabled: true,
-        role: p2pState.role || prev.role || 'host',
-        code: p2pState.code || prev.code || '',
-        brokerIndex: Number.isInteger(p2pState.brokerIndex) ? p2pState.brokerIndex : (Number.isInteger(prev.brokerIndex) ? prev.brokerIndex : 0),
-        senderId: p2pState.senderId || prev.senderId,
-        rev: Number(p2pState.rev || prev.rev || 0),
-        lastHash: p2pState.lastHash || prev.lastHash || '',
-        lastSyncAt: Number(p2pState.lastSyncAt || prev.lastSyncAt || 0),
-        lastUpdatedAt: Number(prev.lastUpdatedAt || getDriveSyncMeta().lastUpdatedAt || 0),
-        ...(patch || {})
-      };
-      try { localStorage.setItem(P2P_SESSION_KEY, JSON.stringify(next)); } catch (e) {}
-      return next;
-    }
-    function clearP2pSession() {
-      try { localStorage.removeItem(P2P_SESSION_KEY); } catch (e) {}
     }
 
     function getSerializableAppState() {
@@ -3904,6 +3834,14 @@
       const cleanRekapAbs = mergedRekapAbs.filter(r => !isDel('absensi', `${r.tanggal || ''}|${r.kelas || ''}|${r.studentId || ''}|${r.mapel || 'Absensi Harian'}`));
       const cleanRekapNilai = mergedRekapNilai.filter(r => !isDel('nilai', `${r.tanggal || ''}|${r.kelas || ''}|${r.studentId || ''}|${r.mapel || ''}|${r.metode || ''}`));
       const cleanRiwayatUts = mergedRiwayatUtsUas.filter(r => !isDel('uts_uas', `${r.kelas || ''}|${r.mapel || ''}|${r.jenis || ''}|${r.semester || ''}|${r.tahunAjaran || ''}|${r.studentId || ''}`));
+      const cleanKas = mergedKas.filter(r => !isDel('kas', `${r.tanggal || r.date || ''}|${r.ket || r.title || ''}|${r.nominal || r.amount || 0}`));
+      const cleanBerkasCat = mergedBerkasCat.filter(r => !isDel('berkas', r.id || r.name || r.label));
+      const cleanCustomRecords = mergedCustomRecords
+        .filter(r => !isDel('custom_record', r.id || r.title))
+        .map(r => ({
+          ...r,
+          entries: (Array.isArray(r.entries) ? r.entries : []).filter(e => !isDel('custom_entry', e.id || `${e.studentId || ''}|${e.val || ''}`))
+        }));
 
       return {
         ...(remoteNewer ? a : b),
@@ -3915,9 +3853,9 @@
         todayAttendance: cleanTodayAtt,
         rekapAbsensi: cleanRekapAbs,
         rekapNilai: cleanRekapNilai,
-        kasExpenses: mergedKas,
-        berkasCategories: mergedBerkasCat,
-        customRecords: mergedCustomRecords,
+        kasExpenses: cleanKas,
+        berkasCategories: cleanBerkasCat,
+        customRecords: cleanCustomRecords,
         dailyScores: deepMergeRecordMap(a.dailyScores, b.dailyScores, remoteNewer),
         raporRows: deepMergeRecordMap(a.raporRows, b.raporRows, remoteNewer),
         mapelRaporData: deepMergeRecordMap(a.mapelRaporData, b.mapelRaporData, remoteNewer),
@@ -3930,476 +3868,44 @@
       };
     }
 
-    function getDriveSyncMeta() {
+    function getCloudSyncMeta() {
+      const def = {
+        licenseCode: '',
+        token: '',
+        expiresAt: 0,
+        rev: 0,
+        lastUpdatedAt: 0,
+        lastSyncedAt: 0,
+        lastHash: '',
+        lastPhotoHash: '',
+        status: 'idle',
+        lastError: ''
+      };
       try {
-        const raw = localStorage.getItem(DRIVE_SYNC_META_KEY);
-        return raw ? JSON.parse(raw) : { connected: false, email: '', name: '', accessToken: '', tokenObtainedAt: 0, fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
+        const raw = localStorage.getItem(CLOUD_SYNC_META_KEY);
+        return raw ? { ...def, ...JSON.parse(raw) } : def;
       } catch (e) {
-        return { connected: false, email: '', name: '', accessToken: '', tokenObtainedAt: 0, fileId: '', lastUpdatedAt: 0, lastSyncedAt: 0, lastDriveModifiedTime: '', needsReauth: false };
+        return def;
       }
     }
-    function saveDriveSyncMeta(patch) {
-      const next = { ...getDriveSyncMeta(), ...(patch || {}) };
-      try { localStorage.setItem(DRIVE_SYNC_META_KEY, JSON.stringify(next)); } catch (e) {}
+    function saveCloudSyncMeta(patch) {
+      const next = { ...getCloudSyncMeta(), ...(patch || {}) };
+      try { localStorage.setItem(CLOUD_SYNC_META_KEY, JSON.stringify(next)); } catch (e) {}
       return next;
     }
-    function formatDriveSyncTime(ts) {
+    function clearCloudSyncMeta() {
+      clearTimeout(cloudAutoSyncTimer);
+      cloudSyncKeyCache.clear();
+      try { localStorage.removeItem(CLOUD_SYNC_META_KEY); } catch (e) {}
+    }
+    function formatSyncTime(ts) {
       if (!ts) return 'Belum pernah';
       try {
         return new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       } catch (e) { return '-'; }
     }
-    function scheduleDriveAutoSync() {
-      const meta = getDriveSyncMeta();
-      if (!meta.connected || !meta.accessToken || meta.needsReauth || !navigator.onLine) return;
-      clearTimeout(driveAutoSyncTimer);
-      driveAutoSyncTimer = setTimeout(() => {
-        syncWithGoogleDrive('auto');
-      }, 1500);
-    }
-    function loadGoogleGsiScript() {
-      return new Promise((resolve, reject) => {
-        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-          resolve();
-          return;
-        }
-        if (!navigator.onLine) {
-          reject(new Error('Sedang offline. Hubungkan internet untuk masuk Google.'));
-          return;
-        }
-        const existing = document.getElementById('google-gsi-client-js');
-        if (existing) {
-          existing.addEventListener('load', () => resolve(), { once: true });
-          existing.addEventListener('error', () => reject(new Error('Gagal memuat layanan Google Sign-In.')), { once: true });
-          return;
-        }
-        const s = document.createElement('script');
-        s.id = 'google-gsi-client-js';
-        s.src = 'https://accounts.google.com/gsi/client';
-        s.async = true;
-        s.defer = true;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error('Gagal memuat Google Sign-In. Periksa koneksi internet.'));
-        document.head.appendChild(s);
-      });
-    }
-    async function connectGoogleDrive(afterMode = 'manual') {
-      if (!navigator.onLine) {
-        showToast('Hubungkan internet untuk menghubungkan Google Drive.');
-        return;
-      }
-      try {
-        let accessToken = '';
-        let email = '';
-        let name = '';
-        const cap = window.Capacitor && window.Capacitor.Plugins;
-        if (isNativeAppEnv() && cap && cap.SocialLogin) {
-          await cap.SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } });
-          const res = await cap.SocialLogin.login({
-            provider: 'google',
-            options: { scopes: ['https://www.googleapis.com/auth/drive.appdata', 'email', 'profile'] }
-          });
-          const r = (res && res.result) ? res.result : (res || {});
-          accessToken = (r.accessToken && (r.accessToken.token || r.accessToken)) || r.token || '';
-          const prof = r.profile || r.user || {};
-          email = prof.email || r.email || '';
-          name = prof.name || prof.displayName || r.name || '';
-        } else {
-          await loadGoogleGsiScript();
-          accessToken = await new Promise((resolve, reject) => {
-            try {
-              const client = window.google.accounts.oauth2.initTokenClient({
-                client_id: GOOGLE_WEB_CLIENT_ID,
-                scope: DRIVE_SYNC_SCOPE,
-                callback: (resp) => {
-                  if (resp && resp.access_token) resolve(resp.access_token);
-                  else reject(new Error((resp && (resp.error_description || resp.error)) || 'Login Google dibatalkan.'));
-                },
-                error_callback: (err) => reject(new Error((err && err.message) || 'Gagal membuka jendela login Google.'))
-              });
-              client.requestAccessToken({ prompt: 'select_account' });
-            } catch (e) { reject(e); }
-          });
-        }
-        if (!accessToken) {
-          showToast('Token akses Google tidak diterima.');
-          return;
-        }
-        if (!email) {
-          try {
-            const uRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-              headers: { Authorization: 'Bearer ' + accessToken }
-            });
-            if (uRes.ok) {
-              const u = await uRes.json();
-              email = u.email || '';
-              name = u.name || '';
-            }
-          } catch (e) {}
-        }
-        saveDriveSyncMeta({
-          connected: true,
-          accessToken,
-          tokenObtainedAt: Date.now(),
-          email: email || 'Akun Google Terhubung',
-          name: name || '',
-          needsReauth: false
-        });
-        showToast('Google Drive berhasil terhubung!');
-        render();
-        await syncWithGoogleDrive(['push', 'pull', 'manual'].includes(afterMode) ? afterMode : 'manual');
-      } catch (err) {
-        showToast((err && err.message) || 'Gagal menghubungkan Google Drive.');
-      }
-    }
-    async function disconnectGoogleDrive() {
-      clearTimeout(driveAutoSyncTimer);
-      try {
-        const cap = window.Capacitor && window.Capacitor.Plugins;
-        if (isNativeAppEnv() && cap && cap.SocialLogin && typeof cap.SocialLogin.logout === 'function') {
-          await cap.SocialLogin.logout({ provider: 'google' });
-        }
-      } catch (e) {}
-      saveDriveSyncMeta({ connected: false, accessToken: '', tokenObtainedAt: 0, email: '', name: '', fileId: '', lastDriveModifiedTime: '', needsReauth: false });
-      render();
-      showToast('Akun Google Drive diputuskan. Data lokal tetap aman.');
-    }
 
-    let pendingDriveRefreshPromise = null;
-    async function refreshGoogleDriveTokenSilent() {
-      if (pendingDriveRefreshPromise) return pendingDriveRefreshPromise;
-      pendingDriveRefreshPromise = (async () => {
-        const meta = getDriveSyncMeta();
-        if (!meta.connected || !navigator.onLine) return '';
-        // @capgo/capacitor-social-login GoogleProvider.refresh() rejects with "Not implemented" on Android
-        if (isNativeAppEnv()) return '';
-        try {
-          let accessToken = '';
-          await loadGoogleGsiScript();
-          accessToken = await new Promise((resolve) => {
-            let settled = false;
-            const finish = (tok) => { if (!settled) { settled = true; resolve(tok || ''); } };
-            const timer = setTimeout(() => finish(''), 8000);
-            try {
-              const client = window.google.accounts.oauth2.initTokenClient({
-                client_id: GOOGLE_WEB_CLIENT_ID,
-                scope: DRIVE_SYNC_SCOPE,
-                hint: meta.email || undefined,
-                callback: (resp) => {
-                  clearTimeout(timer);
-                  finish(resp && resp.access_token ? resp.access_token : '');
-                },
-                error_callback: () => {
-                  clearTimeout(timer);
-                  finish('');
-                }
-              });
-              client.requestAccessToken({ prompt: '' });
-            } catch (e) {
-              clearTimeout(timer);
-              finish('');
-            }
-          });
-          if (accessToken) {
-            saveDriveSyncMeta({ accessToken, tokenObtainedAt: Date.now(), needsReauth: false });
-            return accessToken;
-          }
-          return '';
-        } catch (e) {
-          return '';
-        } finally {
-          pendingDriveRefreshPromise = null;
-        }
-      })();
-      return pendingDriveRefreshPromise;
-    }
-
-    async function driveAuthedFetch(url, options = {}, cfg = {}) {
-      const allowRefresh = cfg.allowRefresh !== false;
-      const canRefresh = allowRefresh && !isNativeAppEnv();
-      let meta = getDriveSyncMeta();
-      let token = meta.accessToken || '';
-      const tokenAgeMs = meta.tokenObtainedAt ? (Date.now() - Number(meta.tokenObtainedAt)) : Infinity;
-      if (canRefresh && (!token || tokenAgeMs > 50 * 60 * 1000)) {
-        const refreshed = await refreshGoogleDriveTokenSilent();
-        if (refreshed) token = refreshed;
-      }
-      const makeHeaders = (tok) => ({ ...(options.headers || {}), Authorization: 'Bearer ' + tok });
-      let res = await fetch(url, { ...options, headers: makeHeaders(token) });
-      if (res.status === 401 && canRefresh) {
-        const refreshed = await refreshGoogleDriveTokenSilent();
-        if (refreshed) {
-          res = await fetch(url, { ...options, headers: makeHeaders(refreshed) });
-        }
-      }
-      return res;
-    }
-
-    async function syncWithGoogleDrive(mode = 'auto') {
-      const meta = getDriveSyncMeta();
-      const isUserAction = mode === 'manual' || mode === 'pull' || mode === 'push';
-      if (!meta.connected || (!meta.accessToken && meta.needsReauth) || !navigator.onLine) {
-        if (isUserAction && !navigator.onLine) showToast('Sedang offline. Hubungkan internet untuk sinkronisasi.');
-        return;
-      }
-      if (isDriveSyncing) return;
-      isDriveSyncing = true;
-      try {
-        const listUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
-          encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
-          '&orderBy=' + encodeURIComponent('modifiedTime desc') +
-          '&fields=' + encodeURIComponent('files(id,name,modifiedTime)');
-        const listRes = await driveAuthedFetch(listUrl, {}, { allowRefresh: isUserAction });
-        if (listRes.status === 401) {
-          saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
-          render();
-          if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
-          return;
-        }
-        if (!listRes.ok) throw new Error('Gagal memeriksa file sinkronisasi di Drive.');
-        const listJson = await listRes.json();
-        const existingFile = Array.isArray(listJson.files) && listJson.files[0] ? listJson.files[0] : null;
-
-        let drivePayload = null;
-        if (existingFile && existingFile.id) {
-          const dlRes = await driveAuthedFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existingFile.id)}?alt=media`, {}, { allowRefresh: isUserAction });
-          if (dlRes.status === 401) {
-            saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
-            render();
-            if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
-            return;
-          }
-          if (dlRes.ok) {
-            try { drivePayload = await dlRes.json(); } catch (e) { drivePayload = null; }
-          }
-        }
-
-        const localUpdatedAt = Number(meta.lastUpdatedAt) || 0;
-        const lastSyncedAt = Number(meta.lastSyncedAt) || 0;
-        const driveUpdatedAt = Number(drivePayload && drivePayload.updatedAt) || 0;
-        const hasDriveData = !!(existingFile && drivePayload && drivePayload.data && typeof drivePayload.data === 'object');
-
-        let action = 'noop';
-        if (mode === 'pull') {
-          if (!hasDriveData) {
-            showToast('Belum ada data cadangan di Google Drive.');
-            return;
-          }
-          action = 'pull';
-        } else if (mode === 'push') {
-          action = 'push';
-        } else {
-          const bothEditedOffline = hasDriveData && localUpdatedAt > 0 && lastSyncedAt > 0 && localUpdatedAt > lastSyncedAt && driveUpdatedAt > lastSyncedAt && localUpdatedAt !== driveUpdatedAt;
-          const firstConnectConflict = hasDriveData && lastSyncedAt === 0 && localUpdatedAt > 0 && localUpdatedAt !== driveUpdatedAt;
-          if (bothEditedOffline || firstConnectConflict) {
-            action = 'merge';
-          } else if (hasDriveData && (localUpdatedAt === 0 || driveUpdatedAt > localUpdatedAt)) {
-            action = 'pull';
-          } else if (!hasDriveData || localUpdatedAt > driveUpdatedAt) {
-            action = 'push';
-          } else {
-            action = 'noop';
-          }
-        }
-
-        if (action === 'merge') {
-          const merged = mergeAppStates(getSerializableAppState(), drivePayload.data, localUpdatedAt, driveUpdatedAt);
-          isApplyingDriveData = true;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-            restoreLocalState();
-          } finally {
-            isApplyingDriveData = false;
-          }
-          const updatedAt = Math.max(localUpdatedAt, driveUpdatedAt, Date.now());
-          const boundary = '-------asistenGuruSync' + Date.now();
-          const fileMeta = { name: DRIVE_SYNC_FILENAME };
-          const bodyObj = { app: 'Asisten Guru', version: APP_VERSION, updatedAt, data: merged };
-          const multipartBody =
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(fileMeta)}\r\n` +
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(bodyObj)}\r\n` +
-            `--${boundary}--`;
-          const upRes = await driveAuthedFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,modifiedTime`, {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': `multipart/related; boundary=${boundary}`
-            },
-            body: multipartBody
-          }, { allowRefresh: isUserAction });
-          if (upRes.status === 401) {
-            saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
-            render();
-            if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
-            return;
-          }
-          if (!upRes.ok) throw new Error('Gagal menyimpan hasil gabungan ke Google Drive.');
-          const upJson = await upRes.json();
-          saveDriveSyncMeta({
-            fileId: upJson.id || existingFile.id,
-            lastUpdatedAt: updatedAt,
-            lastSyncedAt: Date.now(),
-            lastDriveModifiedTime: upJson.modifiedTime || existingFile.modifiedTime || meta.lastDriveModifiedTime || '',
-            needsReauth: false
-          });
-          render();
-          showToast('Data lokal & Drive digabungkan otomatis!');
-        } else if (action === 'push') {
-          const updatedAt = mode === 'push' ? Date.now() : (localUpdatedAt || Date.now());
-          const boundary = '-------asistenGuruSync' + Date.now();
-          const fileMeta = existingFile ? { name: DRIVE_SYNC_FILENAME } : { name: DRIVE_SYNC_FILENAME, parents: ['appDataFolder'] };
-          const bodyObj = { app: 'Asisten Guru', version: APP_VERSION, updatedAt, data: getSerializableAppState() };
-          const multipartBody =
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(fileMeta)}\r\n` +
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(bodyObj)}\r\n` +
-            `--${boundary}--`;
-          const uploadUrl = existingFile
-            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,modifiedTime`
-            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
-          const upRes = await driveAuthedFetch(uploadUrl, {
-            method: existingFile ? 'PATCH' : 'POST',
-            headers: {
-              'Content-Type': `multipart/related; boundary=${boundary}`
-            },
-            body: multipartBody
-          }, { allowRefresh: isUserAction });
-          if (upRes.status === 401) {
-            saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
-            render();
-            if (isUserAction) showToast('Sesi Google (1 jam) berakhir. Klik Hubungkan Ulang untuk lanjut sinkronisasi.');
-            return;
-          }
-          if (!upRes.ok) throw new Error('Gagal mengunggah data ke Google Drive.');
-          const upJson = await upRes.json();
-          saveDriveSyncMeta({
-            fileId: upJson.id || (existingFile && existingFile.id) || '',
-            lastUpdatedAt: updatedAt,
-            lastSyncedAt: Date.now(),
-            lastDriveModifiedTime: upJson.modifiedTime || (existingFile && existingFile.modifiedTime) || meta.lastDriveModifiedTime || '',
-            needsReauth: false
-          });
-          if (state.view === 'pengaturan') render();
-          if (isUserAction) showToast(mode === 'push' ? 'Data lokal berhasil dikirim ke Google Drive!' : 'Data berhasil disinkronkan ke Google Drive!');
-        } else if (action === 'pull') {
-          isApplyingDriveData = true;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(drivePayload.data));
-            restoreLocalState();
-          } finally {
-            isApplyingDriveData = false;
-          }
-          saveDriveSyncMeta({
-            fileId: existingFile.id,
-            lastUpdatedAt: driveUpdatedAt || Date.now(),
-            lastSyncedAt: Date.now(),
-            lastDriveModifiedTime: existingFile.modifiedTime || meta.lastDriveModifiedTime || '',
-            needsReauth: false
-          });
-          render();
-          if (isUserAction) showToast(mode === 'pull' ? 'Data berhasil diambil dari Google Drive!' : 'Data terbaru berhasil dimuat dari Google Drive!');
-          else showToast('Data diperbarui otomatis dari perangkat lain');
-        } else {
-          saveDriveSyncMeta({
-            fileId: (existingFile && existingFile.id) || meta.fileId || '',
-            lastSyncedAt: Date.now(),
-            lastDriveModifiedTime: (existingFile && existingFile.modifiedTime) || meta.lastDriveModifiedTime || '',
-            needsReauth: false
-          });
-          if (state.view === 'pengaturan') render();
-          if (isUserAction) showToast('Data sudah sinkron dengan Google Drive.');
-        }
-      } catch (err) {
-        if (isUserAction) showToast((err && err.message) || 'Sinkronisasi Google Drive gagal.');
-      } finally {
-        isDriveSyncing = false;
-      }
-    }
-
-    async function checkDriveUpdatesSilent() {
-      const meta = getDriveSyncMeta();
-      if (!meta.connected || !meta.accessToken || meta.needsReauth) return;
-      if (!navigator.onLine || document.visibilityState !== 'visible') return;
-      if (isDriveSyncing || isCheckingDriveMeta) return;
-      const activeTag = document.activeElement && document.activeElement.tagName;
-      if (activeTag && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
-
-      isCheckingDriveMeta = true;
-      try {
-        const metaUrl = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' +
-          encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`) +
-          '&orderBy=' + encodeURIComponent('modifiedTime desc') +
-          '&fields=' + encodeURIComponent('files(id,modifiedTime)');
-        const res = await driveAuthedFetch(metaUrl, {}, { allowRefresh: false });
-        if (res.status === 401) {
-          saveDriveSyncMeta({ needsReauth: true, accessToken: '' });
-          if (state.view === 'pengaturan') render();
-          return;
-        }
-        if (!res.ok) return;
-        const json = await res.json();
-        const f = Array.isArray(json.files) && json.files[0] ? json.files[0] : null;
-        if (f && f.modifiedTime) {
-          const prevMs = meta.lastDriveModifiedTime ? Date.parse(meta.lastDriveModifiedTime) : 0;
-          const nextMs = Date.parse(f.modifiedTime) || 0;
-          if (!meta.lastDriveModifiedTime || (f.modifiedTime !== meta.lastDriveModifiedTime && nextMs > prevMs)) {
-            await syncWithGoogleDrive('auto');
-          }
-        }
-      } catch (e) {
-      } finally {
-        isCheckingDriveMeta = false;
-      }
-    }
-
-    let mqttLoadPromise = null;
-    function loadMqttScript(localOnly = false) {
-      if (window.mqtt && typeof window.mqtt.connect === 'function') return Promise.resolve();
-      if (mqttLoadPromise) return mqttLoadPromise;
-      const sources = localOnly
-        ? ['./libs/mqtt.min.js']
-        : ['./libs/mqtt.min.js', 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
-
-      mqttLoadPromise = new Promise((resolve, reject) => {
-        let idx = 0;
-        const tryNext = () => {
-          if (window.mqtt && typeof window.mqtt.connect === 'function') { resolve(); return; }
-          if (idx >= sources.length) {
-            mqttLoadPromise = null;
-            reject(new Error(navigator.onLine ? 'Gagal memuat layanan sinkronisasi MQTT.' : 'Sedang offline. Hubungkan internet untuk menyambung perangkat.'));
-            return;
-          }
-          const src = sources[idx++];
-          if (!localOnly && src.startsWith('http') && !navigator.onLine) {
-            tryNext();
-            return;
-          }
-          const old = document.getElementById('mqtt-client-js');
-          if (old) old.remove();
-          const s = document.createElement('script');
-          s.id = 'mqtt-client-js';
-          s.src = src;
-          s.async = true;
-          s.onload = () => {
-            if (window.mqtt && typeof window.mqtt.connect === 'function') resolve();
-            else { s.remove(); tryNext(); }
-          };
-          s.onerror = () => {
-            s.remove();
-            tryNext();
-          };
-          document.head.appendChild(s);
-        };
-        tryNext();
-      });
-      return mqttLoadPromise;
-    }
-
-    function prefetchMqttScriptIdle() {
-      const run = () => { loadMqttScript(true).catch(() => {}); };
-      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 2500 });
-      else setTimeout(run, 1800);
-    }
-
-    function p2pBytesToBase64(u8) {
+    function syncBytesToBase64(u8) {
       let bin = '';
       const chunk = 0x8000;
       for (let i = 0; i < u8.length; i += chunk) {
@@ -4407,676 +3913,422 @@
       }
       return btoa(bin);
     }
-
-    function p2pBase64ToBytes(b64) {
+    function syncBase64ToBytes(b64) {
       const bin = atob(b64);
       const out = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
-
-    function genP2pSecret() {
-      const buf = crypto.getRandomValues(new Uint8Array(16));
-      return Array.from(buf).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    async function deriveP2pAesKey(code, secret = '') {
-      const s = String(secret || '');
-      const k = String(code || '') + (s ? ':' + s : '');
-      if (p2pKeyCache.has(k)) return p2pKeyCache.get(k);
+    async function deriveLicenseAesKey(licenseCode) {
+      const norm = String(licenseCode || '').trim().toUpperCase();
+      if (!norm) throw new Error('Kode lisensi kosong untuk enkripsi.');
+      if (cloudSyncKeyCache.has(norm)) return cloudSyncKeyCache.get(norm);
       const enc = new TextEncoder();
-      const material = s ? ('AG_SYNC_V2:' + k) : ('AG_SYNC_V1:' + String(code || ''));
-      const hash = await crypto.subtle.digest('SHA-256', enc.encode(material));
-      const imported = await crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
-      p2pKeyCache.set(k, imported);
-      return imported;
+      const hash = await crypto.subtle.digest('SHA-256', enc.encode('AG_CLOUD_V1:' + norm));
+      const key = await crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      cloudSyncKeyCache.set(norm, key);
+      return key;
     }
-
-    async function encryptP2pPayload(code, obj, secret = '') {
-      const useSecret = secret || p2pState.secret || '';
-      const key = await deriveP2pAesKey(code, useSecret);
+    async function encryptSyncJson(licenseCode, obj) {
+      const key = await deriveLicenseAesKey(licenseCode);
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const plainBytes = new TextEncoder().encode(JSON.stringify(obj));
-      const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes);
+      const plain = new TextEncoder().encode(JSON.stringify(obj));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
       return JSON.stringify({
-        v: useSecret ? 2 : 1,
-        iv: p2pBytesToBase64(iv),
-        ct: p2pBytesToBase64(new Uint8Array(cipherBuf))
+        v: 1,
+        iv: syncBytesToBase64(iv),
+        ct: syncBytesToBase64(new Uint8Array(cipher))
       });
     }
-
-    async function decryptP2pPayload(code, rawStr, secret = '') {
-      const parsed = JSON.parse(rawStr);
-      if (!parsed || (parsed.v !== 1 && parsed.v !== 2) || !parsed.iv || !parsed.ct) throw new Error('Format terenkripsi tidak valid');
-      const useSecret = parsed.v === 2 ? (secret || p2pState.secret || '') : '';
-      if (parsed.v === 2 && !useSecret) throw new Error('Gunakan Scan QR untuk dekripsi sesi aman');
-      const key = await deriveP2pAesKey(code, useSecret);
-      const iv = p2pBase64ToBytes(parsed.iv);
-      const ct = p2pBase64ToBytes(parsed.ct);
+    async function decryptSyncJson(licenseCode, rawStr) {
+      const parsed = typeof rawStr === 'string' ? JSON.parse(rawStr) : rawStr;
+      if (!parsed || parsed.v !== 1 || !parsed.iv || !parsed.ct) {
+        throw new Error('Format data cloud terenkripsi tidak valid.');
+      }
+      const key = await deriveLicenseAesKey(licenseCode);
+      const iv = syncBase64ToBytes(parsed.iv);
+      const ct = syncBase64ToBytes(parsed.ct);
       const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
       return JSON.parse(new TextDecoder().decode(plainBuf));
     }
 
-    function connectMqttWithFallback(preferredBrokerIndex = 0, targetTopic = '') {
-      const startIdx = Number(preferredBrokerIndex) === 1 ? 1 : 0;
-      const order = startIdx === 1 ? [1, 0] : [0, 1];
-      const tabClientId = getP2pTabClientId();
-      const willOpt = targetTopic ? {
-        topic: targetTopic + '/presence',
-        payload: JSON.stringify({ type: 'presence', status: 'offline', senderId: p2pState.senderId, lwt: true }),
-        qos: 0,
-        retain: false
-      } : undefined;
+    function getSyncPayloadParts(sourceObj = null) {
+      const base = sourceObj ? structuredClone(sourceObj) : structuredClone(getSerializableAppState());
+      if (!base.settings || typeof base.settings !== 'object') base.settings = {};
+      const photoDataUrl = String(base.settings.photoDataUrl || '');
+      base.settings.photoDataUrl = '';
+      return {
+        coreState: base,
+        coreHash: computeStateHash(base),
+        photoDataUrl,
+        photoHash: photoDataUrl ? computeStateHash(photoDataUrl) : ''
+      };
+    }
 
-      const tryOneBroker = (brokerIdx) => new Promise((resolve, reject) => {
-        const brokerUrl = P2P_MQTT_BROKERS[brokerIdx];
-        let settled = false;
-        let client = null;
-        let guardTimer = null;
-        const fail = (err) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(guardTimer);
-          try { if (client) client.end(true); } catch (e) {}
-          reject(err || new Error('Broker unreachable'));
-        };
+    function hasMeaningfulLocalData(coreState) {
+      if (!coreState || typeof coreState !== 'object') return false;
+      if (Array.isArray(coreState.students) && coreState.students.length > 0) return true;
+      if (Array.isArray(coreState.rekapAbsensi) && coreState.rekapAbsensi.length > 0) return true;
+      if (Array.isArray(coreState.rekapNilai) && coreState.rekapNilai.length > 0) return true;
+      if (Array.isArray(coreState.riwayatUtsUas) && coreState.riwayatUtsUas.length > 0) return true;
+      if (Array.isArray(coreState.kasExpenses) && coreState.kasExpenses.length > 0) return true;
+      if (Array.isArray(coreState.customRecords) && coreState.customRecords.length > 0) return true;
+      if (coreState.settings && (coreState.settings.teacherName || coreState.settings.schoolName)) return true;
+      return false;
+    }
+
+    let pendingSyncAuthPromise = null;
+    async function ensureCloudSyncToken(forceAuth = false) {
+      const lic = getLicenseState();
+      const licenseCode = String((lic && lic.licenseCode) || '').trim().toUpperCase();
+      if (!SYNC_SERVER_URL || !lic || !lic.active || !licenseCode) return null;
+      const meta = getCloudSyncMeta();
+      const now = Date.now();
+      if (!forceAuth && meta.token && meta.licenseCode === licenseCode && Number(meta.expiresAt) > now + 60000) {
+        return meta.token;
+      }
+      if (pendingSyncAuthPromise) return pendingSyncAuthPromise;
+      pendingSyncAuthPromise = (async () => {
         try {
-          const opts = {
-            connectTimeout: 7000,
-            reconnectPeriod: 2000,
-            clean: false,
-            clientId: tabClientId
-          };
-          if (willOpt) opts.will = willOpt;
-          client = window.mqtt.connect(brokerUrl, opts);
-          guardTimer = setTimeout(() => fail(new Error('MQTT timeout')), 6500);
-          client.once('connect', () => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(guardTimer);
-            resolve({ client, brokerIndex: brokerIdx });
+          const res = await fetch(`${SYNC_SERVER_URL}/auth`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              licenseCode,
+              deviceId: getOrCreateDeviceId(),
+              deviceLabel: getDeviceLabel(),
+              appVersion: APP_VERSION
+            })
           });
-          client.once('error', (err) => fail(err));
-          client.once('close', () => fail(new Error('MQTT closed before connect')));
-        } catch (e) {
-          fail(e);
-        }
-      });
-
-      return (async () => {
-        for (let i = 0; i < order.length; i++) {
-          const bIdx = order[i];
-          if (!P2P_MQTT_BROKERS[bIdx]) continue;
-          try {
-            return await tryOneBroker(bIdx);
-          } catch (e) {}
-        }
-        throw new Error('Semua server relay sinkronisasi sibuk. Coba lagi sebentar.');
-      })();
-    }
-
-    function cleanupP2pHandles() {
-      clearTimeout(p2pState.helloRetryTimer);
-      clearTimeout(p2pState.guestTimeoutTimer);
-      clearTimeout(p2pOfflineFlushTimer);
-      clearTimeout(p2pPublishDebounceTimer);
-      clearInterval(p2pState.presenceTimer);
-      clearInterval(p2pState.presenceCheckTimer);
-      p2pState.helloRetryTimer = null;
-      p2pState.guestTimeoutTimer = null;
-      p2pOfflineFlushTimer = null;
-      p2pPublishDebounceTimer = null;
-      p2pState.presenceTimer = null;
-      p2pState.presenceCheckTimer = null;
-      try { if (p2pState.client) p2pState.client.end(true); } catch (e) {}
-      p2pState.client = null;
-      p2pState.topic = '';
-    }
-
-    async function publishP2pMessage(payloadObj) {
-      if (!p2pState.client || !p2pState.client.connected || !p2pState.topic || !p2pState.code) return;
-      const payloadHash = payloadObj.hash || (payloadObj.data ? computeP2pStateHash(payloadObj.data) : '');
-      const encrypted = await encryptP2pPayload(p2pState.code, {
-        ...payloadObj,
-        rev: Number(payloadObj.rev ?? p2pState.rev ?? 0),
-        hash: payloadHash,
-        senderId: p2pState.senderId,
-        sentAt: Date.now()
-      });
-      if (payloadHash) p2pState.lastHash = payloadHash;
-      return new Promise((resolve, reject) => {
-        p2pState.client.publish(p2pState.topic, encrypted, { qos: 1, retain: true }, (err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
-    }
-
-    async function publishP2pPresence(kind = 'online') {
-      if (!p2pState.client || !p2pState.client.connected || !p2pState.topic || !p2pState.code) return;
-      const encrypted = await encryptP2pPayload(p2pState.code, {
-        type: 'presence',
-        status: kind,
-        senderId: p2pState.senderId,
-        sentAt: Date.now()
-      });
-      p2pState.client.publish(p2pState.topic + '/presence', encrypted, { qos: 0, retain: false });
-    }
-
-    function startP2pPresenceTimers(client) {
-      clearInterval(p2pState.presenceTimer);
-      clearInterval(p2pState.presenceCheckTimer);
-      p2pState.presenceTimer = setInterval(() => {
-        if (p2pState.client === client && client.connected && document.visibilityState === 'visible') {
-          publishP2pPresence('online').catch(() => {});
-        }
-      }, 15000);
-      p2pState.presenceCheckTimer = setInterval(() => {
-        if (p2pState.client !== client) return;
-        if (p2pState.peerOnline && Date.now() - p2pState.peerLastSeenAt > 35000) {
-          p2pState.peerOnline = false;
-          if (p2pState.status === 'connected') {
-            p2pState.status = getSavedP2pSession() ? 'waiting' : (p2pState.role === 'host' ? 'hosting' : 'waiting');
-            if (state.view === 'pengaturan') render();
-          }
-        }
-      }, 10000);
-    }
-
-    function attachP2pClientListeners(client, topic) {
-      const presenceTopic = topic + '/presence';
-      client.on('message', (msgTopic, payload, packet) => {
-        if (p2pState.client !== client) return;
-        if (msgTopic === topic || msgTopic === presenceTopic) {
-          handleP2pIncomingMessage(msgTopic, payload, packet);
-        }
-      });
-      client.on('reconnect', () => {
-        if (p2pState.client !== client) return;
-        if (p2pState.status === 'idle') return;
-        if (!p2pState.peerOnline && getSavedP2pSession()) p2pState.status = 'waiting';
-      });
-      client.on('connect', () => {
-        if (p2pState.client !== client) return;
-        p2pState.subscribedAt = Date.now();
-        client.subscribe({ [topic]: { qos: 1 }, [presenceTopic]: { qos: 0 } }, () => {
-          if (p2pState.client === client) publishP2pPresence('online').catch(() => {});
-        });
-      });
-      client.on('offline', () => {
-        if (p2pState.client !== client) return;
-        p2pState.peerOnline = false;
-        if (p2pState.status === 'connected') {
-          p2pState.status = 'waiting';
-          if (state.view === 'pengaturan') render();
-        }
-      });
-      startP2pPresenceTimers(client);
-    }
-
-    async function handleP2pIncomingMessage(msgTopic, rawPayload, packet = null) {
-      if (!p2pState.code) return;
-      const rawStr = typeof rawPayload === 'string' ? rawPayload : new TextDecoder().decode(rawPayload);
-      const isPresenceTopic = msgTopic === p2pState.topic + '/presence';
-      let msg = null;
-      if (isPresenceTopic) {
-        try {
-          const maybePlain = JSON.parse(rawStr);
-          if (maybePlain && maybePlain.type === 'presence' && !maybePlain.ct) msg = maybePlain;
-        } catch (e) {}
-      }
-      if (!msg) {
-        try {
-          msg = await decryptP2pPayload(p2pState.code, rawStr);
-        } catch (e) {
-          return;
-        }
-      }
-      if (!msg || msg.senderId === p2pState.senderId) return;
-
-      if (msg.type === 'presence' || isPresenceTopic) {
-        if (msg.status === 'online' || msg.status === 'pong') {
-          const wasPeerOnline = p2pState.peerOnline;
-          p2pState.peerOnline = true;
-          p2pState.peerLastSeenAt = Date.now();
-          if (p2pState.status === 'hosting' || p2pState.status === 'waiting' || p2pState.status === 'connecting') {
-            p2pState.status = 'connected';
-          }
-          if (msg.status === 'online' && !wasPeerOnline) {
-            publishP2pPresence('pong').catch(() => {});
-          }
-          if (state.view === 'pengaturan') render();
-        } else if (msg.status === 'offline') {
-          p2pState.peerOnline = false;
-          if (p2pState.status === 'connected') {
-            p2pState.status = getSavedP2pSession() ? 'waiting' : (p2pState.role === 'host' ? 'hosting' : 'waiting');
-            if (state.view === 'pengaturan') render();
-          }
-        }
-        return;
-      }
-
-      if (!msg.data || typeof msg.data !== 'object') return;
-
-      const localTs = Number(getDriveSyncMeta().lastUpdatedAt) || 0;
-      const remoteTs = Number(msg.updatedAt) || Date.now();
-      const mergedTs = Math.max(localTs, remoteTs, Date.now());
-      const remoteRev = Number(msg.rev) || 0;
-      const isBrokerRetained = Boolean(packet && packet.retain === true);
-      const isLiveReply = msg.type === 'hello' || !isBrokerRetained || p2pState.peerOnline || (p2pState.status === 'connecting' && msg.type === 'sync');
-
-      if (msg.type === 'hello') {
-        const prevObj = getSerializableAppState();
-        const prevHash = computeP2pStateHash(prevObj);
-        const merged = mergeAppStates(prevObj, msg.data, localTs, remoteTs);
-        const mergedHash = computeP2pStateHash(merged);
-        if (mergedHash !== prevHash) {
-          isApplyingP2pData = true;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-            restoreLocalState();
-          } finally {
-            isApplyingP2pData = false;
-          }
-          saveDriveSyncMeta({ lastUpdatedAt: mergedTs });
-        }
-        p2pState.rev = Math.max(p2pState.rev || 0, remoteRev) + 1;
-        p2pState.lastHash = mergedHash;
-        p2pState.peerOnline = true;
-        p2pState.peerLastSeenAt = Date.now();
-        p2pState.status = 'connected';
-        p2pState.lastSyncAt = Date.now();
-        saveP2pSession({
-          enabled: true,
-          role: p2pState.role || 'host',
-          code: p2pState.code,
-          secret: p2pState.secret || '',
-          brokerIndex: p2pState.brokerIndex,
-          senderId: p2pState.senderId,
-          rev: p2pState.rev,
-          lastHash: mergedHash,
-          lastSyncAt: p2pState.lastSyncAt,
-          lastUpdatedAt: mergedTs
-        });
-        publishP2pMessage({ type: 'sync', updatedAt: mergedTs, rev: p2pState.rev, hash: mergedHash, data: merged }).catch(() => {});
-        publishP2pPresence('online').catch(() => {});
-        render();
-        showToast('Perangkat tersambung & data digabungkan!');
-      } else if (msg.type === 'sync') {
-        const wasPaired = Boolean(getSavedP2pSession());
-        const wasConnected = p2pState.status === 'connected';
-        clearTimeout(p2pState.helloRetryTimer);
-        clearTimeout(p2pState.guestTimeoutTimer);
-        clearTimeout(p2pOfflineFlushTimer);
-        p2pState.helloRetryTimer = null;
-        p2pState.guestTimeoutTimer = null;
-        p2pOfflineFlushTimer = null;
-
-        const prevObj = getSerializableAppState();
-        const prevHash = computeP2pStateHash(prevObj);
-        const incomingHash = msg.hash || computeP2pStateHash(msg.data);
-        let localChanged = false;
-        let incomingNeedsMergedPush = false;
-        let finalHash = prevHash;
-        let mergedObj = prevObj;
-
-        if (incomingHash !== prevHash) {
-          mergedObj = mergeAppStates(prevObj, msg.data, localTs, remoteTs);
-          finalHash = computeP2pStateHash(mergedObj);
-          localChanged = finalHash !== prevHash;
-          incomingNeedsMergedPush = finalHash !== incomingHash;
-        }
-
-        if (localChanged) {
-          isApplyingP2pData = true;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedObj));
-            restoreLocalState();
-          } finally {
-            isApplyingP2pData = false;
-          }
-          saveDriveSyncMeta({ lastUpdatedAt: mergedTs });
-        }
-
-        if (isLiveReply) {
-          p2pState.peerOnline = true;
-          p2pState.peerLastSeenAt = Date.now();
-          p2pState.status = 'connected';
-        } else if (!p2pState.peerOnline) {
-          p2pState.status = 'waiting';
-        }
-
-        p2pState.rev = Math.max(p2pState.rev || 0, remoteRev) + (incomingNeedsMergedPush ? 1 : 0);
-        p2pState.lastHash = finalHash;
-        p2pState.lastSyncAt = Date.now();
-        saveP2pSession({
-          enabled: true,
-          role: p2pState.role || 'guest',
-          code: p2pState.code,
-          secret: p2pState.secret || '',
-          brokerIndex: p2pState.brokerIndex,
-          senderId: p2pState.senderId,
-          rev: p2pState.rev,
-          lastHash: finalHash,
-          lastSyncAt: p2pState.lastSyncAt,
-          lastUpdatedAt: localChanged ? mergedTs : Math.max(localTs, remoteTs)
-        });
-
-        if (incomingNeedsMergedPush) {
-          publishP2pMessage({ type: 'sync', updatedAt: mergedTs, rev: p2pState.rev, hash: finalHash, data: mergedObj }).catch(() => {});
-        }
-        render();
-        if (!wasPaired && p2pState.role === 'guest') {
-          showToast('Perangkat tersambung real-time!');
-        } else if (localChanged) {
-          showToast(wasConnected ? 'Data tersinkronisasi real-time!' : 'Snapshot terbaru diterima & digabungkan!');
-        }
-      }
-    }
-
-    async function startP2pHost() {
-      if (!navigator.onLine) { showToast('Hubungkan internet untuk membuat kode sambung.'); return; }
-      cleanupP2pHandles();
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      const secret = genP2pSecret();
-      const topic = 'asistenguru/v1/sync/' + code;
-      const presenceTopic = topic + '/presence';
-      p2pState.tab = 'host';
-      p2pState.role = 'host';
-      p2pState.code = code;
-      p2pState.secret = secret;
-      p2pState.brokerIndex = 0;
-      p2pState.peerOnline = false;
-      p2pState.peerLastSeenAt = 0;
-      p2pState.status = 'connecting';
-      render();
-      try {
-        await loadMqttScript();
-        const { client, brokerIndex } = await connectMqttWithFallback(0, topic);
-        if (p2pState.status !== 'connecting' || p2pState.code !== code) {
-          try { client.end(true); } catch (e) {}
-          return;
-        }
-        p2pState.brokerIndex = brokerIndex;
-        p2pState.client = client;
-        p2pState.topic = topic;
-        attachP2pClientListeners(client, topic);
-        client.subscribe({ [topic]: { qos: 1 }, [presenceTopic]: { qos: 0 } }, (err) => {
-          if (p2pState.client !== client) return;
-          if (err) {
-            cleanupP2pHandles();
-            p2pState.status = 'idle';
-            p2pState.code = '';
-            render();
-            showToast('Gagal menyiapkan saluran kode sambung.');
-            return;
-          }
-          p2pState.subscribedAt = Date.now();
-          p2pState.status = 'hosting';
-          saveP2pSession({
-            enabled: true,
-            role: 'host',
-            code,
-            secret,
-            brokerIndex,
-            senderId: p2pState.senderId,
-            rev: p2pState.rev || 0,
-            lastHash: p2pState.lastHash || computeP2pStateHash(getSerializableAppState()),
-            lastSyncAt: 0,
-            lastUpdatedAt: Number(getDriveSyncMeta().lastUpdatedAt) || 0
-          });
-          publishP2pPresence('online').catch(() => {});
-          render();
-        });
-      } catch (err) {
-        cleanupP2pHandles();
-        p2pState.status = 'idle';
-        p2pState.code = '';
-        render();
-        showToast((err && err.message) || 'Gagal membuat sesi sambung perangkat.');
-      }
-    }
-
-    async function connectP2pGuest(rawCode, targetBrokerIndex = 0) {
-      const rawStr = String(rawCode || '').trim();
-      const mFull = rawStr.match(/(?:AGSYNC\|)?(\d{6})(?:\|([0-9a-f]{16,64}))?(?:\|b(\d+))?/i);
-      const clean = mFull ? mFull[1] : rawStr.replace(/\D/g, '').slice(0, 6);
-      const parsedSecret = (mFull && mFull[2]) ? mFull[2] : '';
-      const parsedBrokerIdx = (mFull && mFull[3] !== undefined) ? Number(mFull[3]) : targetBrokerIndex;
-      if (clean.length !== 6) { showToast('Masukkan 6 digit kode sambung atau Scan QR.'); return; }
-      if (!navigator.onLine) { showToast('Hubungkan internet untuk menyambung perangkat.'); return; }
-      cleanupP2pHandles();
-      const preferredIdx = Number(parsedBrokerIdx) === 1 ? 1 : 0;
-      const topic = 'asistenguru/v1/sync/' + clean;
-      const presenceTopic = topic + '/presence';
-      p2pState.tab = 'guest';
-      p2pState.role = 'guest';
-      p2pState.code = clean;
-      p2pState.secret = parsedSecret;
-      p2pState.brokerIndex = preferredIdx;
-      p2pState.peerOnline = false;
-      p2pState.peerLastSeenAt = 0;
-      p2pState.status = 'connecting';
-      render();
-      try {
-        await loadMqttScript();
-        const { client, brokerIndex } = await connectMqttWithFallback(preferredIdx, topic);
-        if (p2pState.status !== 'connecting' || p2pState.code !== clean) {
-          try { client.end(true); } catch (e) {}
-          return;
-        }
-        p2pState.brokerIndex = brokerIndex;
-        p2pState.client = client;
-        p2pState.topic = topic;
-        attachP2pClientListeners(client, topic);
-        client.subscribe({ [topic]: { qos: 1 }, [presenceTopic]: { qos: 0 } }, (err) => {
-          if (p2pState.client !== client) return;
-          if (err) {
-            cleanupP2pHandles();
-            p2pState.status = 'idle';
-            render();
-            showToast('Gagal menyambung ke saluran perangkat.');
-            return;
-          }
-          p2pState.subscribedAt = Date.now();
-          publishP2pPresence('online').catch(() => {});
-          const sendHello = () => {
-            const snap = getSerializableAppState();
-            const localTs = Number(getDriveSyncMeta().lastUpdatedAt) || Date.now();
-            p2pState.rev = (p2pState.rev || 0) + 1;
-            publishP2pMessage({ type: 'hello', updatedAt: localTs, rev: p2pState.rev, hash: computeP2pStateHash(snap), data: snap }).catch(() => {});
-          };
-          sendHello();
-          p2pState.helloRetryTimer = setTimeout(() => {
-            if (p2pState.status === 'connecting' && p2pState.client === client) sendHello();
-          }, 2000);
-          p2pState.guestTimeoutTimer = setTimeout(() => {
-            if (p2pState.status === 'connecting' && p2pState.client === client) {
-              cleanupP2pHandles();
-              p2pState.status = 'idle';
-              render();
-              showToast('Host tidak ditemukan atau kode salah. Pastikan perangkat lain sedang menampilkan Kode & QR.');
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data || !data.ok || !data.token) {
+            const msg = (data && data.error) || 'Gagal autentikasi Cloud Sync.';
+            if (res.status === 403 && data && data.code === 'DEVICE_REPLACED') {
+              clearLicenseState();
+              clearCloudSyncMeta();
+              renderLicenseGate(msg);
             }
-          }, 12000);
-        });
-      } catch (err) {
-        cleanupP2pHandles();
-        p2pState.status = 'idle';
-        render();
-        showToast((err && err.message) || 'Gagal menyambung perangkat.');
-      }
-    }
-
-    async function resumeP2pSessionIfSaved(reason = 'auto') {
-      const sess = getSavedP2pSession();
-      if (!sess || !sess.enabled || !sess.code || String(sess.code).length !== 6) return;
-
-      const savedBrokerIdx = Number.isInteger(sess.brokerIndex) ? sess.brokerIndex : 0;
-      p2pState.code = String(sess.code);
-      p2pState.secret = sess.secret || '';
-      p2pState.role = sess.role || 'guest';
-      p2pState.tab = sess.role || 'guest';
-      p2pState.brokerIndex = savedBrokerIdx;
-      if (sess.senderId) p2pState.senderId = sess.senderId;
-      if (sess.rev) p2pState.rev = Number(sess.rev) || 0;
-      if (sess.lastHash) p2pState.lastHash = sess.lastHash;
-      if (sess.lastSyncAt) p2pState.lastSyncAt = Number(sess.lastSyncAt) || 0;
-
-      if (!navigator.onLine) {
-        p2pState.peerOnline = false;
-        p2pState.status = 'waiting';
-        if (state.view === 'pengaturan') render();
-        return;
-      }
-
-      if (p2pState.client && p2pState.client.connected && p2pState.code === String(sess.code)) {
-        publishP2pPresence('online').catch(() => {});
-        const snap = getSerializableAppState();
-        const curHash = computeP2pStateHash(snap);
-        const localUpdatedAt = Number(getDriveSyncMeta().lastUpdatedAt) || 0;
-        if (curHash !== (sess.lastHash || '') || localUpdatedAt > (Number(sess.lastUpdatedAt) || 0) || reason === 'manual') {
-          const nowTs = Math.max(localUpdatedAt, Date.now());
-          p2pState.rev = (p2pState.rev || 0) + 1;
-          p2pState.lastHash = curHash;
-          p2pState.lastSyncAt = Date.now();
-          saveP2pSession({ rev: p2pState.rev, lastHash: curHash, lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: nowTs });
-          publishP2pMessage({ type: 'sync', updatedAt: nowTs, rev: p2pState.rev, hash: curHash, data: snap }).catch(() => {});
-          if (reason === 'manual') showToast('Snapshot terbaru dikirim ke perangkat pasangan.');
-          if (state.view === 'pengaturan') render();
-        }
-        return;
-      }
-
-      if (p2pResumePromise) return p2pResumePromise;
-
-      p2pState.peerOnline = false;
-      p2pState.status = 'waiting';
-      if (state.view === 'pengaturan') render();
-
-      p2pResumePromise = (async () => {
-        try {
-          await loadMqttScript();
-          const currentSess = getSavedP2pSession();
-          if (!currentSess || currentSess.code !== p2pState.code) return;
-          const topic = 'asistenguru/v1/sync/' + currentSess.code;
-          const presenceTopic = topic + '/presence';
-          const { client, brokerIndex } = await connectMqttWithFallback(savedBrokerIdx, topic);
-          const afterSess = getSavedP2pSession();
-          if (!afterSess || afterSess.code !== p2pState.code) {
-            try { client.end(true); } catch (e) {}
-            return;
+            throw new Error(msg);
           }
-          p2pState.brokerIndex = brokerIndex;
-          p2pState.client = client;
-          p2pState.topic = topic;
-          if (brokerIndex !== savedBrokerIdx) saveP2pSession({ brokerIndex });
-          attachP2pClientListeners(client, topic);
-          await new Promise((resolve) => {
-            client.subscribe({ [topic]: { qos: 1 }, [presenceTopic]: { qos: 0 } }, () => resolve());
+          saveCloudSyncMeta({
+            licenseCode,
+            token: data.token,
+            expiresAt: Number(data.expiresAt) || (Date.now() + 30 * 24 * 60 * 60 * 1000)
           });
-          if (p2pState.client !== client) return;
-          p2pState.subscribedAt = Date.now();
-          publishP2pPresence('online').catch(() => {});
-          p2pOfflineFlushTimer = setTimeout(() => {
-            if (p2pState.client !== client || !client.connected) return;
-            const latestSess = getSavedP2pSession();
-            if (!latestSess) return;
-            const snap = getSerializableAppState();
-            const curHash = computeP2pStateHash(snap);
-            const localUpdatedAt = Number(getDriveSyncMeta().lastUpdatedAt) || 0;
-            if (curHash !== (latestSess.lastHash || '') || localUpdatedAt > (Number(latestSess.lastUpdatedAt) || 0) || reason === 'manual') {
-              const nowTs = Math.max(localUpdatedAt, Date.now());
-              p2pState.rev = (p2pState.rev || 0) + 1;
-              p2pState.lastHash = curHash;
-              p2pState.lastSyncAt = Date.now();
-              saveP2pSession({ rev: p2pState.rev, lastHash: curHash, lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: nowTs });
-              publishP2pMessage({ type: 'sync', updatedAt: nowTs, rev: p2pState.rev, hash: curHash, data: snap }).catch(() => {});
-              if (state.view === 'pengaturan') render();
-            }
-          }, 900);
-        } catch (e) {
-          if (getSavedP2pSession()) {
-            p2pState.peerOnline = false;
-            p2pState.status = 'waiting';
-            if (state.view === 'pengaturan') render();
-          }
+          return data.token;
         } finally {
-          p2pResumePromise = null;
+          pendingSyncAuthPromise = null;
         }
       })();
-      return p2pResumePromise;
+      return pendingSyncAuthPromise;
     }
 
-    function disconnectP2p(wipeLocal = false) {
-      if (p2pState.client && p2pState.client.connected && p2pState.topic && p2pState.code) {
-        try { p2pState.client.publish(p2pState.topic, '', { qos: 1, retain: true }); } catch (e) {}
-        publishP2pPresence('offline').catch(() => {});
+    async function cloudSyncFetch(path, options = {}, retryAuth = true) {
+      let token = await ensureCloudSyncToken(false);
+      if (!token) throw new Error('Lisensi belum aktif untuk Cloud Sync.');
+      const doReq = (tok) => fetch(`${SYNC_SERVER_URL}${path}`, {
+        ...options,
+        headers: {
+          ...(options.headers || {}),
+          Authorization: `Bearer ${tok}`
+        }
+      });
+      let res = await doReq(token);
+      if (res.status === 401 && retryAuth) {
+        token = await ensureCloudSyncToken(true);
+        if (token) res = await doReq(token);
       }
-      cleanupP2pHandles();
-      p2pKeyCache.clear();
-      clearP2pSession();
-      p2pState.status = 'idle';
-      p2pState.role = 'host';
-      p2pState.code = '';
-      p2pState.secret = '';
-      p2pState.brokerIndex = 0;
-      p2pState.rev = 0;
-      p2pState.lastHash = '';
-      p2pState.subscribedAt = 0;
-      p2pState.lastSyncAt = 0;
-      p2pState.peerOnline = false;
-      p2pState.peerLastSeenAt = 0;
-      if (wipeLocal && !isNativeAppEnv()) {
+      return res;
+    }
+
+    async function cloudSyncLogout() {
+      const meta = getCloudSyncMeta();
+      const token = meta.token;
+      clearCloudSyncMeta();
+      if (SYNC_SERVER_URL && token && navigator.onLine) {
         try {
-          localStorage.removeItem(STORAGE_KEY);
-          localStorage.removeItem(DRIVE_SYNC_META_KEY);
-          localStorage.removeItem(ACTIVE_VIEW_KEY);
-          localStorage.removeItem(SETTINGS_TAB_KEY);
+          await fetch(`${SYNC_SERVER_URL}/logout`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` }
+          });
         } catch (e) {}
-        showToast('Koneksi diputuskan & data lokal perangkat ini dihapus.');
-        setTimeout(() => location.reload(), 500);
-        return;
       }
-      render();
-      showToast('Koneksi perangkat langsung diputuskan.');
     }
 
-    function openP2pQrScannerModal() {
-      openModal(`
-        <div class="sec-head" style="margin-bottom:10px;">
-          <div style="font-size:15px;font-weight:800;">Scan QR Sambung Perangkat</div>
-          <button type="button" onclick="closeModal()" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
-        </div>
-        <div id="p2pQrReaderBox" style="width:100%;min-height:220px;border-radius:16px;overflow:hidden;background:#0F1117;margin-bottom:10px;"></div>
-        <div id="p2pQrStatus" style="font-size:12px;color:var(--text-sub);text-align:center;margin-bottom:10px;">Arahkan kamera ke QR Kode 6 Digit pada perangkat lain...</div>
-        <button type="button" onclick="closeModal()" class="pill-btn" style="width:100%;">Batal</button>
-      `);
-      const stEl = document.getElementById('p2pQrStatus');
-      if (typeof Html5Qrcode === 'undefined') {
-        if (stEl) stEl.textContent = 'Library kamera QR tidak tersedia.';
+    function applyPulledCloudState(coreState, photoDataUrl, serverMeta) {
+      const nextState = structuredClone(coreState || {});
+      if (!nextState.settings || typeof nextState.settings !== 'object') nextState.settings = {};
+      if (photoDataUrl !== undefined) {
+        nextState.settings.photoDataUrl = String(photoDataUrl || '');
+      } else {
+        nextState.settings.photoDataUrl = String((state.settings && state.settings.photoDataUrl) || '');
+      }
+      isApplyingCloudData = true;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        restoreLocalState();
+      } finally {
+        isApplyingCloudData = false;
+      }
+      const parts = getSyncPayloadParts();
+      saveCloudSyncMeta({
+        rev: Number(serverMeta.rev) || 0,
+        lastUpdatedAt: Number(serverMeta.updatedAt) || Date.now(),
+        lastSyncedAt: Date.now(),
+        lastHash: parts.coreHash,
+        lastPhotoHash: parts.photoHash,
+        status: 'synced',
+        lastError: ''
+      });
+    }
+
+    function scheduleCloudAutoSync() {
+      if (!SYNC_SERVER_URL) return;
+      const lic = getLicenseState();
+      if (!lic || !lic.active || !lic.licenseCode || !navigator.onLine) return;
+      clearTimeout(cloudAutoSyncTimer);
+      cloudAutoSyncTimer = setTimeout(() => {
+        cloudSyncNow('auto');
+      }, 1500);
+    }
+
+    async function cloudSyncNow(mode = 'auto') {
+      const isUserAction = mode === 'manual' || mode === 'pull' || mode === 'push';
+      const lic = getLicenseState();
+      const licenseCode = String((lic && lic.licenseCode) || '').trim().toUpperCase();
+      if (!lic || !lic.active || !licenseCode) return;
+
+      if (!SYNC_SERVER_URL) {
+        if (isUserAction) showToast('Server Cloud Sync belum dikonfigurasi.');
         return;
       }
+      if (!navigator.onLine) {
+        saveCloudSyncMeta({ status: 'offline' });
+        if (state.view === 'pengaturan') render();
+        if (isUserAction) showToast('Sedang offline. Perubahan antre dan akan sinkron otomatis saat online.');
+        return;
+      }
+      if (isCloudSyncing) {
+        if (mode === 'auto' || mode === 'push' || mode === 'manual') pendingCloudSyncAfter = true;
+        return;
+      }
+
+      isCloudSyncing = true;
+      saveCloudSyncMeta({ status: 'syncing', lastError: '' });
+      if (isUserAction && state.view === 'pengaturan') render();
+
       try {
-        stopQrScanner();
-        activeQrScanner = new Html5Qrcode('p2pQrReaderBox');
-        activeQrScanner.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 190, height: 190 } },
-          (decodedText) => {
-            const raw = String(decodedText || '').trim();
-            const m = raw.match(/(?:AGSYNC\|)?(\d{6})(?:\|b(\d+))?/i);
-            if (m && m[1]) {
-              const targetBrokerIdx = m[2] ? Number(m[2]) : 0;
-              closeModal();
-              connectP2pGuest(m[1], targetBrokerIdx);
+        const metaRes = await cloudSyncFetch('/sync/meta');
+        const metaJson = await metaRes.json().catch(() => ({}));
+        if (!metaRes.ok || !metaJson.ok) {
+          throw new Error((metaJson && metaJson.error) || 'Gagal memeriksa status Cloud Sync.');
+        }
+
+        const meta = getCloudSyncMeta();
+        if (meta.licenseCode && meta.licenseCode !== licenseCode) {
+          saveCloudSyncMeta({ rev: 0, lastHash: '', lastPhotoHash: '' });
+        }
+        const localRev = meta.licenseCode === licenseCode ? (Number(meta.rev) || 0) : 0;
+        const serverRev = Number(metaJson.rev) || 0;
+        const localParts = getSyncPayloadParts();
+        const localDirty = !meta.lastHash || localParts.coreHash !== meta.lastHash || localParts.photoHash !== meta.lastPhotoHash;
+        const localUpdatedAt = Number(meta.lastUpdatedAt) || 0;
+
+        let action = 'noop';
+        if (mode === 'pull') {
+          if (serverRev === 0) {
+            saveCloudSyncMeta({ rev: 0, status: 'synced', lastError: '' });
+            if (state.view === 'pengaturan') render();
+            showToast('Belum ada data cadangan di Cloud.');
+            return;
+          }
+          action = 'pull';
+        } else if (mode === 'push') {
+          action = 'push';
+        } else {
+          if (serverRev === 0) {
+            action = (localUpdatedAt > 0 || hasMeaningfulLocalData(localParts.coreState) || isUserAction) ? 'push' : 'noop';
+          } else if (localRev === 0) {
+            action = (localUpdatedAt > 0 || hasMeaningfulLocalData(localParts.coreState)) ? 'merge' : 'pull';
+          } else if (serverRev > localRev) {
+            action = localDirty ? 'merge' : 'pull';
+          } else if (localDirty) {
+            action = 'push';
+          } else {
+            action = 'noop';
+          }
+        }
+
+        const pushStateToServer = async (coreObj, photoStr, baseRev, forcePhoto = false) => {
+          const parts = getSyncPayloadParts(coreObj);
+          const curMeta = getCloudSyncMeta();
+          const photoUpdated = forcePhoto || baseRev === 0 || parts.photoHash !== (curMeta.lastPhotoHash || '');
+          const updatedAt = Math.max(Number(curMeta.lastUpdatedAt) || 0, Date.now());
+          const dataBlob = await encryptSyncJson(licenseCode, parts.coreState);
+          const photoBlob = photoUpdated && parts.photoDataUrl
+            ? await encryptSyncJson(licenseCode, { photoDataUrl: parts.photoDataUrl })
+            : '';
+
+          const res = await cloudSyncFetch('/sync/push', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              baseRev,
+              updatedAt,
+              payloadHash: parts.coreHash,
+              dataBlob,
+              photoUpdated,
+              photoHash: photoUpdated ? parts.photoHash : (curMeta.lastPhotoHash || ''),
+              photoBlob
+            })
+          });
+          const body = await res.json().catch(() => ({}));
+          if (res.status === 409 && body && body.code === 'CONFLICT') {
+            return { conflict: true, server: body, parts };
+          }
+          if (!res.ok || !body || !body.ok) {
+            throw new Error((body && body.error) || 'Gagal mengirim data ke Cloud.');
+          }
+          return { conflict: false, server: body, parts };
+        };
+
+        const pullFromServer = async (srvMeta) => {
+          const curMeta = getCloudSyncMeta();
+          const needPhoto = mode === 'pull' || !curMeta.lastPhotoHash || (srvMeta.photoHash !== curMeta.lastPhotoHash);
+          const pullRes = await cloudSyncFetch(`/sync/pull?includePhoto=${needPhoto ? '1' : '0'}`);
+          const pullJson = await pullRes.json().catch(() => ({}));
+          if (!pullRes.ok || !pullJson.ok) {
+            throw new Error((pullJson && pullJson.error) || 'Gagal mengambil data dari Cloud.');
+          }
+          if (!pullJson.dataBlob) return null;
+          const remoteCore = await decryptSyncJson(licenseCode, pullJson.dataBlob);
+          let remotePhoto = undefined;
+          if (needPhoto) {
+            if (!pullJson.photoHash || !pullJson.photoBlob) {
+              remotePhoto = '';
+            } else {
+              const pObj = await decryptSyncJson(licenseCode, pullJson.photoBlob);
+              remotePhoto = (pObj && pObj.photoDataUrl) || '';
             }
-          },
-          () => {}
-        ).catch(() => {
-          if (stEl) stEl.textContent = 'Izin kamera ditolak atau kamera tidak tersedia.';
-        });
+          }
+          return { remoteCore, remotePhoto, server: pullJson };
+        };
+
+        if (action === 'pull') {
+          const pulled = await pullFromServer(metaJson);
+          if (pulled) {
+            applyPulledCloudState(pulled.remoteCore, pulled.remotePhoto, pulled.server);
+            render();
+            if (isUserAction) showToast(mode === 'pull' ? 'Data berhasil dipulihkan dari Cloud!' : 'Data diperbarui dari Cloud!');
+            else showToast('Data diperbarui otomatis dari perangkat lain');
+          } else {
+            saveCloudSyncMeta({ rev: serverRev, lastSyncedAt: Date.now(), status: 'synced', lastError: '' });
+            if (state.view === 'pengaturan') render();
+          }
+        } else if (action === 'merge' || action === 'push') {
+          let workingCore = localParts.coreState;
+          let workingPhoto = localParts.photoDataUrl;
+          let targetBaseRev = serverRev;
+          let mergedHappened = false;
+
+          if (action === 'merge') {
+            const pulled = await pullFromServer(metaJson);
+            if (pulled && pulled.remoteCore) {
+              const merged = mergeAppStates(workingCore, pulled.remoteCore, localUpdatedAt, Number(pulled.server.updatedAt) || 0);
+              if (pulled.remotePhoto !== undefined) {
+                workingPhoto = workingPhoto || pulled.remotePhoto;
+              }
+              if (!merged.settings || typeof merged.settings !== 'object') merged.settings = {};
+              merged.settings.photoDataUrl = workingPhoto;
+              applyPulledCloudState(merged, workingPhoto, { rev: serverRev, updatedAt: Math.max(localUpdatedAt, Number(pulled.server.updatedAt) || 0, Date.now()) });
+              workingCore = getSyncPayloadParts(merged).coreState;
+              targetBaseRev = Number(pulled.server.rev) || serverRev;
+              mergedHappened = true;
+            }
+          }
+
+          let pushOut = await pushStateToServer(workingCore, workingPhoto, targetBaseRev, mode === 'push');
+          if (pushOut.conflict && pushOut.server && pushOut.server.dataBlob) {
+            const srvCore = await decryptSyncJson(licenseCode, pushOut.server.dataBlob);
+            let srvPhoto = workingPhoto;
+            if (pushOut.server.photoBlob) {
+              const pObj = await decryptSyncJson(licenseCode, pushOut.server.photoBlob);
+              if (!srvPhoto && pObj && pObj.photoDataUrl) srvPhoto = pObj.photoDataUrl;
+            } else if (!pushOut.server.photoHash && !workingPhoto) {
+              srvPhoto = '';
+            }
+            const merged = mergeAppStates(workingCore, srvCore, localUpdatedAt, Number(pushOut.server.updatedAt) || 0);
+            if (!merged.settings || typeof merged.settings !== 'object') merged.settings = {};
+            merged.settings.photoDataUrl = srvPhoto;
+            applyPulledCloudState(merged, srvPhoto, { rev: Number(pushOut.server.rev) || 0, updatedAt: Math.max(localUpdatedAt, Number(pushOut.server.updatedAt) || 0, Date.now()) });
+            mergedHappened = true;
+            pushOut = await pushStateToServer(getSyncPayloadParts(merged).coreState, srvPhoto, Number(pushOut.server.rev) || 0, false);
+            if (pushOut.conflict) {
+              throw new Error('Konflik sinkronisasi dengan perangkat lain. Coba tekan Sinkronkan lagi.');
+            }
+          }
+
+          saveCloudSyncMeta({
+            rev: Number(pushOut.server.rev) || targetBaseRev + 1,
+            lastUpdatedAt: Number(pushOut.server.updatedAt) || Date.now(),
+            lastSyncedAt: Date.now(),
+            lastHash: pushOut.parts.coreHash,
+            lastPhotoHash: pushOut.parts.photoHash,
+            status: 'synced',
+            lastError: ''
+          });
+          if (mergedHappened) render();
+          else if (state.view === 'pengaturan') render();
+          if (isUserAction || mergedHappened) {
+            showToast(
+              mergedHappened
+                ? 'Data lokal & Cloud digabungkan otomatis!'
+                : (mode === 'push' ? 'Data berhasil dikirim ke Cloud!' : 'Data tersinkronisasi ke Cloud!')
+            );
+          }
+        } else {
+          saveCloudSyncMeta({ rev: serverRev, lastSyncedAt: Date.now(), status: 'synced', lastError: '' });
+          if (state.view === 'pengaturan') render();
+          if (isUserAction) showToast('Data sudah sinkron dengan Cloud.');
+        }
+      } catch (err) {
+        const errMsg = (err && err.message) || 'Sinkronisasi Cloud gagal.';
+        saveCloudSyncMeta({ status: navigator.onLine ? 'error' : 'offline', lastError: errMsg });
+        if (state.view === 'pengaturan') render();
+        if (isUserAction) showToast(errMsg);
+      } finally {
+        isCloudSyncing = false;
+        if (pendingCloudSyncAfter) {
+          pendingCloudSyncAfter = false;
+          setTimeout(() => cloudSyncNow('auto'), 400);
+        }
+      }
+    }
+
+    async function checkCloudUpdatesSilent() {
+      if (!SYNC_SERVER_URL) return;
+      const lic = getLicenseState();
+      if (!lic || !lic.active || !lic.licenseCode) return;
+      if (!navigator.onLine || document.visibilityState !== 'visible') return;
+      if (isCloudSyncing || isCheckingCloudMeta) return;
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+
+      isCheckingCloudMeta = true;
+      try {
+        const res = await cloudSyncFetch('/sync/meta');
+        if (!res.ok) return;
+        const json = await res.json().catch(() => ({}));
+        if (!json || !json.ok) return;
+        const meta = getCloudSyncMeta();
+        const localParts = getSyncPayloadParts();
+        const localDirty = !meta.lastHash || localParts.coreHash !== meta.lastHash || localParts.photoHash !== meta.lastPhotoHash;
+        if (Number(json.rev) !== Number(meta.rev) || localDirty) {
+          await cloudSyncNow('auto');
+        }
       } catch (e) {
-        if (stEl) stEl.textContent = 'Gagal mengaktifkan kamera QR.';
+      } finally {
+        isCheckingCloudMeta = false;
       }
     }
 
@@ -5322,6 +4574,7 @@
         } else {
           try { sessionStorage.removeItem('__ag_lic_verified'); } catch (e) {}
           clearLicenseState();
+          cloudSyncLogout();
           const msg = (data && data.code === 'DEVICE_REPLACED')
             ? 'Lisensi telah dipindahkan ke perangkat lain.'
             : ((data && data.error) || 'Lisensi tidak aktif / diblokir.');
@@ -5893,28 +5146,9 @@
         const serialized = JSON.stringify(snap);
         const prevSerialized = localStorage.getItem(STORAGE_KEY);
         localStorage.setItem(STORAGE_KEY, serialized);
-        if (!isApplyingDriveData && !isApplyingP2pData && serialized !== prevSerialized) {
-          const nowTs = Date.now();
-          saveDriveSyncMeta({ lastUpdatedAt: nowTs });
-          scheduleDriveAutoSync();
-          const savedP2p = getSavedP2pSession();
-          if (savedP2p && savedP2p.enabled) {
-            p2pState.rev = (Number(p2pState.rev) || 0) + 1;
-            const curHash = computeP2pStateHash(snap);
-            saveP2pSession({ lastUpdatedAt: nowTs, rev: p2pState.rev });
-            clearTimeout(p2pPublishDebounceTimer);
-            p2pPublishDebounceTimer = setTimeout(() => {
-              if (p2pState.client && p2pState.client.connected && p2pState.topic) {
-                const latestSnap = getSerializableAppState();
-                const latestHash = computeP2pStateHash(latestSnap);
-                const latestTs = Number(getDriveSyncMeta().lastUpdatedAt) || Date.now();
-                p2pState.lastSyncAt = Date.now();
-                p2pState.lastHash = latestHash;
-                saveP2pSession({ lastSyncAt: p2pState.lastSyncAt, lastUpdatedAt: latestTs, rev: p2pState.rev, lastHash: latestHash });
-                publishP2pMessage({ type: 'sync', updatedAt: latestTs, rev: p2pState.rev, hash: latestHash, data: latestSnap }).catch(() => {});
-              }
-            }, 500);
-          }
+        if (!isApplyingCloudData && serialized !== prevSerialized) {
+          saveCloudSyncMeta({ lastUpdatedAt: Date.now() });
+          scheduleCloudAutoSync();
         }
       } catch (e) {}
     }
@@ -7501,6 +6735,7 @@
         };
         if (existIdx >= 0) state.riwayatUtsUas[existIdx] = rec;
         else state.riwayatUtsUas.unshift(rec);
+        clearDeletedKey('uts_uas', `${rec.kelas || ''}|${rec.mapel || ''}|${rec.jenis || ''}|${rec.semester || ''}|${rec.tahunAjaran || ''}|${rec.studentId || ''}`);
         savedCount++;
         if (uc.mapel && uc.mapel !== 'Semua / Umum') {
           const targetKls = uc.kelas === 'Semua Kelas' ? (s.kelas || state.settings.className || 'Kelas Umum') : uc.kelas;
@@ -7631,6 +6866,7 @@
         const idx = state.riwayatUtsUas.findIndex(x => x.id === prev.id || (x.kelas === prev.kelas && x.mapel === prev.mapel && x.jenis === prev.jenis && x.semester === prev.semester && String(x.tahunAjaran) === String(prev.tahunAjaran) && x.studentId === prev.studentId));
         if (idx >= 0) state.riwayatUtsUas[idx] = updated;
         else state.riwayatUtsUas.unshift(updated);
+        clearDeletedKey('uts_uas', `${updated.kelas || ''}|${updated.mapel || ''}|${updated.jenis || ''}|${updated.semester || ''}|${updated.tahunAjaran || ''}|${updated.studentId || ''}`);
         syncUtsUasRecordToSources(updated, prev);
         return updated;
       }
@@ -8201,6 +7437,7 @@
           const idx = state.riwayatUtsUas.findIndex(x => x.id === prev.id || (x.kelas === prev.kelas && x.mapel === prev.mapel && x.jenis === prev.jenis && x.semester === prev.semester && String(x.tahunAjaran) === String(prev.tahunAjaran) && x.studentId === prev.studentId));
           if (idx >= 0) state.riwayatUtsUas[idx] = updated;
           else state.riwayatUtsUas.unshift(updated);
+          clearDeletedKey('uts_uas', `${updated.kelas || ''}|${updated.mapel || ''}|${updated.jenis || ''}|${updated.semester || ''}|${updated.tahunAjaran || ''}|${updated.studentId || ''}`);
           syncUtsUasRecordToSources(updated, prev);
           saveLocalState(); render();
           showToast(`Nilai ${jenis} ${nama} (${mapel}) diperbarui!`);
@@ -11135,36 +10372,40 @@
             </div>
 
             ${(() => {
-              const dm = getDriveSyncMeta();
+              const cm = getCloudSyncMeta();
+              const lic = getLicenseState();
+              const hasServer = Boolean(SYNC_SERVER_URL);
+              const isLicActive = Boolean(lic && lic.active && lic.licenseCode);
+              const stMap = {
+                synced: { cls: 'pred-A', txt: 'Tersinkronisasi' },
+                syncing: { cls: 'pred-C', txt: 'Menyinkronkan...' },
+                offline: { cls: 'pred-B', txt: 'Offline (Antre Lokal)' },
+                error: { cls: 'pred-C', txt: 'Perlu Sinkron Ulang' },
+                idle: { cls: 'pred-B', txt: isLicActive ? (hasServer ? 'Siap Sinkron' : 'Server Belum Diset') : 'Perlu Lisensi Aktif' }
+              };
+              const stInfo = stMap[cm.status] || stMap.idle;
+              const revLabel = cm.rev ? `v${cm.rev}` : 'Belum ada cadangan';
               return `
                 <div class="panel">
                   <div class="sec-head" style="margin-bottom:0;">
-                    <span class="sec-title">Cadangan &amp; Sinkronisasi Google Drive (Opsional)</span>
-                    <span class="pred-badge ${dm.connected ? (dm.needsReauth ? 'pred-C' : 'pred-A') : 'pred-B'}">${dm.connected ? (dm.needsReauth ? 'Sesi Habis (Tap Login)' : 'Terhubung') : 'Opsional'}</span>
+                    <span class="sec-title">Sinkronisasi Cloud Otomatis (Lisensi)</span>
+                    <span class="pred-badge ${stInfo.cls}">${stInfo.txt}</span>
                   </div>
                   <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-                    Simpan cadangan ke Google Drive pribadi Anda (<code>appDataFolder</code>) agar data aman saat ganti HP, atau login akun yang sama di perangkat lain untuk membuka &amp; menggabungkan seluruh data.
+                    Data terenkripsi End-to-End dengan kode lisensi Anda dan tersinkron otomatis antar HP &amp; Laptop secara real-time tanpa login tambahan.
                   </div>
-                  ${!dm.connected ? `
-                    <div class="g2">
-                      <button id="btnConnectDrivePush" type="button" class="sky-btn">Cadangkan ke Drive</button>
-                      <button id="btnConnectDrivePull" type="button" class="dark-pill">Pulihkan dari Drive</button>
-                    </div>
-                  ` : `
-                    <div class="panel-soft" style="gap:6px;font-size:12px;">
-                      <div class="sec-head" style="margin-bottom:0;"><span>Akun Google</span><strong>${escapeHtml(dm.email || 'Terhubung')}</strong></div>
-                      <div class="sec-head" style="margin-bottom:0;"><span>Cadangan Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(dm.lastSyncedAt))}</strong></div>
-                      ${dm.needsReauth ? `<div style="font-size:11.5px;color:var(--butter-text);font-weight:700;">Sesi login 1 jam berakhir. Klik tombol di bawah untuk memilih akun Google dan lanjut mencadangkan.</div>` : ''}
-                    </div>
-                    <div class="g2">
-                      <button id="btnPushDrive" type="button" class="sky-btn">${dm.needsReauth ? 'Login &amp; Cadangkan' : 'Cadangkan ke Drive'}</button>
-                      <button id="btnSyncDriveNow" type="button" class="dark-pill">${dm.needsReauth ? 'Login &amp; Sinkronkan' : 'Gabungkan / Sinkron'}</button>
-                    </div>
-                    <div class="g2" style="margin-top:6px;">
-                      <button id="btnPullDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Pulihkan dari Drive</button>
-                      <button id="btnDisconnectDrive" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;">Putuskan Akun</button>
-                    </div>
-                  `}
+                  <div class="panel-soft" style="gap:6px;font-size:12px;">
+                    <div class="sec-head" style="margin-bottom:0;"><span>Lisensi Terikat</span><strong>${escapeHtml(maskLicenseCode(lic && lic.licenseCode))}</strong></div>
+                    <div class="sec-head" style="margin-bottom:0;"><span>Enkripsi</span><strong>AES-GCM End-to-End</strong></div>
+                    <div class="sec-head" style="margin-bottom:0;"><span>Revisi Cloud</span><strong>${escapeHtml(revLabel)}</strong></div>
+                    <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatSyncTime(cm.lastSyncedAt))}</strong></div>
+                    ${cm.lastError ? `<div style="font-size:11.5px;color:var(--danger-text);font-weight:700;">${escapeHtml(cm.lastError)}</div>` : ''}
+                  </div>
+                  <button id="btnCloudSyncNow" type="button" class="dark-pill" style="width:100%;" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>${cm.status === 'syncing' ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}</button>
+                  <div class="g2" style="margin-top:6px;">
+                    <button id="btnCloudPull" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>Pulihkan dari Cloud</button>
+                    <button id="btnCloudPush" type="button" class="sky-btn" style="font-size:11.5px;padding:7px 10px;" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>Kirim ke Cloud</button>
+                  </div>
                 </div>
               `;
             })()}
@@ -11187,84 +10428,6 @@
                 </label>
               </div>
             </div>
-
-            ${(() => {
-              const isConn = p2pState.status === 'connected';
-              const isWaiting = p2pState.status === 'waiting';
-              const isHost = p2pState.status === 'hosting';
-              const isBusy = p2pState.status === 'connecting';
-              const hasActiveSession = isConn || isWaiting;
-              const badgeCls = isConn ? 'pred-A' : (isWaiting || isHost || isBusy ? 'pred-C' : 'pred-B');
-              const badgeTxt = isConn
-                ? 'Tersambung Real-Time'
-                : isWaiting
-                  ? 'Sesi aktif • Menunggu perangkat'
-                  : isHost
-                    ? 'Menunggu Pasangan'
-                    : isBusy
-                      ? 'Menyambungkan...'
-                      : 'Tidak Terhubung';
-              const peerStatusText = isConn
-                ? 'Perangkat lain aktif'
-                : (!navigator.onLine ? 'Offline · Perubahan antre lokal' : 'Menunggu perangkat lain aktif');
-              return `
-                <div class="panel">
-                  <div class="sec-head" style="margin-bottom:0;">
-                    <span class="sec-title">Sambung Perangkat Langsung (QR / Kode 6 Digit)</span>
-                    <span class="pred-badge ${badgeCls}">${badgeTxt}</span>
-                  </div>
-                  <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-                    Sinkronkan HP &amp; Laptop secara langsung (terenkripsi End-to-End, bisa beda Wi-Fi/jarak jauh) dan gabungkan perubahan otomatis tanpa menimpa data.
-                  </div>
-                  ${hasActiveSession ? `
-                    <div class="panel-soft" style="gap:6px;font-size:12px;">
-                      <div class="sec-head" style="margin-bottom:0;"><span>Kode Sesi</span><strong style="font-family:monospace;">${escapeHtml(p2pState.code || '-')}</strong></div>
-                      <div class="sec-head" style="margin-bottom:0;"><span>Status Perangkat</span><strong>${escapeHtml(peerStatusText)}</strong></div>
-                      <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatDriveSyncTime(p2pState.lastSyncAt))}</strong></div>
-                      <div class="sec-head" style="margin-bottom:0;"><span>Peer Terakhir Aktif</span><strong>${escapeHtml(p2pState.peerLastSeenAt ? formatDriveSyncTime(p2pState.peerLastSeenAt) : '-')}</strong></div>
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                      <button id="btnP2pSyncNow" type="button" class="sky-btn" style="flex:1;">Sinkronkan Sekarang</button>
-                      <button id="btnP2pCopyCode" type="button" class="pill-btn">Salin Kode</button>
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                      <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Putuskan Koneksi</button>
-                      ${!isNativeAppEnv() ? `<button id="btnP2pDisconnectWipe" type="button" class="danger-btn" style="flex:1;">Putus &amp; Hapus Lokal</button>` : ''}
-                    </div>
-                  ` : `
-                    <div style="display:flex;gap:8px;">
-                      <button type="button" data-p2p-tab="host" class="p2p-tab-btn ${p2pState.tab === 'host' ? 'dark-pill' : 'pill-btn'}" style="flex:1;">Mode Host</button>
-                      <button type="button" data-p2p-tab="guest" class="p2p-tab-btn ${p2pState.tab === 'guest' ? 'dark-pill' : 'pill-btn'}" style="flex:1;">Mode Tamu</button>
-                    </div>
-                    ${p2pState.tab === 'host' ? `
-                      ${isHost && p2pState.code ? `
-                        <div class="panel-soft" style="align-items:center;text-align:center;gap:10px;padding:16px;">
-                          <div style="font-size:11px;font-weight:700;color:var(--text-sub);">KODE SAMBUNG 6 DIGIT</div>
-                          <div style="font-size:28px;font-weight:800;letter-spacing:0.18em;font-family:monospace;">${escapeHtml(p2pState.code)}</div>
-                          <div style="background:#fff;padding:10px;border-radius:14px;">${makeQrSvg('AGSYNC|' + p2pState.code + (p2pState.secret ? '|' + p2pState.secret : '') + (p2pState.brokerIndex === 1 ? '|b1' : ''))}</div>
-                          ${p2pState.brokerIndex === 1 ? `<div style="font-size:11px;color:var(--text-sub);font-weight:700;">Relay Cadangan Aktif (HiveMQ) · Gunakan Scan QR</div>` : ''}
-                          <div style="display:flex;gap:8px;width:100%;">
-                            <button id="btnP2pCopyCode" type="button" class="sky-btn" style="flex:1;">Salin Kode</button>
-                            <button id="btnP2pDisconnect" type="button" class="pill-btn" style="flex:1;">Batalkan</button>
-                          </div>
-                        </div>
-                      ` : `
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                          <button id="btnP2pStartHost" type="button" class="sky-btn" style="flex:1;" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Membuat Kode...' : 'Buat Kode QR'}</button>
-                          ${isBusy ? `<button id="btnP2pDisconnect" type="button" class="pill-btn">Batalkan</button>` : ''}
-                        </div>
-                      `}
-                    ` : `
-                      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <input id="p2pCodeInp" type="text" inputmode="numeric" maxlength="6" value="${escapeHtml(p2pState.code)}" placeholder="Masukkan 6 digit kode..." class="ed-input" style="flex:1;min-width:160px;font-family:monospace;letter-spacing:0.12em;font-weight:800;"/>
-                        <button id="btnP2pConnect" type="button" class="dark-pill" ${isBusy ? 'disabled' : ''}>${isBusy ? 'Menyambung...' : 'Sambungkan'}</button>
-                        ${isBusy ? `<button id="btnP2pDisconnect" type="button" class="pill-btn">Batalkan</button>` : `<button id="btnP2pScanQr" type="button" class="sky-btn">Scan QR</button>`}
-                      </div>
-                    `}
-                  `}
-                </div>
-              `;
-            })()}
           </div>
         </div>
         <div style="text-align:center;padding:4px 0 8px;font-size:12px;color:var(--text-sub);">
@@ -11500,6 +10663,7 @@
           const list = getClassStudents(state.nilaiFilter.kelas);
           list.forEach(s => {
             const sc = state.dailyScores[s.id] || { sikap: 3, keterampilan: 3, tugas: 80 };
+            clearDeletedKey('nilai', `${tgl}|${state.nilaiFilter.kelas}|${s.id}|${state.nilaiFilter.mapel}|${state.nilaiFilter.metode}`);
             state.rekapNilai.unshift({
               id: 'rn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               tanggal: tgl, bulan: bln, semester: sem, tahunAjaran: ta,
@@ -12492,7 +11656,10 @@
             onConfirm: () => {
               if (sub === 'tabungan') {
                 scopedList.forEach(s => { s.tabungan = 0; s.tabunganTx = 0; s.tabunganLogs = []; });
-                if (activeKelas === 'Semua Kelas') state.kasExpenses = [];
+                if (activeKelas === 'Semua Kelas') {
+                  (state.kasExpenses || []).forEach(r => markDeletedKey('kas', `${r.tanggal || r.date || ''}|${r.ket || r.title || ''}|${r.nominal || r.amount || 0}`));
+                  state.kasExpenses = [];
+                }
               } else if (customRec) {
                 customRec.checks = {};
                 customRec.entries = [];
@@ -12523,6 +11690,7 @@
           danger: true,
           onConfirm: () => {
             const delId = activeBk.id;
+            markDeletedKey('berkas', delId);
             state.berkasCategories = (state.berkasCategories || []).filter(b => b.id !== delId);
             (state.students || []).forEach(s => { if (s.berkas) delete s.berkas[delId]; });
             state.activeBerkasId = state.berkasCategories[0] ? state.berkasCategories[0].id : '';
@@ -12550,6 +11718,7 @@
           confirmText: 'Hapus Tab',
           danger: true,
           onConfirm: () => {
+            markDeletedKey('custom_record', cr.id);
             state.customRecords = (state.customRecords || []).filter(c => c.id !== cr.id);
             state.tabunganSub = 'tabungan';
             state.tabunganQuickFilter = 'semua';
@@ -12568,6 +11737,7 @@
           confirmText: 'Hapus Entri',
           danger: true,
           onConfirm: () => {
+            markDeletedKey('custom_entry', entry.id);
             cr.entries = cr.entries.filter(e => e.id !== entry.id);
             saveLocalState(); render(); showToast('Entri dihapus.');
           }
@@ -12654,6 +11824,7 @@
             danger: true,
             onConfirm: () => {
               clearLicenseState();
+              cloudSyncLogout();
               renderLicenseGate();
               render();
               showToast('Lisensi lokal perangkat direset.');
@@ -12671,7 +11842,7 @@
             danger: true,
             onConfirm: async () => {
               if (!LICENSE_SERVER_URL) {
-                clearLicenseState(); renderLicenseGate(); render(); showToast('Lisensi dilepas.');
+                clearLicenseState(); cloudSyncLogout(); renderLicenseGate(); render(); showToast('Lisensi dilepas.');
                 return;
               }
               if (!navigator.onLine) {
@@ -12692,6 +11863,7 @@
                 if (data && data.ok) {
                   try { sessionStorage.removeItem('__ag_lic_verified'); } catch (e) {}
                   clearLicenseState();
+                  await cloudSyncLogout();
                   renderLicenseGate('Lisensi dilepas dari perangkat ini. Slot kini kosong.');
                   render();
                   showToast('Lisensi dilepas dari perangkat ini.');
@@ -12735,8 +11907,10 @@
               onConfirm: () => {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
                 restoreLocalState();
+                saveCloudSyncMeta({ lastUpdatedAt: Date.now(), lastHash: '', lastPhotoHash: '' });
                 render();
                 showToast('Data berhasil dipulihkan!');
+                cloudSyncNow('push');
               }
             });
           } catch (e) {
@@ -12768,59 +11942,19 @@
           render();
           showToast('Pengaturan berhasil disimpan!');
         });
-        const btnConnDrivePush = document.getElementById('btnConnectDrivePush');
-        if (btnConnDrivePush) btnConnDrivePush.addEventListener('click', () => connectGoogleDrive('push'));
-        const btnConnDrivePull = document.getElementById('btnConnectDrivePull');
-        if (btnConnDrivePull) btnConnDrivePull.addEventListener('click', () => connectGoogleDrive('pull'));
-        const btnSyncNow = document.getElementById('btnSyncDriveNow');
-        if (btnSyncNow) btnSyncNow.addEventListener('click', () => {
-          const dm = getDriveSyncMeta();
-          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive('manual');
-          else syncWithGoogleDrive('manual');
-        });
-        const btnDiscDrive = document.getElementById('btnDisconnectDrive');
-        if (btnDiscDrive) btnDiscDrive.addEventListener('click', disconnectGoogleDrive);
-        const btnPullDrive = document.getElementById('btnPullDrive');
-        if (btnPullDrive) btnPullDrive.addEventListener('click', () => {
-          const dm = getDriveSyncMeta();
-          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive('pull');
-          else syncWithGoogleDrive('pull');
-        });
-        const btnPushDrive = document.getElementById('btnPushDrive');
-        if (btnPushDrive) btnPushDrive.addEventListener('click', () => {
-          const dm = getDriveSyncMeta();
-          if (dm.needsReauth || !dm.accessToken) connectGoogleDrive('push');
-          else syncWithGoogleDrive('push');
-        });
-        document.querySelectorAll('.p2p-tab-btn').forEach(btn => btn.addEventListener('click', () => {
-          p2pState.tab = btn.dataset.p2pTab;
-          render();
-        }));
-        const btnP2pHost = document.getElementById('btnP2pStartHost');
-        if (btnP2pHost) btnP2pHost.addEventListener('click', startP2pHost);
-        const btnP2pSyncNow = document.getElementById('btnP2pSyncNow');
-        if (btnP2pSyncNow) btnP2pSyncNow.addEventListener('click', () => resumeP2pSessionIfSaved('manual'));
-        const btnP2pCopy = document.getElementById('btnP2pCopyCode');
-        if (btnP2pCopy) btnP2pCopy.addEventListener('click', () => copyText(p2pState.code, 'Kode 6 digit disalin!'));
-        const btnP2pConn = document.getElementById('btnP2pConnect');
-        if (btnP2pConn) btnP2pConn.addEventListener('click', () => {
-          const inp = document.getElementById('p2pCodeInp');
-          connectP2pGuest(inp ? inp.value : '');
-        });
-        const btnP2pScan = document.getElementById('btnP2pScanQr');
-        if (btnP2pScan) btnP2pScan.addEventListener('click', openP2pQrScannerModal);
-        const btnP2pDisc = document.getElementById('btnP2pDisconnect');
-        if (btnP2pDisc) btnP2pDisc.addEventListener('click', () => disconnectP2p(false));
-        const btnP2pWipe = document.getElementById('btnP2pDisconnectWipe');
-        if (btnP2pWipe) btnP2pWipe.addEventListener('click', () => {
+        const btnCloudSyncNow = document.getElementById('btnCloudSyncNow');
+        if (btnCloudSyncNow) btnCloudSyncNow.addEventListener('click', () => cloudSyncNow('manual'));
+        const btnCloudPull = document.getElementById('btnCloudPull');
+        if (btnCloudPull) btnCloudPull.addEventListener('click', () => {
           openConfirmModal({
-            title: 'Putuskan & Hapus Data Lokal?',
-            message: 'Koneksi langsung akan diputuskan dan seluruh data Asisten Guru di browser perangkat ini akan dihapus.',
-            confirmText: 'Putuskan & Hapus Data',
-            danger: true,
-            onConfirm: () => disconnectP2p(true)
+            title: 'Pulihkan Data dari Cloud?',
+            message: 'Data lokal perangkat ini akan digantikan oleh cadangan terbaru dari Cloud.',
+            confirmText: 'Pulihkan Sekarang',
+            onConfirm: () => cloudSyncNow('pull')
           });
         });
+        const btnCloudPush = document.getElementById('btnCloudPush');
+        if (btnCloudPush) btnCloudPush.addEventListener('click', () => cloudSyncNow('push'));
       }
     }
 
@@ -13151,11 +12285,14 @@
               lastVerifiedAt: Date.now()
             };
             try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
+            const prevCloudMeta = getCloudSyncMeta();
+            if (prevCloudMeta.licenseCode && prevCloudMeta.licenseCode !== code) clearCloudSyncMeta();
             saveLicenseState(licObj);
             renderLicenseGate();
             showUpdateBanner(licObj);
             render();
             showToast('Lisensi berhasil diaktifkan!');
+            cloudSyncNow('auto');
           } else if (data && data.code === 'DEVICE_LIMIT_REACHED') {
             const devList = Array.isArray(data.devices) ? data.devices : [];
             pendingDeviceLimitState = {
@@ -13220,11 +12357,14 @@
               lastVerifiedAt: Date.now()
             };
             try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
+            const prevCloudMeta = getCloudSyncMeta();
+            if (prevCloudMeta.licenseCode && prevCloudMeta.licenseCode !== code) clearCloudSyncMeta();
             saveLicenseState(licObj);
             renderLicenseGate();
             showUpdateBanner(licObj);
             render();
             showToast('Lisensi berhasil dipindahkan ke perangkat ini!');
+            cloudSyncNow('auto');
           } else if (data && data.code === 'DEVICE_LIMIT_REACHED' && Array.isArray(data.devices)) {
             pendingDeviceLimitState.devices = data.devices;
             pendingDeviceLimitState.selectedReplaceId = (data.devices[0] && data.devices[0].id) || '';
@@ -13262,35 +12402,21 @@
     window.addEventListener('load', () => {
       initDesktopLenis();
       runViewEntranceAnimations();
-      prefetchMqttScriptIdle();
     });
-    syncWithGoogleDrive('auto');
-    resumeP2pSessionIfSaved('startup');
-    setInterval(checkDriveUpdatesSilent, 5000);
+    cloudSyncNow('auto');
+    setInterval(checkCloudUpdatesSilent, 25000);
     window.addEventListener('focus', () => {
-      checkDriveUpdatesSilent();
-      resumeP2pSessionIfSaved('focus');
+      checkCloudUpdatesSilent();
     });
     window.addEventListener('pageshow', () => {
-      resumeP2pSessionIfSaved('pageshow');
+      checkCloudUpdatesSilent();
     });
     window.addEventListener('online', () => {
-      checkDriveUpdatesSilent();
-      resumeP2pSessionIfSaved('online');
+      checkCloudUpdatesSilent();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        checkDriveUpdatesSilent();
-        resumeP2pSessionIfSaved('visible');
-      } else {
-        if (p2pState.client && p2pState.client.connected && p2pState.topic) {
-          publishP2pPresence('offline').catch(() => {});
-        }
-      }
-    });
-    window.addEventListener('pagehide', () => {
-      if (p2pState.client && p2pState.client.connected && p2pState.topic) {
-        publishP2pPresence('offline').catch(() => {});
+        checkCloudUpdatesSilent();
       }
     });
 
@@ -13298,9 +12424,8 @@
       const splash = document.getElementById('appSplashScreen');
       if (!splash) return;
       const hasActiveSession = Boolean(
-        (getSavedP2pSession() && getSavedP2pSession().enabled) ||
+        (getCloudSyncMeta() && Number(getCloudSyncMeta().rev) > 0) ||
         (getLicenseState() && getLicenseState().active) ||
-        (getDriveSyncMeta() && getDriveSyncMeta().connected) ||
         (() => { try { return Boolean(localStorage.getItem(STORAGE_KEY)); } catch (e) { return false; } })()
       );
       if (hasActiveSession) {

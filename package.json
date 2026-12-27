@@ -1,13 +1,14 @@
 {
   "name": "asisten-guru-app",
-  "version": "1.0.30",
+  "version": "1.0.31",
   "private": true,
   "description": "Asisten Guru Offline-First Mobile & Web App",
   "scripts": {
     "sync:www": "node scripts/sync-www.js",
     "patch:android": "node scripts/patch-android.js",
     "cap:sync": "npm run sync:www && npx cap sync android",
-    "android:prepare": "npm run sync:www && npx cap sync android && npm run patch:android"
+    "android:prepare": "npm run sync:www && npx cap sync android && npm run patch:android",
+    "deploy:sync": "node scripts/deploy-sync-worker.js"
   },
   "dependencies": {
     "@capacitor/app": "^6.0.0",

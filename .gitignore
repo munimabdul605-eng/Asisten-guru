@@ -3,3 +3,6 @@ android/
 *.jks
 *.keystore
 .DS_Store
+.env
+.cloudflare-sync.env
+backend/cloudflare-sync/.env

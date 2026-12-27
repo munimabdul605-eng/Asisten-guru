@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asisten-guru-v2-shell-32';
+const CACHE_NAME = 'asisten-guru-v2-shell-35';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -17,8 +17,7 @@ const SHELL_ASSETS = [
   './libs/qrcode.min.js',
   './libs/gsap.min.js',
   './libs/ScrollTrigger.min.js',
-  './libs/lenis.min.js',
-  './libs/mqtt.min.js'
+  './libs/lenis.min.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,7 +39,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com')) {
+  if (
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('script.googleusercontent.com') ||
+    url.hostname.endsWith('.workers.dev') ||
+    (url.origin !== self.location.origin && url.hostname.endsWith('.pages.dev'))
+  ) {
     return;
   }
 

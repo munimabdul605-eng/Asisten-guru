@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asisten-guru-v2-shell-38';
+const CACHE_NAME = 'asisten-guru-v2-shell-39';
 const SHELL_ASSETS = [
   './',
   './index.html',

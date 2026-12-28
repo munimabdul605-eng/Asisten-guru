@@ -597,6 +597,87 @@ async function testClient() {
   const resolvedNoPrincipal = sandbox.getResolvedKopConfig({ role: 'bimbel', schoolName: 'Bimbel Juara', showPrincipalSig: false });
   assert.strictEqual(resolvedNoPrincipal.showPrincipalSig, false);
 
+  // 4f. Mode responsiveness & modularity restoration tests
+  const modSandbox = {
+    todayIso: () => '2026-12-28',
+    todayBulan: () => 'Desember',
+    isoToBulan: () => 'Desember',
+    deepClone: (v) => JSON.parse(JSON.stringify(v)),
+    numOr: (v, fb) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? fb : Number(v)),
+    getDefaultTahunAjaran: () => '2026/2027',
+    clearDeletedKey: () => {},
+    state: {
+      settings: {
+        role: 'sd',
+        schoolName: 'SDN 1',
+        className: '7A',
+        semester: 'Ganjil',
+        tahunAjaran: '2026/2027',
+        kktp: 75,
+        mapel: ['Matematika', 'IPA', 'IPS'],
+        teachingAssignments: [{ kelas: '7A', mapel: 'Matematika' }],
+        weights: { tugas: 30, sikap: 15, keterampilan: 15, uts: 20, uas: 20 },
+        weightComponents: [
+          { key: 'tugas', label: 'Tugas', short: 'Tugas', weight: 30, enabled: true, custom: false },
+          { key: 'uts', label: 'UTS', short: 'UTS', weight: 30, enabled: true, custom: false },
+          { key: 'custom_proyek', label: 'Proyek', short: 'Proyek', weight: 40, enabled: true, custom: true }
+        ]
+      },
+      rubrics: {
+        sikap: { label: 'Sikap', mode: 'likert', indicators: ['Disiplin'] },
+        keterampilan: { label: 'Keterampilan', mode: 'likert', indicators: ['Praktik'] },
+        tugas: { label: 'Tugas', mode: 'angka', indicators: ['Ketepatan'] },
+        rb_hafalan: { label: 'Hafalan', mode: 'angka', indicators: ['Juz 30'] }
+      },
+      mapelRaporData: {
+        '7A||Matematika||Ganjil||2026/2027': {
+          s1: { tugas: 80, uts: 90, custom_proyek: 85, semester: 'Ganjil', tahunAjaran: '2026/2027' }
+        }
+      },
+      smpFinalScores: {},
+      nilaiFilter: { mapel: 'Matematika' },
+      calc: { mapel: 'Matematika' }
+    }
+  };
+  vm.createContext(modSandbox);
+  vm.runInContext(
+    extractRange('const ROLE_PRESETS =', 'const STORAGE_KEY =') + '\n' +
+    extractRange('function hasNumericScore(', 'function generateNextStudentId(') + '\n' +
+    extractRange('function getRaporHistoryRecords(', 'function getHistorySummaryText(') + '\n' +
+    extractRange('function commitHistoryEdit(', 'function openStandaloneHistoryModal(') + '\n' +
+    extractRange('function applyRolePresetConfig(', 'function openJurnalLogModal('),
+    modSandbox
+  );
+
+  // applyRolePresetConfig preserves custom rubric & restores default modes when exiting paud
+  modSandbox.applyRolePresetConfig('paud', {});
+  assert.strictEqual(modSandbox.state.rubrics.sikap.mode, 'kualitatif');
+  assert.strictEqual(modSandbox.state.rubrics.tugas.mode, 'kualitatif');
+  assert.strictEqual(modSandbox.state.rubrics.rb_hafalan.mode, 'angka', 'Custom rubric must remain untouched');
+  modSandbox.applyRolePresetConfig('sd', {});
+  assert.strictEqual(modSandbox.state.rubrics.sikap.mode, 'likert');
+  assert.strictEqual(modSandbox.state.rubrics.keterampilan.mode, 'likert');
+  assert.strictEqual(modSandbox.state.rubrics.tugas.mode, 'angka');
+  assert.strictEqual(modSandbox.state.rubrics.rb_hafalan.mode, 'angka');
+
+  // getMapelForClass filters assigned mapels when role is 'mapel'
+  modSandbox.state.settings.role = 'mapel';
+  assert.deepStrictEqual(Array.from(modSandbox.getMapelForClass('7A')), ['Matematika']);
+
+  // Dynamic weightComponents in getRaporHistoryRecords + commitHistoryEdit('rapor')
+  const rpHist = modSandbox.getRaporHistoryRecords();
+  assert.strictEqual(rpHist.length, 1);
+  assert.strictEqual(rpHist[0].custom_proyek, 85);
+  modSandbox.commitHistoryEdit('rapor', rpHist[0], { tugas: '90', uts: '90', custom_proyek: '95' });
+  const savedBucket = modSandbox.getMapelRaporBucket('7A', 'Matematika', 'Ganjil', '2026/2027');
+  assert.strictEqual(savedBucket.s1.custom_proyek, 95);
+  assert.strictEqual(modSandbox.state.smpFinalScores.s1.Matematika, 92);
+
+  // 4g. CSS & HTML regression guards (Tera bottom nav row & Quick Setup class)
+  assert.ok(/\.mob-tab\s*\{[^}]*flex-direction:\s*row\s*!important/.test(html), 'Tera .mob-tab must force flex-direction: row');
+  assert.ok(/\.mob-tab\.active\s*\{[^}]*flex-direction:\s*row\s*!important/.test(html), 'Tera .mob-tab.active must force flex-direction: row');
+  assert.strictEqual(html.includes('class="field-lbl"'), false, 'Deprecated class="field-lbl" must not exist');
+
   console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, cicilan & multi-institution tests');
 }
 

@@ -1077,7 +1077,13 @@
     @media print {
       body * { visibility: hidden !important; }
       #qrPrintArea, #qrPrintArea *,
-      #qrBatchPrintArea, #qrBatchPrintArea * { visibility: visible !important; }
+      #qrBatchPrintArea, #qrBatchPrintArea * {
+        visibility: visible !important;
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
+      }
+      #modalBackdrop:has(#qrPrintArea),
+      #modalBackdrop:has(#qrPrintArea) .modal-box,
       #modalBackdrop:has(#qrBatchPrintArea),
       #modalBackdrop:has(#qrBatchPrintArea) .modal-box {
         position: static !important;
@@ -3602,7 +3608,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.32';
+    const APP_VERSION = '1.0.33';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
@@ -4608,6 +4614,14 @@
       }
     };
 
+    const KOP_PRESETS = {
+      sederhana: { label: 'Sederhana / Umum', h1Placeholder: '(Opsional) Instansi induk', h2Placeholder: '(Opsional) Sub-instansi', principalTitle: 'Kepala Sekolah', teacherTitle: 'Wali Kelas / Guru Mata Pelajaran', idLabel: 'NIP.' },
+      negeri:    { label: 'Sekolah Negeri (Pemda / Dinas)', h1Placeholder: 'PEMERINTAH KABUPATEN / KOTA ...', h2Placeholder: 'DINAS PENDIDIKAN ...', principalTitle: 'Kepala Sekolah', teacherTitle: 'Wali Kelas / Guru Mata Pelajaran', idLabel: 'NIP.' },
+      kemenag:   { label: 'Madrasah (Kemenag)', h1Placeholder: 'KEMENTERIAN AGAMA REPUBLIK INDONESIA', h2Placeholder: 'KANTOR KEMENTERIAN AGAMA KAB. / KOTA ...', principalTitle: 'Kepala Madrasah', teacherTitle: 'Wali Kelas / Guru Mata Pelajaran', idLabel: 'NIP.' },
+      yayasan:   { label: 'Swasta / Yayasan / MDTA / TPA', h1Placeholder: 'YAYASAN PENDIDIKAN ...', h2Placeholder: '(Opsional) Bidang Pendidikan / Pesantren', principalTitle: 'Kepala Madrasah', teacherTitle: 'Wali Kelas / Guru Mapel', idLabel: 'NIY.' },
+      kustom:    { label: 'Kustom Bebas', h1Placeholder: 'Baris instansi 1 (opsional)', h2Placeholder: 'Baris instansi 2 (opsional)', principalTitle: 'Kepala Sekolah', teacherTitle: 'Wali Kelas / Guru Mata Pelajaran', idLabel: 'NIP.' }
+    };
+
     const DEFAULT_WEIGHT_COMPONENTS = [
       { key: 'kehadiran', label: 'Kehadiran', short: 'Hadir', weight: 0, enabled: false, custom: false },
       { key: 'tugas', label: 'Tugas', short: 'Tugas', weight: 30, enabled: true, custom: false },
@@ -4640,6 +4654,18 @@
         teacherNip: '',
         principalName: '',
         principalNip: '',
+        kopMode: 'text',
+        kopPreset: 'sederhana',
+        kopHeader1: '',
+        kopHeader2: '',
+        kopContact: '',
+        kopLogoLeft: '',
+        kopLogoRight: '',
+        kopBannerDataUrl: '',
+        principalTitle: '',
+        principalIdLabel: 'NIP.',
+        teacherTitle: '',
+        teacherIdLabel: 'NIP.',
         className: '',
         semester: 'Ganjil',
         tahunAjaran: '2026/2027',
@@ -4799,7 +4825,21 @@
         reader.readAsDataURL(blob);
       });
     }
+    function sanitizeFileSlug(str, fallback = 'Data') {
+      return String(str || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || fallback;
+    }
+    function sanitizeFilename(filename, fallback = 'Laporan') {
+      const raw = String(filename || '').trim();
+      const dot = raw.lastIndexOf('.');
+      if (dot > 0 && dot < raw.length - 1) {
+        const stem = sanitizeFileSlug(raw.slice(0, dot), fallback);
+        const ext = raw.slice(dot).replace(/[^a-zA-Z0-9.]/g, '');
+        return stem + ext;
+      }
+      return sanitizeFileSlug(raw, fallback);
+    }
     async function saveOrShareBlob(blob, filename, mimeType, successMsg, options = {}) {
+      filename = sanitizeFilename(filename);
       const forceShare = !!(options && options.forceShare);
       const cap = window.Capacitor && window.Capacitor.Plugins;
 
@@ -4876,117 +4916,361 @@
       const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
       return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
     }
-    function getAutoFitColWidths(aoa, minW = 8, maxW = 42) {
+    function formatKopIdLine(rawVal, label) {
+      const v = String(rawVal || '').trim();
+      if (!v) return '';
+      if (/^(nip|nuptk|niy|nik|nrg|id)\b/i.test(v)) return v;
+      const lbl = String(label ?? 'NIP.').trim();
+      return lbl ? `${lbl} ${v}` : v;
+    }
+    function getResolvedKopConfig(st = state.settings || {}) {
+      const preset = KOP_PRESETS[st.kopPreset] || KOP_PRESETS.sederhana;
+      const validImg = (u) => /^data:image\/(png|jpe?g|webp);base64,/i.test(String(u || '').trim()) ? String(u).trim() : '';
+      const bannerDataUrl = validImg(st.kopBannerDataUrl);
+      const logoLeft = validImg(st.kopLogoLeft);
+      const logoRight = validImg(st.kopLogoRight);
+      const mode = (st.kopMode === 'banner' && bannerDataUrl) ? 'banner' : 'text';
+      const header1 = String(st.kopHeader1 || '').trim();
+      const header2 = String(st.kopHeader2 || '').trim();
+      const schoolName = String(st.schoolName || 'NAMA SEKOLAH').trim().toUpperCase();
+      const subLines = [];
+      const npsnAddr = [st.npsn ? 'NPSN: ' + st.npsn : '', st.schoolAddress || ''].filter(Boolean).join('  ·  ');
+      if (npsnAddr) subLines.push(npsnAddr);
+      const contact = String(st.kopContact || '').trim();
+      if (contact) subLines.push(contact);
+      const principalTitle = String(st.principalTitle || preset.principalTitle || 'Kepala Sekolah').trim();
+      const teacherTitle = String(st.teacherTitle || preset.teacherTitle || 'Wali Kelas / Guru Mata Pelajaran').trim();
+      const pIdLabel = st.principalIdLabel !== undefined ? st.principalIdLabel : (preset.idLabel || 'NIP.');
+      const tIdLabel = st.teacherIdLabel !== undefined ? st.teacherIdLabel : (preset.idLabel || 'NIP.');
+      return {
+        mode,
+        presetKey: st.kopPreset || 'sederhana',
+        header1,
+        header2,
+        schoolName,
+        subLines,
+        logoLeft,
+        logoRight,
+        bannerDataUrl,
+        principalTitle,
+        teacherTitle,
+        principalIdText: formatKopIdLine(st.principalNip, pIdLabel),
+        teacherIdText: formatKopIdLine(st.teacherNip, tIdLabel)
+      };
+    }
+    function compressKopImageFile(file, opts = {}) {
+      const maxW = opts.maxW || 200;
+      const maxH = opts.maxH || 200;
+      const preserveAlpha = opts.preserveAlpha !== false;
+      const quality = opts.quality || 0.82;
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
+          img.onload = () => {
+            const iw = img.naturalWidth || img.width || 1;
+            const ih = img.naturalHeight || img.height || 1;
+            const scale = Math.min(1, maxW / iw, maxH / ih);
+            const w = Math.max(1, Math.round(iw * scale));
+            const h = Math.max(1, Math.round(ih * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!preserveAlpha) {
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, w, h);
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            let out = preserveAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
+            if (preserveAlpha && out.length > 65000) {
+              ctx.globalCompositeOperation = 'destination-over';
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, w, h);
+              out = canvas.toDataURL('image/jpeg', quality);
+            }
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    function renderKopPreviewHtml(st = state.settings || {}) {
+      const kop = getResolvedKopConfig(st);
+      const sigHint = `<div style="margin-top:6px;display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#64748B;"><span>TTD Kiri: <strong>${escapeHtml(kop.principalTitle)}</strong>${kop.principalIdText ? ' (' + escapeHtml(kop.principalIdText) + ')' : ''}</span><span>TTD Kanan: <strong>${escapeHtml(kop.teacherTitle)}</strong></span></div>`;
+      if (kop.mode === 'banner') {
+        return `
+          <div style="background:#FFFFFF;color:#14171F;border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+            <img src="${kop.bannerDataUrl}" alt="Pratinjau Kop Surat" style="width:100%;max-height:92px;object-fit:contain;display:block;margin:0 auto;"/>
+            ${sigHint}
+          </div>
+        `;
+      }
+      const hasLeft = !!kop.logoLeft;
+      const hasRight = !!kop.logoRight;
+      const logoSlot = (src) => src
+        ? `<img src="${src}" alt="Logo" style="width:36px;height:36px;object-fit:contain;flex-shrink:0;"/>`
+        : ((hasLeft || hasRight) ? `<div style="width:36px;height:36px;flex-shrink:0;"></div>` : '');
+      return `
+        <div style="background:#FFFFFF;color:#14171F;border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            ${logoSlot(kop.logoLeft)}
+            <div style="flex:1;text-align:center;line-height:1.25;min-width:0;">
+              ${kop.header1 ? `<div style="font-size:9px;font-weight:600;text-transform:uppercase;color:#334155;">${escapeHtml(kop.header1)}</div>` : ''}
+              ${kop.header2 ? `<div style="font-size:9.5px;font-weight:800;text-transform:uppercase;color:#14171F;">${escapeHtml(kop.header2)}</div>` : ''}
+              <div style="font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:0.01em;margin-top:1px;">${escapeHtml(kop.schoolName)}</div>
+              ${kop.subLines.map(sl => `<div style="font-size:8.5px;color:#555C6C;margin-top:1px;">${escapeHtml(sl)}</div>`).join('')}
+            </div>
+            ${logoSlot(kop.logoRight)}
+          </div>
+          <div style="border-top:2px solid #14171F;border-bottom:1px solid #14171F;height:3px;margin-top:7px;"></div>
+          ${sigHint}
+        </div>
+      `;
+    }
+    function buildReportMetaPairs(meta = {}) {
+      const st = state.settings || {};
+      const semLbl = meta.semester || st.semester || 'Ganjil';
+      const taLbl = meta.tahunAjaran || st.tahunAjaran || '2026/2027';
+      const pairs = [
+        ['Kelas / Rombel', meta.kelas || st.className || '-'],
+        ['Semester / TA', `${semLbl} ${taLbl}`]
+      ];
+      if (meta.mapel && meta.mapel !== '-') {
+        pairs.push(['Mata Pelajaran', meta.mapel]);
+      }
+      if (meta.showKktp === true) {
+        pairs.push(['KKTP / Tanggal', `${st.kktp || 75} · ${meta.periode || formatTanggalIndo()}`]);
+      } else {
+        pairs.push(['Tanggal / Periode', meta.periode || formatTanggalIndo()]);
+      }
+      return pairs;
+    }
+    function classifyReportColumn(header, values = []) {
+      const h = String(header || '').trim();
+      if (/^no$/i.test(h)) return 'no';
+      if (/^(nisn|no\.?\s*wa|hp|telepon|id)$/i.test(h)) return 'id';
+      if (/^(saldo|terbayar|target|sisa|nominal|biaya|iuran|kas)/i.test(h) || /\(rp\)/i.test(h)) return 'currency';
+      if (/^%|persen/i.test(h)) return 'percent';
+      if (/^(tanggal|tgl|jam|periode)$/i.test(h)) return 'date';
+      if (/^(kelas|status|jenis|sesi)$/i.test(h)) return 'short_status';
+      if (/^(capaian|catatan|deskripsi|keterangan|ket|alamat)/i.test(h)) return 'longtext';
+      if (/^(nama|orang tua|wali)/i.test(h)) return 'name';
+      if (/^(nilai|rata|skor|uts|uas|sikap|ktrmp|keterampilan|tugas|harian|hadir|sakit|izin|alpa|pg|essay|1\/2)/i.test(h)) return 'score';
+      const nonEmpty = (values || []).map(v => String(v ?? '').trim()).filter(v => v !== '' && v !== '-' && v !== '—');
+      if (nonEmpty.length > 0 && nonEmpty.every(v => /^-?\d+([.,]\d+)?$/.test(v))) return 'score';
+      return 'text';
+    }
+    function fitPdfText(doc, text, maxW) {
+      const s = String(text ?? '');
+      if (!s || doc.getTextWidth(s) <= maxW) return s;
+      let end = s.length;
+      while (end > 1 && doc.getTextWidth(s.slice(0, end) + '...') > maxW) end--;
+      return s.slice(0, Math.max(1, end)) + '...';
+    }
+    function getAutoFitColWidths(tableAoa, colTypes = [], minW = 6, maxW = 48) {
       const widths = [];
-      (aoa || []).forEach(row => {
+      (tableAoa || []).forEach(row => {
         if (!Array.isArray(row)) return;
         row.forEach((cell, idx) => {
           const len = String(cell ?? '').length + 3;
-          widths[idx] = Math.min(maxW, Math.max(widths[idx] || minW, len));
+          widths[idx] = Math.max(widths[idx] || minW, len);
         });
       });
-      return widths.map(w => ({ wch: w }));
+      return widths.map((w, idx) => {
+        const t = colTypes[idx] || 'text';
+        if (t === 'no') return { wch: 5 };
+        if (t === 'id') return { wch: Math.min(22, Math.max(14, w)) };
+        if (t === 'name') return { wch: Math.min(36, Math.max(22, w)) };
+        if (t === 'currency') return { wch: Math.min(24, Math.max(16, w)) };
+        if (t === 'longtext') return { wch: Math.min(54, Math.max(24, w)) };
+        return { wch: Math.min(maxW, Math.min(34, Math.max(minW, w))) };
+      });
     }
-    function downloadCSV(filename, rows, meta) {
-      if (typeof window.XLSX !== 'undefined') {
-        const xlsxName = String(filename || 'Laporan.xlsx').replace(/\.csv$/i, '.xlsx');
-        const hdrs = Array.isArray(rows) && rows.length ? rows[0] : [];
-        const body = Array.isArray(rows) && rows.length > 1 ? rows.slice(1) : [];
-        exportExcelFormal((meta && meta.title) || xlsxName.replace(/\.xlsx$/i, '').replace(/_/g, ' '), hdrs, body, xlsxName, meta || {});
-        return;
-      }
-      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      saveOrShareBlob(blob, filename, 'text/csv', 'CSV diunduh: ' + filename);
-    }
-    function exportExcelFormal(title, headers, rows, filename, meta = {}) {
+    async function exportExcelFormal(title, headers, rows, filename, meta = {}) {
       try {
         if (typeof window.XLSX === 'undefined') {
-          const csvName = String(filename || 'Laporan.csv').replace(/\.xlsx$/i, '.csv');
-          const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+          await ensureXlsxLoaded().catch(() => {});
+        }
+        if (typeof window.XLSX === 'undefined') {
+          const csvName = sanitizeFilename(String(filename || 'Laporan.csv').replace(/\.xlsx$/i, '.csv'), 'Laporan.csv');
+          const csv = rowsToCsvString([headers, ...rows]);
           saveOrShareBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), csvName, 'text/csv');
           return;
         }
         const st = state.settings || {};
-        const school = (st.schoolName || 'NAMA SEKOLAH').toUpperCase();
-        const npsnLine = [st.npsn ? 'NPSN: ' + st.npsn : '', st.schoolAddress || ''].filter(Boolean).join(' · ');
-        const aoa = [];
-        aoa.push([school]);
-        if (npsnLine) aoa.push([npsnLine]);
-        aoa.push([String(title || 'LAPORAN ADMINISTRASI').toUpperCase()]);
-        aoa.push([]);
-        const kelasLbl = meta.kelas || st.className || '-';
-        const mapelLbl = meta.mapel || '-';
-        const semLbl = meta.semester || st.semester || 'Ganjil';
-        const taLbl = meta.tahunAjaran || st.tahunAjaran || '2026/2027';
-        aoa.push(['Kelas / Rombel', kelasLbl, '', 'Semester / TA', `${semLbl} ${taLbl}`]);
-        aoa.push(['Mata Pelajaran', mapelLbl, '', 'KKTP / Tanggal', `${st.kktp || 75} / ${meta.periode || formatTanggalIndo()}`]);
-        aoa.push([]);
+        const kop = getResolvedKopConfig(st);
 
         const safeHeaders = Array.isArray(headers) ? [...headers] : [];
         const hasNoCol = safeHeaders.length > 0 && /^no$/i.test(String(safeHeaders[0] || '').trim());
         const finalHeaders = hasNoCol ? safeHeaders : ['No', ...safeHeaders];
-        aoa.push(finalHeaders);
-
-        (rows || []).forEach((r, idx) => {
+        const rawRows = (rows || []).map((r, idx) => {
           const rowArr = Array.isArray(r) ? r : [];
-          aoa.push(hasNoCol ? rowArr : [idx + 1, ...rowArr]);
+          return (hasNoCol ? rowArr : [idx + 1, ...rowArr]).map(v => (v === '—' || v === undefined || v === null || v === '') ? '-' : v);
         });
+        const colTypes = finalHeaders.map((h, ci) => classifyReportColumn(h, rawRows.map(r => r[ci])));
+        const finalRows = rawRows.map(r => r.map((v, ci) => {
+          const t = colTypes[ci];
+          if (t === 'id') return String(v ?? '-');
+          if ((t === 'score' || t === 'currency' || t === 'no') && typeof v !== 'number') {
+            const trimmed = String(v ?? '').trim();
+            if (/^-?\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed);
+          }
+          return v;
+        }));
 
-        if (Array.isArray(meta.summaryLines) && meta.summaryLines.length) {
-          aoa.push([]);
-          aoa.push(['Ringkasan Statistik:', meta.summaryLines.join('  |  ')]);
+        const colCount = Math.max(finalHeaders.length, 4);
+        const lastCol = colCount - 1;
+        const aoa = [];
+        const merges = [];
+        const rowHeights = [];
+        const pushMerged = (text, hpt = 18) => {
+          const r = aoa.length;
+          aoa.push([text]);
+          merges.push({ s: { r, c: 0 }, e: { r, c: lastCol } });
+          rowHeights[r] = { hpt };
+        };
+
+        if (kop.header1) pushMerged(kop.header1.toUpperCase(), 18);
+        if (kop.header2) pushMerged(kop.header2.toUpperCase(), 18);
+        pushMerged(kop.schoolName, 22);
+        kop.subLines.forEach(sl => pushMerged(sl, 16));
+        pushMerged(String(title || 'LAPORAN ADMINISTRASI').toUpperCase(), 20);
+        rowHeights[aoa.length] = { hpt: 8 };
+        aoa.push([]);
+
+        const metaPairs = buildReportMetaPairs(meta);
+        if (colCount >= 6) {
+          const mid = Math.floor(colCount / 2);
+          for (let i = 0; i < metaPairs.length; i += 2) {
+            const left = metaPairs[i];
+            const right = metaPairs[i + 1];
+            const rIdx = aoa.length;
+            const row = new Array(colCount).fill('');
+            row[0] = left[0];
+            row[1] = left[1];
+            if (mid - 1 > 1) merges.push({ s: { r: rIdx, c: 1 }, e: { r: rIdx, c: mid - 1 } });
+            if (right) {
+              row[mid] = right[0];
+              row[mid + 1] = right[1];
+              if (lastCol > mid + 1) merges.push({ s: { r: rIdx, c: mid + 1 }, e: { r: rIdx, c: lastCol } });
+            }
+            aoa.push(row);
+          }
         } else {
-          aoa.push([]);
-          aoa.push(['Ringkasan:', `Total Baris/Siswa: ${(rows || []).length}`]);
+          metaPairs.forEach(([lbl, val]) => {
+            const rIdx = aoa.length;
+            aoa.push([lbl, val]);
+            if (lastCol > 1) merges.push({ s: { r: rIdx, c: 1 }, e: { r: rIdx, c: lastCol } });
+          });
         }
+        rowHeights[aoa.length] = { hpt: 8 };
+        aoa.push([]);
+
+        const tableHeaderRowIdx = aoa.length;
+        rowHeights[tableHeaderRowIdx] = { hpt: 22 };
+        aoa.push(finalHeaders);
+        finalRows.forEach(r => aoa.push(r));
+
+        const summaryText = (Array.isArray(meta.summaryLines) && meta.summaryLines.length)
+          ? meta.summaryLines.join('  |  ')
+          : `Total Baris/Siswa: ${finalRows.length}`;
+        rowHeights[aoa.length] = { hpt: 8 };
+        aoa.push([]);
+        pushMerged(`Ringkasan: ${summaryText}`, 18);
 
         aoa.push([]);
         const city = st.schoolCity || 'Kota/Kabupaten';
-        aoa.push(['Mengetahui,', '', '', `${city}, ${formatTanggalIndo()}`]);
-        aoa.push(['Kepala Sekolah', '', '', 'Wali Kelas / Guru Mapel']);
+        const leftEnd = Math.max(1, Math.min(2, Math.floor(colCount / 2) - 1));
+        const rightStart = Math.max(leftEnd + 1, colCount >= 6 ? lastCol - 2 : lastCol - 1);
+        const pushSigRow = (leftText, rightText) => {
+          const rIdx = aoa.length;
+          const row = new Array(colCount).fill('');
+          row[0] = leftText || '';
+          row[rightStart] = rightText || '';
+          if (leftEnd > 0) merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: leftEnd } });
+          if (lastCol > rightStart) merges.push({ s: { r: rIdx, c: rightStart }, e: { r: rIdx, c: lastCol } });
+          aoa.push(row);
+        };
+        pushSigRow('Mengetahui,', `${city}, ${formatTanggalIndo()}`);
+        pushSigRow(kop.principalTitle, kop.teacherTitle);
         aoa.push([]);
         aoa.push([]);
-        aoa.push([st.principalName || '.........................', '', '', st.teacherName || '.........................']);
-        if (st.principalNip || st.teacherNip) {
-          aoa.push([st.principalNip ? 'NIP. ' + st.principalNip : '', '', '', st.teacherNip ? 'NIP. ' + st.teacherNip : '']);
+        pushSigRow(st.principalName || '.........................', st.teacherName || '.........................');
+        if (kop.principalIdText || kop.teacherIdText) {
+          pushSigRow(kop.principalIdText, kop.teacherIdText);
         }
 
         const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws['!cols'] = getAutoFitColWidths(aoa);
+        ws['!merges'] = merges;
+        ws['!cols'] = getAutoFitColWidths([finalHeaders, ...finalRows], colTypes);
+        ws['!rows'] = rowHeights;
+
+        for (let r = tableHeaderRowIdx + 1; r <= tableHeaderRowIdx + finalRows.length; r++) {
+          for (let c = 0; c < finalHeaders.length; c++) {
+            const addr = XLSX.utils.encode_cell({ r, c });
+            const cell = ws[addr];
+            if (!cell) continue;
+            const t = colTypes[c];
+            if (t === 'id') {
+              cell.t = 's';
+              cell.v = String(cell.v ?? '-');
+            } else if (t === 'no' && cell.t === 'n') {
+              cell.z = '0';
+            } else if (t === 'currency' && cell.t === 'n') {
+              cell.z = '"Rp "#,##0';
+            } else if (t === 'score' && cell.t === 'n') {
+              cell.z = Number.isInteger(cell.v) ? '0' : '0.0';
+            }
+          }
+        }
+
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, String(meta.sheetName || 'Laporan').slice(0, 31));
         const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-        const xlsxFilename = String(filename || 'Laporan.xlsx').replace(/\.csv$/i, '.xlsx');
+        const xlsxFilename = sanitizeFilename(String(filename || 'Laporan.xlsx').replace(/\.csv$/i, '.xlsx'), 'Laporan.xlsx');
         const blob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         saveOrShareBlob(blob, xlsxFilename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       } catch (err) {
         showToast('Gagal membuat file Excel (.xlsx).');
       }
     }
-    function exportTemplateEraporXlsx(kelas, mapel, students, scoreGetter, descGetter) {
+    async function exportTemplateEraporXlsx(kelas, mapel, students, scoreGetter, descGetter, descHeader = 'Capaian Kompetensi') {
+      if (typeof window.XLSX === 'undefined') {
+        await ensureXlsxLoaded().catch(() => {});
+      }
       if (typeof window.XLSX === 'undefined') {
         showToast('Library Excel belum termuat.');
         return;
       }
       const includeDesc = !!state.settings.enableRaporDesc;
       const headers = includeDesc
-        ? ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Capaian Kompetensi']
+        ? ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', descHeader || 'Capaian Kompetensi']
         : ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir'];
       const rows = (students || []).map((st, idx) => {
         const sc = scoreGetter(st);
         const numVal = hasNumericScore(sc) ? Math.round(Number(sc) * 10) / 10 : '';
-        if (!includeDesc) return [idx + 1, st.nisn || '-', st.nama, numVal];
+        if (!includeDesc) return [idx + 1, String(st.nisn || '-'), st.nama, numVal];
         const desc = typeof descGetter === 'function' ? descGetter(st, sc) : (hasNumericScore(sc) ? generateRaporDesc(st.nama, sc, mapel) : '');
-        return [idx + 1, st.nisn || '-', st.nama, numVal, desc];
+        return [idx + 1, String(st.nisn || '-'), st.nama, numVal, desc];
       });
       const aoa = [headers, ...rows];
+      const colTypes = ['no', 'id', 'name', 'score', ...(includeDesc ? ['longtext'] : [])];
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = getAutoFitColWidths(aoa, 6, 64);
+      ws['!cols'] = getAutoFitColWidths(aoa, colTypes, 6, 64);
+      for (let r = 1; r <= rows.length; r++) {
+        const nisnCell = ws[XLSX.utils.encode_cell({ r, c: 1 })];
+        if (nisnCell) { nisnCell.t = 's'; nisnCell.v = String(nisnCell.v ?? '-'); }
+        const valCell = ws[XLSX.utils.encode_cell({ r, c: 3 })];
+        if (valCell && valCell.t === 'n') { valCell.z = '0.0'; }
+      }
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'e-Rapor');
       const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const fname = `Template_eRapor_${String(mapel || 'Mapel').replace(/\s+/g, '_')}_${String(kelas || 'Kelas').replace(/\s+/g, '_')}.xlsx`;
+      const fname = `Template_eRapor_${sanitizeFileSlug(mapel, 'Mapel')}_${sanitizeFileSlug(kelas, 'Kelas')}.xlsx`;
       saveOrShareBlob(new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
     function exportPDF(title, headers, rows, filename, meta = {}) {
@@ -5001,66 +5285,154 @@
         const finalHeaders = hasNoCol ? safeHeaders : ['No', ...safeHeaders];
         const finalRows = (rows || []).map((r, idx) => {
           const rowArr = Array.isArray(r) ? r : [];
-          return hasNoCol ? rowArr : [idx + 1, ...rowArr];
+          return (hasNoCol ? rowArr : [idx + 1, ...rowArr]).map(v => (v === '—' || v === undefined || v === null || v === '') ? '-' : v);
         });
+        const colTypes = finalHeaders.map((h, ci) => classifyReportColumn(h, finalRows.map(r => r[ci])));
 
         const st = state.settings || {};
-        const doc = new jspdfLib.jsPDF({ orientation: finalHeaders.length > 6 ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+        const kop = getResolvedKopConfig(st);
+        const getPdfImgFormat = (dataUrl) => /^data:image\/png/i.test(String(dataUrl || '')) ? 'PNG' : 'JPEG';
+        const doc = new jspdfLib.jsPDF({ orientation: (finalHeaders.length > 6 || colTypes.includes('longtext')) ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
         const pageW = doc.internal.pageSize.getWidth();
         const pageH = doc.internal.pageSize.getHeight();
         const marginX = 14;
+        const contentW = pageW - marginX * 2;
         let y = 14;
 
-        // Kop Resmi Sekolah
-        doc.setTextColor(20, 23, 31);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(13);
-        doc.text((st.schoolName || 'NAMA SEKOLAH').toUpperCase(), pageW / 2, y, { align: 'center' });
-        y += 5;
+        // Kop Resmi Adaptif (3 Mode: Teks / Teks + Logo / Banner Jadi)
+        if (kop.mode === 'banner') {
+          try {
+            const props = doc.getImageProperties(kop.bannerDataUrl);
+            const ratio = (props && props.width && props.height) ? (props.width / props.height) : 4.5;
+            let drawW = contentW;
+            let drawH = drawW / ratio;
+            if (drawH > 34) {
+              drawH = 34;
+              drawW = drawH * ratio;
+            }
+            const drawX = marginX + (contentW - drawW) / 2;
+            doc.addImage(kop.bannerDataUrl, getPdfImgFormat(kop.bannerDataUrl), drawX, y, drawW, drawH);
+            y += drawH + 5;
+          } catch (imgErr) {
+            doc.setTextColor(20, 23, 31);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.text(kop.schoolName, pageW / 2, y, { align: 'center' });
+            y += 7;
+          }
+        } else {
+          const hasLeft = !!kop.logoLeft;
+          const hasRight = !!kop.logoRight;
+          const logoBox = 18;
+          const logoSlot = (hasLeft || hasRight) ? 22 : 0;
+          const textW = Math.max(80, contentW - logoSlot * 2);
+          const textStartY = y;
+          let curY = y;
 
-        const subKop = [st.npsn ? `NPSN: ${st.npsn}` : '', st.schoolAddress || ''].filter(Boolean).join('  ·  ');
-        if (subKop) {
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
-          doc.setTextColor(85, 92, 108);
-          doc.text(subKop, pageW / 2, y, { align: 'center' });
-          y += 4;
+          if (kop.header1) {
+            doc.setTextColor(35, 40, 52);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.splitTextToSize(kop.header1.toUpperCase(), textW).forEach(line => {
+              doc.text(line, pageW / 2, curY, { align: 'center' });
+              curY += 4.3;
+            });
+          }
+          if (kop.header2) {
+            doc.setTextColor(20, 23, 31);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.splitTextToSize(kop.header2.toUpperCase(), textW).forEach(line => {
+              doc.text(line, pageW / 2, curY, { align: 'center' });
+              curY += 4.6;
+            });
+          }
+          doc.setTextColor(20, 23, 31);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12.5);
+          doc.splitTextToSize(kop.schoolName, textW).forEach(line => {
+            doc.text(line, pageW / 2, curY, { align: 'center' });
+            curY += 5.1;
+          });
+          kop.subLines.forEach(sl => {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.2);
+            doc.setTextColor(85, 92, 108);
+            doc.splitTextToSize(sl, textW).forEach(line => {
+              doc.text(line, pageW / 2, curY, { align: 'center' });
+              curY += 3.7;
+            });
+          });
+
+          if (hasLeft || hasRight) {
+            const kopBlockH = Math.max(curY - textStartY, logoBox);
+            const drawLogo = (dataUrl, boxX) => {
+              try {
+                const props = doc.getImageProperties(dataUrl);
+                const ratio = (props && props.width && props.height) ? (props.width / props.height) : 1;
+                let lw = logoBox, lh = logoBox;
+                if (ratio > 1) lh = logoBox / ratio;
+                else if (ratio < 1) lw = logoBox * ratio;
+                const lx = boxX + (logoBox - lw) / 2;
+                const ly = (textStartY - 3) + (kopBlockH - lh) / 2;
+                doc.addImage(dataUrl, getPdfImgFormat(dataUrl), lx, ly, lw, lh);
+              } catch (logoErr) {}
+            };
+            if (hasLeft) drawLogo(kop.logoLeft, marginX);
+            if (hasRight) drawLogo(kop.logoRight, pageW - marginX - logoBox);
+            y = Math.max(curY, textStartY - 3 + logoBox + 1) + 1.5;
+          } else {
+            y = curY + 1;
+          }
+
+          doc.setDrawColor(20, 23, 31);
+          doc.setLineWidth(0.7);
+          doc.line(marginX, y, pageW - marginX, y);
+          doc.setLineWidth(0.25);
+          doc.line(marginX, y + 1.1, pageW - marginX, y + 1.1);
+          y += 6.5;
         }
-        doc.setDrawColor(20, 23, 31);
-        doc.setLineWidth(0.7);
-        doc.line(marginX, y, pageW - marginX, y);
-        doc.setLineWidth(0.25);
-        doc.line(marginX, y + 1.1, pageW - marginX, y + 1.1);
-        y += 7;
 
         // Judul Laporan Resmi
         doc.setTextColor(20, 23, 31);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(11.5);
-        doc.text(String(title || 'LAPORAN ADMINISTRASI').toUpperCase(), pageW / 2, y, { align: 'center' });
-        y += 6.5;
+        const titleLines = doc.splitTextToSize(String(title || 'LAPORAN ADMINISTRASI').toUpperCase(), contentW);
+        titleLines.forEach(line => {
+          doc.text(line, pageW / 2, y, { align: 'center' });
+          y += 5;
+        });
+        y += 2;
 
-        // Blok Metadata 2 Kolom
+        // Blok Metadata 2 Kolom (ter-wrap aman)
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8.8);
         doc.setTextColor(55, 65, 81);
-        const col2X = pageW / 2 + 4;
-        const kelasLbl = meta.kelas || st.className || '-';
-        const mapelLbl = meta.mapel || '-';
-        const semLbl = meta.semester || st.semester || 'Ganjil';
-        const taLbl = meta.tahunAjaran || st.tahunAjaran || '2026/2027';
-        doc.text(`Kelas / Rombel : ${kelasLbl}`, marginX, y);
-        doc.text(`Semester / TA : ${semLbl} ${taLbl}`, col2X, y);
-        y += 4.5;
-        doc.text(`Mata Pelajaran : ${mapelLbl}`, marginX, y);
-        doc.text(`KKTP / Tanggal : ${st.kktp || 75} · ${meta.periode || formatTanggalIndo()}`, col2X, y);
-        y += 5;
+        const metaColW = contentW / 2 - 4;
+        const col2X = marginX + contentW / 2 + 4;
+        const metaPairs = buildReportMetaPairs(meta);
+        for (let i = 0; i < metaPairs.length; i += 2) {
+          const left = metaPairs[i];
+          const right = metaPairs[i + 1];
+          const leftLines = doc.splitTextToSize(`${left[0]} : ${left[1]}`, metaColW);
+          const rightLines = right ? doc.splitTextToSize(`${right[0]} : ${right[1]}`, metaColW) : [];
+          leftLines.forEach((ln, li) => doc.text(ln, marginX, y + li * 4.2));
+          rightLines.forEach((ln, li) => doc.text(ln, col2X, y + li * 4.2));
+          y += Math.max(leftLines.length, rightLines.length, 1) * 4.4 + 0.6;
+        }
+        y += 3;
 
-        const colStyles = { 0: { halign: 'center', cellWidth: 10 } };
-        finalHeaders.forEach((h, idx) => {
-          if (idx > 0 && /^(nilai|rata|skor|uts|uas|sikap|ktrmp|tugas|hadir|saldo|nominal|pg|essay)/i.test(String(h || ''))) {
-            colStyles[idx] = { halign: 'center' };
-          }
+        const nCols = finalHeaders.length;
+        const fontSize = nCols >= 14 ? 6.5 : nCols >= 10 ? 7.2 : nCols >= 7 ? 8 : 8.5;
+        const cellPadding = nCols >= 14 ? 1.4 : nCols >= 10 ? 1.8 : nCols >= 7 ? 2.2 : 2.6;
+        const colStyles = {};
+        colTypes.forEach((t, idx) => {
+          if (t === 'no') colStyles[idx] = { halign: 'center', cellWidth: nCols >= 10 ? 8 : 10 };
+          else if (t === 'currency') colStyles[idx] = { halign: 'right' };
+          else if (t === 'score' || t === 'percent' || t === 'date' || t === 'id' || t === 'short_status') colStyles[idx] = { halign: 'center' };
+          else if (t === 'name') colStyles[idx] = { halign: 'left', minCellWidth: nCols >= 12 ? 24 : 30 };
+          else if (t === 'longtext') colStyles[idx] = { halign: 'left', minCellWidth: nCols >= 10 ? 36 : 46 };
+          else colStyles[idx] = { halign: 'left' };
         });
 
         doc.autoTable({
@@ -5068,52 +5440,60 @@
           head: [finalHeaders],
           body: finalRows,
           theme: 'grid',
-          margin: { left: marginX, right: marginX, bottom: 18 },
-          styles: { fontSize: 8.5, cellPadding: 2.6, lineColor: [215, 220, 228], lineWidth: 0.2, textColor: [20, 23, 31] },
-          headStyles: { fillColor: [20, 23, 31], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+          margin: { top: 14, left: marginX, right: marginX, bottom: 18 },
+          styles: { fontSize, cellPadding, valign: 'middle', overflow: 'linebreak', lineColor: [215, 220, 228], lineWidth: 0.2, textColor: [20, 23, 31] },
+          headStyles: { fillColor: [20, 23, 31], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center', valign: 'middle' },
           alternateRowStyles: { fillColor: [248, 249, 252] },
           columnStyles: colStyles
         });
 
         let afterY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 6 : y + 20;
 
-        // Ringkasan Statistik
+        // Ringkasan Statistik (ter-wrap aman) + Pengesahan tetap utuh
         const summaryText = (Array.isArray(meta.summaryLines) && meta.summaryLines.length)
           ? meta.summaryLines.join('   |   ')
           : `Total Data / Siswa: ${finalRows.length}`;
-        if (afterY + 42 > pageH - 16) {
-          doc.addPage();
-          afterY = 18;
-        }
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8.5);
-        doc.setTextColor(20, 23, 31);
-        doc.text(`Ringkasan: ${summaryText}`, marginX, afterY);
-        afterY += 10;
-
-        // Blok Pengesahan / Tanda Tangan
-        if (afterY + 34 > pageH - 16) {
+        const summaryWrapped = doc.splitTextToSize(`Ringkasan: ${summaryText}`, contentW);
+        const summaryH = summaryWrapped.length * 4.2 + 6;
+        const sigH = 38;
+        if (afterY + summaryH + sigH > pageH - 16) {
           doc.addPage();
           afterY = 18;
         }
-        const rightX = pageW - marginX - 58;
+        doc.setTextColor(20, 23, 31);
+        summaryWrapped.forEach(line => {
+          doc.text(line, marginX, afterY);
+          afterY += 4.2;
+        });
+        afterY += 6;
+
+        // Blok Pengesahan / Tanda Tangan
+        const sigColW = Math.min(74, contentW * 0.44);
+        const rightX = pageW - marginX - sigColW;
         const city = st.schoolCity || 'Kota/Kabupaten';
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9);
+        const dateLines = doc.splitTextToSize(`${city}, ${formatTanggalIndo()}`, sigColW);
         doc.text('Mengetahui,', marginX, afterY);
-        doc.text(`${city}, ${formatTanggalIndo()}`, rightX, afterY);
-        afterY += 4.5;
-        doc.text('Kepala Sekolah', marginX, afterY);
-        doc.text('Wali Kelas / Guru Mata Pelajaran', rightX, afterY);
-        afterY += 18;
+        dateLines.forEach((ln, li) => doc.text(ln, rightX, afterY + li * 4.2));
+        afterY += Math.max(1, dateLines.length) * 4.5;
+        const ptLines = doc.splitTextToSize(kop.principalTitle, sigColW);
+        const ttLines = doc.splitTextToSize(kop.teacherTitle, sigColW);
+        ptLines.forEach((ln, li) => doc.text(ln, marginX, afterY + li * 4.2));
+        ttLines.forEach((ln, li) => doc.text(ln, rightX, afterY + li * 4.2));
+        afterY += Math.max(ptLines.length, ttLines.length, 1) * 4.5 + 14;
         doc.setFont('helvetica', 'bold');
-        doc.text(st.principalName || '.............................', marginX, afterY);
-        doc.text(st.teacherName || '.............................', rightX, afterY);
-        afterY += 4.5;
+        const pLines = doc.splitTextToSize(st.principalName || '.............................', sigColW);
+        const tLines = doc.splitTextToSize(st.teacherName || '.............................', sigColW);
+        pLines.forEach((ln, li) => doc.text(ln, marginX, afterY + li * 4.2));
+        tLines.forEach((ln, li) => doc.text(ln, rightX, afterY + li * 4.2));
+        afterY += Math.max(pLines.length, tLines.length, 1) * 4.5;
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8);
-        if (st.principalNip) doc.text(`NIP. ${st.principalNip}`, marginX, afterY);
-        if (st.teacherNip) doc.text(`NIP. ${st.teacherNip}`, rightX, afterY);
+        if (kop.principalIdText) doc.text(doc.splitTextToSize(kop.principalIdText, sigColW)[0], marginX, afterY);
+        if (kop.teacherIdText) doc.text(doc.splitTextToSize(kop.teacherIdText, sigColW)[0], rightX, afterY);
 
         // Footer Nomor Halaman
         const totalPages = doc.internal.getNumberOfPages();
@@ -5126,7 +5506,7 @@
         }
 
         const pdfBlob = doc.output('blob');
-        saveOrShareBlob(pdfBlob, filename, 'application/pdf');
+        saveOrShareBlob(pdfBlob, sanitizeFilename(filename, 'Laporan.pdf'), 'application/pdf');
       } catch (err) {
         showToast('Gagal membuat PDF. Coba Unduh Excel sebagai alternatif.');
       }
@@ -5213,7 +5593,11 @@
       } catch (e) {}
     }
     function rowsToCsvString(rows) {
-      return '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      return '\uFEFF' + rows.map(r => r.map(v => {
+        let s = String(v ?? '');
+        if (/^[=+@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      }).join(',')).join('\r\n');
     }
     async function saveCsvToDrive(fileName, rows, okMsg) {
       const csv = rowsToCsvString(rows);
@@ -9073,6 +9457,20 @@
           for (let i = 0; i < cards.length; i++) {
             if (i > 0 && i % (cols * rowsPerPage) === 0) doc.addPage();
             const pos = i % (cols * rowsPerPage);
+            if (pos === 0) {
+              doc.setDrawColor(200, 205, 214);
+              doc.setLineWidth(0.2);
+              doc.setLineDashPattern([1.5, 1.5], 0);
+              for (let c = 0; c < cols - 1; c++) {
+                const gx = marginX + c * (cardW + gapX) + cardW + gapX / 2;
+                doc.line(gx, marginY, gx, 297 - marginY);
+              }
+              for (let r = 0; r < rowsPerPage - 1; r++) {
+                const gy = marginY + r * (cardH + gapY) + cardH + gapY / 2;
+                doc.line(marginX, gy, 210 - marginX, gy);
+              }
+              doc.setLineDashPattern([], 0);
+            }
             const col = pos % cols;
             const row = Math.floor(pos / cols);
             const x = marginX + col * (cardW + gapX);
@@ -9080,18 +9478,22 @@
             const st = list[i];
             const svgEl = cards[i].querySelector('svg');
 
-            doc.setDrawColor(210, 214, 224);
             doc.setFillColor(255, 255, 255);
-            doc.roundedRect(x, y, cardW, cardH, 3, 3, 'FD');
+            doc.roundedRect(x, y, cardW, cardH, 3, 3, 'F');
             doc.setFillColor(24, 26, 31);
-            doc.rect(x, y, cardW, 13, 'F');
+            doc.roundedRect(x, y, cardW, 14, 3, 3, 'F');
+            doc.rect(x, y + 10, cardW, 4, 'F');
+            doc.setDrawColor(210, 214, 224);
+            doc.setLineWidth(0.25);
+            doc.roundedRect(x, y, cardW, cardH, 3, 3, 'S');
+
             doc.setTextColor(255, 255, 255);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(8);
-            doc.text(String(schoolLabel).toUpperCase().slice(0, 26), x + cardW / 2, y + 5.5, { align: 'center' });
+            doc.text(fitPdfText(doc, String(schoolLabel).toUpperCase(), cardW - 6), x + cardW / 2, y + 5.8, { align: 'center' });
             doc.setTextColor(175, 182, 196);
             doc.setFontSize(6.5);
-            doc.text(('KARTU QR · ' + (st.kelas || state.settings.className || 'UMUM')).slice(0, 30), x + cardW / 2, y + 10, { align: 'center' });
+            doc.text(fitPdfText(doc, 'KARTU QR · ' + (st.kelas || state.settings.className || 'UMUM'), cardW - 6), x + cardW / 2, y + 10.6, { align: 'center' });
 
             if (svgEl) {
               const svgData = new XMLSerializer().serializeToString(svgEl);
@@ -9112,22 +9514,25 @@
                 img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
                 img.src = url;
               });
-              if (imgData) doc.addImage(imgData, 'PNG', x + (cardW - 38) / 2, y + 17, 38, 38);
+              if (imgData) doc.addImage(imgData, 'PNG', x + (cardW - 40) / 2, y + 18, 40, 40);
             }
 
             doc.setTextColor(17, 19, 23);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(9.5);
-            doc.text(String(st.nama || '-').slice(0, 24), x + cardW / 2, y + 63, { align: 'center' });
+            const nameLines = doc.splitTextToSize(String(st.nama || '-'), cardW - 6).slice(0, 2);
+            nameLines.forEach((ln, li) => doc.text(ln, x + cardW / 2, y + 64 + li * 4.2, { align: 'center' }));
+            const infoOffset = nameLines.length > 1 ? 4.2 : 0;
             doc.setTextColor(91, 98, 112);
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(7.5);
-            doc.text(`NISN: ${st.nisn || '-'}`, x + cardW / 2, y + 68.5, { align: 'center' });
-            doc.text(`Wali: ${String(st.ortu || '-').slice(0, 26)}`, x + cardW / 2, y + 73.5, { align: 'center' });
+            doc.text(fitPdfText(doc, `NISN: ${st.nisn || '-'}`, cardW - 6), x + cardW / 2, y + 69.5 + infoOffset, { align: 'center' });
+            const waliTxt = st.wa ? `Wali: ${st.ortu || '-'} (${st.wa})` : `Wali: ${st.ortu || '-'}`;
+            doc.text(fitPdfText(doc, waliTxt, cardW - 6), x + cardW / 2, y + 74.5 + infoOffset, { align: 'center' });
           }
 
           const pdfBlob = doc.output('blob');
-          const safeCls = String(activeKelas || 'Semua').replace(/[^a-zA-Z0-9_-]+/g, '_');
+          const safeCls = sanitizeFileSlug(activeKelas || 'Semua', 'Semua');
           await saveOrShareBlob(pdfBlob, `Kartu_QR_${safeCls}_${todayIso()}.pdf`, 'application/pdf', {
             title: 'Kartu QR Siap Cetak',
             subtitle: `${list.length} kartu · ${activeKelas}`
@@ -9241,19 +9646,22 @@
       if (!s) return;
       const canvas = document.createElement('canvas');
       canvas.width = 600;
-      canvas.height = 760;
+      canvas.height = 680;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 600, 760);
+      ctx.fillRect(0, 0, 600, 680);
+      ctx.strokeStyle = '#E2E6EE';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 596, 676);
       ctx.fillStyle = '#181A1F';
-      ctx.fillRect(0, 0, 600, 128);
+      ctx.fillRect(0, 0, 600, 124);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(String(state.settings.schoolName || 'ASISTEN GURU').toUpperCase(), 300, 58);
+      ctx.fillText(String(state.settings.schoolName || 'ASISTEN GURU').toUpperCase(), 300, 56, 540);
       ctx.fillStyle = '#A2A8B4';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('KARTU PRESENSI QR · ' + (s.kelas || state.settings.className || 'UMUM'), 300, 92);
+      ctx.fillText('KARTU PRESENSI QR · ' + (s.kelas || state.settings.className || 'UMUM'), 300, 90, 540);
 
       const svgEl = document.querySelector('#qrPrintArea svg');
       const svgData = new XMLSerializer().serializeToString(svgEl);
@@ -9261,16 +9669,16 @@
       const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       img.onload = () => {
-        ctx.drawImage(img, 140, 168, 320, 320);
+        ctx.drawImage(img, 140, 160, 320, 320);
         URL.revokeObjectURL(url);
         ctx.fillStyle = '#111317';
         ctx.font = 'bold 26px sans-serif';
-        ctx.fillText(s.nama, 300, 545);
+        ctx.fillText(String(s.nama || '-'), 300, 532, 540);
         ctx.fillStyle = '#5B6270';
         ctx.font = '600 18px sans-serif';
-        ctx.fillText(`NISN: ${s.nisn} · ID: ${s.id}`, 300, 585);
-        ctx.fillText(`Wali: ${s.ortu} (${s.wa})`, 300, 620);
-        const fileName = `Kartu_QR_${s.id}_${s.nama.replace(/\s+/g, '_')}.png`;
+        ctx.fillText(`NISN: ${s.nisn || '-'} · ID: ${s.id}`, 300, 572, 540);
+        ctx.fillText(`Wali: ${s.ortu || '-'} (${s.wa || '-'})`, 300, 608, 540);
+        const fileName = sanitizeFilename(`Kartu_QR_${s.id}_${s.nama}.png`, 'Kartu_QR.png');
         canvas.toBlob((pngBlob) => {
           if (pngBlob) {
             saveOrShareBlob(pngBlob, fileName, 'image/png', { title: 'Kartu QR Disimpan', subtitle: s.nama + ' · ' + fileName });
@@ -9282,6 +9690,10 @@
             showToast({ title: 'Kartu QR Diunduh', subtitle: s.nama });
           }
         }, 'image/png');
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Gagal membuat gambar kartu QR.');
       };
       img.src = url;
     }
@@ -10576,6 +10988,14 @@
       const elTeacherNip = document.getElementById('setTeacherNip');
       const elPrincipal = document.getElementById('setPrincipal');
       const elPrincipalNip = document.getElementById('setPrincipalNip');
+      const elKopPreset = document.getElementById('setKopPreset');
+      const elKopH1 = document.getElementById('setKopHeader1');
+      const elKopH2 = document.getElementById('setKopHeader2');
+      const elKopContact = document.getElementById('setKopContact');
+      const elPrincipalTitle = document.getElementById('setPrincipalTitle');
+      const elPrincipalIdLabel = document.getElementById('setPrincipalIdLabel');
+      const elTeacherTitle = document.getElementById('setTeacherTitle');
+      const elTeacherIdLabel = document.getElementById('setTeacherIdLabel');
       const elClass = document.getElementById('setClass');
       const elTA = document.getElementById('setTA');
       const elKktp = document.getElementById('setKktp');
@@ -10593,6 +11013,14 @@
       if (elTeacherNip) state.settings.teacherNip = elTeacherNip.value.trim();
       if (elPrincipal) state.settings.principalName = elPrincipal.value.trim();
       if (elPrincipalNip) state.settings.principalNip = elPrincipalNip.value.trim();
+      if (elKopPreset && KOP_PRESETS[elKopPreset.value]) state.settings.kopPreset = elKopPreset.value;
+      if (elKopH1) state.settings.kopHeader1 = elKopH1.value.trim();
+      if (elKopH2) state.settings.kopHeader2 = elKopH2.value.trim();
+      if (elKopContact) state.settings.kopContact = elKopContact.value.trim();
+      if (elPrincipalTitle) state.settings.principalTitle = elPrincipalTitle.value.trim();
+      if (elPrincipalIdLabel) state.settings.principalIdLabel = elPrincipalIdLabel.value;
+      if (elTeacherTitle) state.settings.teacherTitle = elTeacherTitle.value.trim();
+      if (elTeacherIdLabel) state.settings.teacherIdLabel = elTeacherIdLabel.value;
       if (elClass) state.settings.className = elClass.value.trim();
       if (elTA) state.settings.tahunAjaran = elTA.value.trim();
       if (elKktp) state.settings.kktp = Number(elKktp.value) || 75;
@@ -10749,6 +11177,19 @@
         const profInitials = profShort
           ? (profShort.replace(/^(Ibu|Bpk\.?|Bapak)\s+/i, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'GR')
           : 'GR';
+        const kopMode = st.kopMode === 'banner' ? 'banner' : 'text';
+        const kopPresetKey = KOP_PRESETS[st.kopPreset] ? st.kopPreset : 'sederhana';
+        const kopPresetObj = KOP_PRESETS[kopPresetKey];
+        const idLabelChoices = [
+          { val: 'NIP.', text: 'NIP.' },
+          { val: 'NUPTK.', text: 'NUPTK.' },
+          { val: 'NIY.', text: 'NIY.' },
+          { val: '', text: 'Tanpa Label' }
+        ];
+        const renderIdSelect = (id, curVal) => {
+          const val = curVal !== undefined ? curVal : (kopPresetObj.idLabel || 'NIP.');
+          return `<select id="${id}" class="ed-select">${idLabelChoices.map(o => `<option value="${escapeHtml(o.val)}" ${o.val === val ? 'selected' : ''}>${escapeHtml(o.text)}</option>`).join('')}</select>`;
+        };
         return `
           ${tabsHtml}
           <div class="hero-split profil-split">
@@ -10776,11 +11217,11 @@
               <div><label class="field-label">Alamat Singkat Sekolah (Opsional)</label><input id="setSchoolAddr" type="text" value="${escapeHtml(st.schoolAddress || '')}" placeholder="Jl. Pendidikan No. 1..." class="ed-input"/></div>
               <div class="g2">
                 <div><label class="field-label">Nama Guru / Wali Kelas</label><input id="setTeacher" type="text" value="${escapeHtml(st.teacherName)}" class="ed-input"/></div>
-                <div><label class="field-label">NIP / NUPTK Guru (Opsional)</label><input id="setTeacherNip" type="text" value="${escapeHtml(st.teacherNip || '')}" class="ed-input"/></div>
+                <div><label class="field-label">NIP / NUPTK / NIY Guru (Opsional)</label><input id="setTeacherNip" type="text" value="${escapeHtml(st.teacherNip || '')}" class="ed-input"/></div>
               </div>
               <div class="g2">
-                <div><label class="field-label">Nama Kepala Sekolah (Opsional)</label><input id="setPrincipal" type="text" value="${escapeHtml(st.principalName || '')}" class="ed-input"/></div>
-                <div><label class="field-label">NIP Kepala Sekolah (Opsional)</label><input id="setPrincipalNip" type="text" value="${escapeHtml(st.principalNip || '')}" class="ed-input"/></div>
+                <div><label class="field-label">Nama Pimpinan / Kepala (Opsional)</label><input id="setPrincipal" type="text" value="${escapeHtml(st.principalName || '')}" class="ed-input"/></div>
+                <div><label class="field-label">NIP / NUPTK / NIY Pimpinan (Opsional)</label><input id="setPrincipalNip" type="text" value="${escapeHtml(st.principalNip || '')}" class="ed-input"/></div>
               </div>
               <div class="g2">
                 <div><label class="field-label">Kelas yang Diampu</label><input id="setClass" type="text" value="${escapeHtml(st.className)}" class="ed-input"/></div>
@@ -10789,6 +11230,69 @@
             </div>
 
             <div class="settings-col">
+              <div class="panel">
+                <div class="sec-title">Kop Surat &amp; Pengesahan Laporan</div>
+                <div id="kopLivePreview">${renderKopPreviewHtml(st)}</div>
+                <div class="g2">
+                  <button type="button" data-kop-mode="text" class="kop-mode-btn ${kopMode === 'text' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 12px;font-size:12px;">Teks &amp; Logo</button>
+                  <button type="button" data-kop-mode="banner" class="kop-mode-btn ${kopMode === 'banner' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 12px;font-size:12px;">Gambar Kop Jadi</button>
+                </div>
+                ${kopMode === 'text' ? `
+                  <div>
+                    <label class="field-label">Template Instansi</label>
+                    <select id="setKopPreset" class="ed-select">
+                      ${Object.entries(KOP_PRESETS).map(([k, p]) => `<option value="${k}" ${k === kopPresetKey ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div><label class="field-label">Baris Instansi 1 (Opsional)</label><input id="setKopHeader1" type="text" value="${escapeHtml(st.kopHeader1 || '')}" placeholder="${escapeHtml(kopPresetObj.h1Placeholder)}" class="ed-input"/></div>
+                  <div><label class="field-label">Baris Instansi 2 (Opsional)</label><input id="setKopHeader2" type="text" value="${escapeHtml(st.kopHeader2 || '')}" placeholder="${escapeHtml(kopPresetObj.h2Placeholder)}" class="ed-input"/></div>
+                  <div><label class="field-label">Kontak / Identitas Tambahan (Opsional)</label><input id="setKopContact" type="text" value="${escapeHtml(st.kopContact || '')}" placeholder="Telp. (022) ... · Email: ... · NSM: ..." class="ed-input"/></div>
+                  <div class="g2" style="gap:10px;align-items:start;">
+                    <div class="panel-soft" style="padding:10px;gap:6px;">
+                      <div class="field-label" style="margin:0;">Logo Kiri (Instansi)</div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        ${st.kopLogoLeft ? `<img src="${st.kopLogoLeft}" alt="Logo Kiri" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);"/>` : ''}
+                        <label class="pill-btn" style="padding:6px 10px;font-size:11px;cursor:pointer;">
+                          <input id="setKopLogoLeft" type="file" accept="image/*" class="hidden"/>
+                          ${st.kopLogoLeft ? 'Ganti' : 'Pilih Logo'}
+                        </label>
+                        ${st.kopLogoLeft ? `<button id="btnDelKopLogoLeft" type="button" class="pill-btn" style="padding:6px 9px;font-size:11px;color:var(--danger-text);">Hapus</button>` : ''}
+                      </div>
+                    </div>
+                    <div class="panel-soft" style="padding:10px;gap:6px;">
+                      <div class="field-label" style="margin:0;">Logo Kanan (Sekolah)</div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        ${st.kopLogoRight ? `<img src="${st.kopLogoRight}" alt="Logo Kanan" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);"/>` : ''}
+                        <label class="pill-btn" style="padding:6px 10px;font-size:11px;cursor:pointer;">
+                          <input id="setKopLogoRight" type="file" accept="image/*" class="hidden"/>
+                          ${st.kopLogoRight ? 'Ganti' : 'Pilih Logo'}
+                        </label>
+                        ${st.kopLogoRight ? `<button id="btnDelKopLogoRight" type="button" class="pill-btn" style="padding:6px 9px;font-size:11px;color:var(--danger-text);">Hapus</button>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                ` : `
+                  <div style="font-size:11.5px;color:var(--text-sub);line-height:1.45;">Unggah gambar kop surat lengkap sekolah (PNG/JPG memanjang). Dipakai di <strong>Laporan PDF</strong>; laporan Excel tetap memakai identitas teks agar kolom rapi.</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <label class="sky-btn" style="padding:9px 14px;font-size:12px;cursor:pointer;">
+                      <input id="setKopBannerInp" type="file" accept="image/*" class="hidden"/>
+                      ${st.kopBannerDataUrl ? 'Ganti Gambar Kop Surat' : 'Unggah Gambar Kop Surat (PNG/JPG)'}
+                    </label>
+                    ${st.kopBannerDataUrl ? `<button id="btnDelKopBanner" type="button" class="pill-btn" style="padding:8px 12px;font-size:11.5px;color:var(--danger-text);border-color:var(--danger-bg);">Hapus Gambar Kop</button>` : ''}
+                  </div>
+                `}
+                <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+                  <div class="g2">
+                    <div><label class="field-label">Jabatan Pimpinan (TTD Kiri)</label><input id="setPrincipalTitle" type="text" value="${escapeHtml(st.principalTitle || '')}" placeholder="${escapeHtml(kopPresetObj.principalTitle)}" class="ed-input"/></div>
+                    <div><label class="field-label">Label ID Pimpinan</label>${renderIdSelect('setPrincipalIdLabel', st.principalIdLabel)}</div>
+                  </div>
+                  <div class="g2">
+                    <div><label class="field-label">Jabatan Guru (TTD Kanan)</label><input id="setTeacherTitle" type="text" value="${escapeHtml(st.teacherTitle || '')}" placeholder="${escapeHtml(kopPresetObj.teacherTitle)}" class="ed-input"/></div>
+                    <div><label class="field-label">Label ID Guru</label>${renderIdSelect('setTeacherIdLabel', st.teacherIdLabel)}</div>
+                  </div>
+                </div>
+              </div>
+
               <div class="panel">
                 <div class="sec-title">Opsi Status Guru (2 Mode)</div>
                 <div class="g2">
@@ -11100,6 +11604,7 @@
             kelas: state.absenFilter.kelas,
             mapel: state.absenFilter.mapel,
             periode: tgl,
+            showKktp: false,
             summaryLines: [`Total Tercatat: ${rows.length}`, `Hadir: ${hadir}`, `Tidak Hadir: ${rows.length - hadir}`]
           });
         });
@@ -11116,10 +11621,22 @@
             kelas: state.absenFilter.kelas,
             mapel: state.absenFilter.mapel,
             periode: tgl,
-            summaryLines: [`Total Tercatat: ${rows.length}`, `Hadir: ${hadir}`]
+            showKktp: false,
+            summaryLines: [`Total Tercatat: ${rows.length}`, `Hadir: ${hadir}`, `Tidak Hadir: ${rows.length - hadir}`]
           });
         });
-        document.getElementById('btnAbsenDrive').addEventListener('click', () => { const tgl = state.absenFilter.tanggal || todayIso(); const activeRows = getScopedTodayAbsenRows(state.absenFilter.kelas, state.absenFilter.mapel, tgl); const rows = [['Siswa','Mapel','Jam','Status','Ket'], ...activeRows.map(r => { const st = state.students.find(x => x.id === r.studentId); return [st ? st.nama : r.studentId, r.mapel, r.jam || '-', r.status, r.ket || '-']; })]; saveCsvToDrive(`Absensi_${tgl}.csv`, rows, { title: 'Absensi Siap Dibagikan', subtitle: `Absensi_${tgl}.csv` }); });
+        document.getElementById('btnAbsenDrive').addEventListener('click', () => {
+          const tgl = state.absenFilter.tanggal || todayIso();
+          const activeRows = getScopedTodayAbsenRows(state.absenFilter.kelas, state.absenFilter.mapel, tgl);
+          const rows = [
+            ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', 'Jam', 'Status', 'Keterangan'],
+            ...activeRows.map((r, i) => {
+              const st = state.students.find(x => x.id === r.studentId);
+              return [i + 1, (st && st.nisn) || '-', st ? st.nama : r.studentId, r.mapel, r.jam || '-', r.status, r.ket || '-'];
+            })
+          ];
+          saveCsvToDrive(`Absensi_${tgl}.csv`, rows, { title: 'Absensi Siap Dibagikan', subtitle: `Absensi_${tgl}.csv` });
+        });
         document.querySelectorAll('.btn-absen-preview-edit').forEach(btn => btn.addEventListener('click', () => {
           const sid = btn.dataset.sid;
           const tgl = btn.dataset.tgl || state.absenFilter.tanggal || todayIso();
@@ -11288,19 +11805,21 @@
           exportPDF(`Laporan Nilai Harian - ${state.nilaiFilter.mapel}`, hdrs, rows, `Nilai_Harian_${todayIso()}.pdf`, {
             kelas: state.nilaiFilter.kelas,
             mapel: state.nilaiFilter.mapel,
+            showKktp: true,
             summaryLines: [`Jumlah Siswa: ${rows.length}`]
           });
         });
         document.getElementById('btnNilaiDrive').addEventListener('click', () => {
           const rubricList = getRubricList();
           const rows = [
-            ['Siswa', 'Mapel', ...rubricList.map(rb => rb.label)],
-            ...getClassStudents(state.nilaiFilter.kelas).map(st => {
+            ['No', 'NISN', 'Nama Peserta Didik', 'Mapel', ...rubricList.map(rb => rb.label)],
+            ...getClassStudents(state.nilaiFilter.kelas).map((st, i) => {
               const sc = state.dailyScores[st.id] || {};
-              return [st.nama, state.nilaiFilter.mapel, ...rubricList.map(rb => sc[rb.key] !== undefined ? sc[rb.key] : getDefaultScoreForMode(rb.mode))];
+              return [i + 1, st.nisn || '-', st.nama, state.nilaiFilter.mapel, ...rubricList.map(rb => sc[rb.key] !== undefined ? sc[rb.key] : getDefaultScoreForMode(rb.mode))];
             })
           ];
-          saveCsvToDrive(`Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv`, rows, { title: 'Nilai Siap Dibagikan', subtitle: `Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv` });
+          const fname = sanitizeFilename(`Nilai_${state.nilaiFilter.mapel}_${todayIso()}.csv`, 'Nilai_Harian.csv');
+          saveCsvToDrive(fname, rows, { title: 'Nilai Siap Dibagikan', subtitle: fname });
         });
         document.getElementById('btnNilaiSheet').addEventListener('click', () => {
           const list = getClassStudents(state.nilaiFilter.kelas);
@@ -11313,6 +11832,7 @@
           exportExcelFormal(`Laporan Nilai Harian - ${state.nilaiFilter.mapel}`, hdrs, rows, `Nilai_Harian_${todayIso()}.xlsx`, {
             kelas: state.nilaiFilter.kelas,
             mapel: state.nilaiFilter.mapel,
+            showKktp: true,
             summaryLines: [`Jumlah Siswa: ${rows.length}`]
           });
         });
@@ -11363,63 +11883,52 @@
           if (isAbsSum) {
             const sum = getAbsensiSummaryRows(getFilteredRekapRows(true), state.rekapFilter.kelas, state.rekapFilter.search);
             const hdrs = ['No', 'NISN', 'Nama Peserta Didik', 'Kelas', 'Sesi', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Hadir'];
-            const csvRows = [['NISN', 'Nama Siswa', 'Kelas', 'Sesi', 'Hadir', 'Sakit', 'Izin', 'Alpa', '% Hadir']];
             const rows = sum.rows.map((sr, i) => {
               const pct = sr.pctMurni !== null ? `${sr.pctMurni}%` : '-';
-              csvRows.push([sr.nisn, sr.nama, sr.kelas, `${sr.recorded}/${sum.totalSessions}`, sr.h, sr.s, sr.i, sr.a, pct]);
-              return [i + 1, sr.nisn, sr.nama, sr.kelas, `${sr.recorded}/${sum.totalSessions}`, sr.h, sr.s, sr.i, sr.a, pct];
+              return [i + 1, sr.nisn || '-', sr.nama, sr.kelas || '-', `${sr.recorded}/${sum.totalSessions}`, sr.h, sr.s, sr.i, sr.a, pct];
             });
-            return { mode: 'absensi_ringkasan', title: `Ringkasan Absensi (${periode})`, hdrs, rows, csvRows, periode };
+            return { mode: 'absensi_ringkasan', title: `Ringkasan Absensi (${periode})`, hdrs, rows, periode, showKktp: false };
           }
           let nilaiCols = [];
           let title = 'Laporan Rekap Nilai Harian';
           let hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik'];
-          let csvRows = [['Tanggal', 'Mapel', 'Siswa']];
           if (mode === 'nilai') {
             const colMap = new Map();
             getRubricList().forEach(rb => colMap.set(rb.key, rb.label));
             list.forEach(r => getNilaiRowEntries(r).forEach(e => { if (!colMap.has(e.key)) colMap.set(e.key, e.label); }));
             nilaiCols = Array.from(colMap.entries()).map(([key, label]) => ({ key, label }));
             hdrs.push(...nilaiCols.map(c => c.label));
-            csvRows[0].push(...nilaiCols.map(c => c.label));
           } else if (mode === 'absensi') {
             title = 'Laporan Rekap Absensi (Log Pertemuan)';
             hdrs = ['No', 'Tanggal', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Status', 'Keterangan'];
-            csvRows = [['Tanggal', 'Mapel', 'Siswa', 'Status', 'Keterangan']];
           } else if (mode === 'uts_uas') {
             title = 'Laporan Rekap Nilai UTS/UAS';
             hdrs = ['No', 'Tanggal', 'Kelas', 'Mapel', 'Jenis', 'NISN', 'Nama Peserta Didik', 'PG', 'Essay', '1/2', 'Skor', 'Predikat'];
-            csvRows = [['Tanggal', 'Kelas', 'Mapel', 'Jenis', 'Siswa', 'PG', 'Essay', '1/2', 'Skor', 'Predikat']];
           } else if (mode === 'rapor') {
             title = 'Laporan Rekap Nilai Rapor';
             hdrs = ['No', 'Kelas', 'Mapel', 'NISN', 'Nama Peserta Didik', 'Harian', 'UTS', 'UAS', 'Nilai Akhir', 'Predikat'];
-            csvRows = [['Kelas', 'Mapel', 'Siswa', 'Harian', 'UTS', 'UAS', 'Nilai Akhir', 'Predikat']];
           }
           const rows = list.map((r, i) => {
             const st = state.students.find(x => x.id === r.studentId);
             const nm = st ? st.nama : r.studentId;
             const nisn = (st && st.nisn) || '-';
             if (mode === 'absensi') {
-              csvRows.push([r.tanggal, r.mapel, nm, r.status, r.ket || '']);
               return [i + 1, r.tanggal, r.mapel, nisn, nm, r.status, r.ket || '-'];
             }
             if (mode === 'uts_uas') {
               const pred = getPredikatInfo(r.skor).text;
-              csvRows.push([r.tanggal, r.kelas, r.mapel, r.jenis, nm, r.pg, r.esai, r.half, Number(r.skor).toFixed(1), pred]);
-              return [i + 1, r.tanggal, r.kelas, r.mapel, r.jenis, nisn, nm, r.pg, r.esai, r.half, Number(r.skor).toFixed(1), pred];
+              return [i + 1, r.tanggal, r.kelas, r.mapel, r.jenis, nisn, nm, r.pg, r.esai, r.half, Number(Number(r.skor).toFixed(1)), pred];
             }
             if (mode === 'rapor') {
-              const pred = getPredikatInfo(r.finalScore).text;
-              const fin = r.finalScore !== null ? Number(r.finalScore).toFixed(1) : '-';
-              csvRows.push([r.kelas, r.mapel, nm, r.tugas ?? '-', r.uts ?? '-', r.uas ?? '-', fin, pred]);
+              const pred = r.finalScore !== null ? getPredikatInfo(r.finalScore).text : '-';
+              const fin = r.finalScore !== null ? Number(Number(r.finalScore).toFixed(1)) : '-';
               return [i + 1, r.kelas, r.mapel, nisn, nm, r.tugas ?? '-', r.uts ?? '-', r.uas ?? '-', fin, pred];
             }
             const entMap = new Map(getNilaiRowEntries(r).map(e => [e.key, e.val]));
             const vals = nilaiCols.map(c => entMap.has(c.key) ? entMap.get(c.key) : '-');
-            csvRows.push([r.tanggal, r.mapel, nm, ...vals]);
             return [i + 1, r.tanggal, r.mapel, nisn, nm, ...vals];
           });
-          return { mode, title, hdrs, rows, csvRows, periode };
+          return { mode, title, hdrs, rows, periode, showKktp: mode !== 'absensi' };
         };
         document.getElementById('btnRekapPDF').addEventListener('click', () => {
           const ex = buildRekapExport();
@@ -11428,12 +11937,14 @@
             mapel: state.rekapFilter.mapel,
             semester: state.rekapFilter.semester,
             periode: ex.periode,
+            showKktp: ex.showKktp,
             summaryLines: [`Total Baris: ${ex.rows.length}`]
           });
         });
         document.getElementById('btnRekapDrive').addEventListener('click', () => {
           const ex = buildRekapExport();
-          saveCsvToDrive(`Rekap_${ex.mode}_${todayIso()}.csv`, ex.csvRows, { title: 'Rekap Siap Dibagikan', subtitle: `Rekap_${ex.mode}_${todayIso()}.csv` });
+          const fname = sanitizeFilename(`Rekap_${ex.mode}_${todayIso()}.csv`, 'Rekap.csv');
+          saveCsvToDrive(fname, [ex.hdrs, ...ex.rows], { title: 'Rekap Siap Dibagikan', subtitle: fname });
         });
         document.getElementById('btnRekapCSV').addEventListener('click', () => {
           const ex = buildRekapExport();
@@ -11442,6 +11953,7 @@
             mapel: state.rekapFilter.mapel,
             semester: state.rekapFilter.semester,
             periode: ex.periode,
+            showKktp: ex.showKktp,
             summaryLines: [`Total Baris: ${ex.rows.length}`]
           });
         });
@@ -11769,7 +12281,7 @@
             getClassStudents(kls).forEach((st, i) => {
               const sc = calcRaporFinal(bucket[st.id]);
               const pred = getPredikatInfo(sc);
-              lines.push(`${i + 1}. ${st.nama}: *${sc !== null ? Number(sc).toFixed(1) : '—'}* (${pred.code})`);
+              lines.push(sc !== null ? `${i + 1}. ${st.nama}: *${Number(sc).toFixed(1)}* (${pred.code})` : `${i + 1}. ${st.nama}: *Belum Dinilai*`);
             });
             copyText(lines.join('\n'), 'Format WA Ringkas disalin!');
           } else if (actKey === 'csv_ringkas' || actKey === 'pdf_ringkas') {
@@ -11778,11 +12290,14 @@
             const isPdf = actKey === 'pdf_ringkas';
             const rows = students.map((st, i) => {
               const sc = calcRaporFinal(bucket[st.id]);
-              return [i + 1, st.nisn || '-', st.nama, sc !== null ? Number(sc).toFixed(2) : (isPdf ? '—' : '-'), getPredikatInfo(sc).text];
+              const val = sc !== null ? (isPdf ? Number(sc).toFixed(1) : Math.round(Number(sc) * 10) / 10) : '-';
+              return [i + 1, st.nisn || '-', st.nama, val, sc !== null ? getPredikatInfo(sc).text : '-'];
             });
-            const meta = { kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
-            if (isPdf) exportPDF(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mp}_${kls}.pdf`, meta);
-            else exportExcelFormal(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mp}_${kls}.xlsx`, meta);
+            const meta = { kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, showKktp: true, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
+            const mpSlug = sanitizeFileSlug(mp, 'Mapel');
+            const klsSlug = sanitizeFileSlug(kls, 'Kelas');
+            if (isPdf) exportPDF(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mpSlug}_${klsSlug}.pdf`, meta);
+            else exportExcelFormal(`Setor Ringkas Nilai - ${mp}`, ['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], rows, `Setor_Ringkas_${mpSlug}_${klsSlug}.xlsx`, meta);
           } else if (actKey === 'csv_lengkap' || actKey === 'pdf_lengkap') {
             const bucket = getMapelRaporBucket(kls, mp);
             const activeComps = getActiveWeightComponents();
@@ -11794,16 +12309,19 @@
             const rows = getClassStudents(kls).map((st, i) => {
               const r = bucket[st.id] || {};
               const sc = calcRaporFinal(r);
-              const compVals = activeComps.map(c => { const v = getComponentScoreVal(r, c.key); return hasNumericScore(v) ? v : '-'; });
-              const base = [i + 1, st.nisn || '-', st.nama, ...compVals, sc !== null ? Number(sc).toFixed(2) : (isPdf ? '—' : '-'), getPredikatInfo(sc).text];
+              const compVals = activeComps.map(c => { const v = getComponentScoreVal(r, c.key); return hasNumericScore(v) ? Number(v) : '-'; });
+              const val = sc !== null ? (isPdf ? Number(sc).toFixed(1) : Math.round(Number(sc) * 10) / 10) : '-';
+              const base = [i + 1, st.nisn || '-', st.nama, ...compVals, val, sc !== null ? getPredikatInfo(sc).text : '-'];
               if (includeDesc) {
                 base.push(Object.prototype.hasOwnProperty.call(customDescs, st.id) ? customDescs[st.id] : generateTpCompetencyDesc(st.nama, sc, mp, tpText));
               }
               return base;
             });
-            const meta = { kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
-            if (isPdf) exportPDF(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mp}_${kls}.pdf`, meta);
-            else exportExcelFormal(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mp}_${kls}.xlsx`, meta);
+            const meta = { kelas: kls, mapel: mp, semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, showKktp: true, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
+            const mpSlug = sanitizeFileSlug(mp, 'Mapel');
+            const klsSlug = sanitizeFileSlug(kls, 'Kelas');
+            if (isPdf) exportPDF(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mpSlug}_${klsSlug}.pdf`, meta);
+            else exportExcelFormal(`Rincian Nilai Mapel - ${mp}`, headers, rows, `Rincian_Nilai_${mpSlug}_${klsSlug}.xlsx`, meta);
           } else if (actKey === 'erapor') {
             if (isMapel) {
               const bucket = getMapelRaporBucket(kls, mp);
@@ -11812,13 +12330,13 @@
               const customDescs = (state.raporMeta && state.raporMeta.mapelDesc && state.raporMeta.mapelDesc[mKey]) || {};
               exportTemplateEraporXlsx(kls, mp, getClassStudents(kls), (st) => calcRaporFinal(bucket[st.id]), (st, sc) => (
                 Object.prototype.hasOwnProperty.call(customDescs, st.id) ? customDescs[st.id] : generateTpCompetencyDesc(st.nama, sc, mp, tpText)
-              ));
+              ), 'Capaian Kompetensi');
             } else {
               const mpFilter = state.raporFilter.mapel || 'Seluruh Mapel';
               const waliNotes = (state.raporMeta && state.raporMeta.waliNotes) || {};
               exportTemplateEraporXlsx(kls, mpFilter, getClassStudents(kls), (st) => calcSmpAvg(st.id, mpFilter), (st, sc) => (
                 waliNotes[st.id] || generateWaliNoteDraft(st.nama, sc, calcStudentHadirPct(st.id, kls))
-              ));
+              ), 'Catatan Wali Kelas');
             }
           } else if (actKey === 'wa_leger') {
             const mpFilter = state.raporFilter.mapel || 'Seluruh Mapel';
@@ -11826,7 +12344,7 @@
             getClassStudents(kls).forEach((st, i) => {
               const sc = calcSmpAvg(st.id, mpFilter);
               const pred = getPredikatInfo(sc);
-              lines.push(`${i + 1}. ${st.nama}: *${sc !== null ? Number(sc).toFixed(1) : '—'}* (${pred.code})`);
+              lines.push(sc !== null ? `${i + 1}. ${st.nama}: *${Number(sc).toFixed(1)}* (${pred.code})` : `${i + 1}. ${st.nama}: *Belum Dinilai*`);
             });
             copyText(lines.join('\n'), 'Format Rekap WA disalin!');
           } else if (actKey === 'leger_pdf' || actKey === 'leger_xlsx') {
@@ -11837,29 +12355,35 @@
             const headers = ['No', 'NISN', 'Nama Peserta Didik', ...mps, 'Rata-Rata', 'Predikat', ...(includeDesc ? ['Catatan Wali Kelas'] : [])];
             const rows = waliSt.map((st, i) => {
               const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
-              const base = [i + 1, st.nisn || '-', st.nama, ...mps.map(m => hasNumericScore((state.smpFinalScores[st.id] || {})[m]) ? (state.smpFinalScores[st.id] || {})[m] : (isPdf ? '—' : '-')), avg !== null ? avg : (isPdf ? '—' : '-'), getPredikatInfo(avg).text];
+              const avgVal = avg !== null ? (isPdf ? Number(avg).toFixed(1) : Math.round(Number(avg) * 10) / 10) : '-';
+              const base = [i + 1, st.nisn || '-', st.nama, ...mps.map(m => hasNumericScore((state.smpFinalScores[st.id] || {})[m]) ? Number((state.smpFinalScores[st.id] || {})[m]) : '-'), avgVal, avg !== null ? getPredikatInfo(avg).text : '-'];
               if (includeDesc) base.push(waliNotes[st.id] || '');
               return base;
             });
-            const meta = { kelas: kls, mapel: 'Seluruh Mata Pelajaran', semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
-            if (isPdf) exportPDF(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${kls}.pdf`, meta);
-            else exportExcelFormal(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${kls}.xlsx`, meta);
+            const meta = { kelas: kls, mapel: 'Seluruh Mata Pelajaran', semester: state.raporFilter.semester, tahunAjaran: state.raporFilter.tahunAjaran, showKktp: true, summaryLines: [`Jumlah Siswa: ${rows.length}`] };
+            const klsSlug = sanitizeFileSlug(kls, 'Kelas');
+            if (isPdf) exportPDF(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${klsSlug}.pdf`, meta);
+            else exportExcelFormal(`Leger Nilai Rapor Wali Kelas`, headers, rows, `Leger_Rapor_${klsSlug}.xlsx`, meta);
           } else if (actKey === 'drive') {
+            const mpSlug = sanitizeFileSlug(mp, 'Mapel');
+            const klsSlug = sanitizeFileSlug(kls, 'Kelas');
             if (isMapel) {
               const bucket = getMapelRaporBucket(kls, mp);
-              const rows = [['Nama Siswa', 'Nilai Akhir', 'Predikat'], ...getClassStudents(kls).map(st => {
+              const rows = [['No', 'NISN', 'Nama Peserta Didik', 'Nilai Akhir', 'Predikat'], ...getClassStudents(kls).map((st, i) => {
                 const sc = calcRaporFinal(bucket[st.id]);
-                return [st.nama, sc !== null ? Number(sc).toFixed(2) : '-', getPredikatInfo(sc).text];
+                return [i + 1, st.nisn || '-', st.nama, sc !== null ? Number(sc).toFixed(1) : '-', sc !== null ? getPredikatInfo(sc).text : '-'];
               })];
-              saveCsvToDrive(`Nilai_${mp}_${kls}_${todayIso()}.csv`, rows, { title: 'Nilai Mapel Siap Dibagikan', subtitle: `Nilai_${mp}_${kls}_${todayIso()}.csv` });
+              const fname = `Nilai_${mpSlug}_${klsSlug}_${todayIso()}.csv`;
+              saveCsvToDrive(fname, rows, { title: 'Nilai Mapel Siap Dibagikan', subtitle: fname });
             } else {
               const waliSt = getClassStudents(kls);
               const mps = state.settings.mapel || [];
-              const rows = [['Nama Siswa', ...mps, 'Rata-Rata'], ...waliSt.map(st => {
+              const rows = [['No', 'NISN', 'Nama Peserta Didik', ...mps, 'Rata-Rata', 'Predikat'], ...waliSt.map((st, i) => {
                 const avg = calcSmpAvg(st.id, 'Seluruh Mapel');
-                return [st.nama, ...mps.map(m => (state.smpFinalScores[st.id] || {})[m] ?? '-'), avg !== null ? avg : '-'];
+                return [i + 1, st.nisn || '-', st.nama, ...mps.map(m => hasNumericScore((state.smpFinalScores[st.id] || {})[m]) ? (state.smpFinalScores[st.id] || {})[m] : '-'), avg !== null ? Number(avg).toFixed(1) : '-', avg !== null ? getPredikatInfo(avg).text : '-'];
               })];
-              saveCsvToDrive(`Leger_Rapor_${kls}_${todayIso()}.csv`, rows, { title: 'Leger Siap Dibagikan', subtitle: `Leger_Rapor_${kls}_${todayIso()}.csv` });
+              const fname = `Leger_Rapor_${klsSlug}_${todayIso()}.csv`;
+              saveCsvToDrive(fname, rows, { title: 'Leger Siap Dibagikan', subtitle: fname });
             }
           }
         };
@@ -12076,48 +12600,43 @@
           render();
           showToast(`Nilai ${uc.jenis} (${targetMapel} - ${targetKelas}) disimpan & dibuka di Olah Nilai Mapel!`);
         });
-        const btnUcCsv = document.getElementById('btnUcCsv');
-        if (btnUcCsv) btnUcCsv.addEventListener('click', () => {
+        const buildUcExport = (isPdf) => {
           const uc = state.utsUasCalc;
           const entries = getActiveUtsUasEntries(uc, false);
           const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
-          const headers = ['No', 'NISN', 'Nama Peserta Didik', 'PG Benar', 'Essay Benar', '1/2 Benar', 'Skor ' + uc.jenis, 'Predikat'];
-          const rows = list.map((s, i) => {
-            const ent = entries[s.id] || { pg: 0, esai: 0, half: 0 };
-            const sc = calcUtsUasScore(ent, uc);
-            return [i + 1, s.nisn || '-', s.nama, ent.pg, ent.esai, ent.half, sc.toFixed(1), getPredikatInfo(sc).text];
-          });
-          exportExcelFormal(`Laporan Nilai ${uc.jenis} - ${uc.mapel}`, headers, rows, `Nilai_${uc.jenis}_${todayIso()}.xlsx`, {
-            kelas: uc.kelas, mapel: uc.mapel, semester: uc.semester, tahunAjaran: uc.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
-        });
-        const btnUcPdf = document.getElementById('btnUcPdf');
-        if (btnUcPdf) btnUcPdf.addEventListener('click', () => {
-          const uc = state.utsUasCalc;
-          const entries = getActiveUtsUasEntries(uc, false);
-          const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
+          const stats = computeUtsUasStats(list, uc);
           const headers = ['No', 'NISN', 'Nama Peserta Didik', 'PG', 'Essay', '1/2', 'Skor ' + uc.jenis, 'Predikat'];
           const rows = list.map((s, i) => {
             const ent = entries[s.id] || { pg: 0, esai: 0, half: 0 };
+            const rated = isUcRated(ent);
+            if (!rated) return [i + 1, s.nisn || '-', s.nama, '-', '-', '-', '-', '-'];
             const sc = calcUtsUasScore(ent, uc);
-            return [i + 1, s.nisn || '-', s.nama, ent.pg, ent.esai, ent.half, sc.toFixed(1), getPredikatInfo(sc).text];
+            const scoreVal = isPdf ? sc.toFixed(1) : Math.round(sc * 10) / 10;
+            return [i + 1, s.nisn || '-', s.nama, ent.pg, ent.esai, ent.half, scoreVal, getPredikatInfo(sc).text];
           });
-          exportPDF(`Laporan Nilai ${uc.jenis} - ${uc.mapel}`, headers, rows, `Nilai_${uc.jenis}_${todayIso()}.pdf`, {
-            kelas: uc.kelas, mapel: uc.mapel, semester: uc.semester, tahunAjaran: uc.tahunAjaran,
-            summaryLines: [`Jumlah Siswa: ${rows.length}`]
-          });
+          return {
+            uc, list, headers, rows,
+            meta: {
+              kelas: uc.kelas, mapel: uc.mapel, semester: uc.semester, tahunAjaran: uc.tahunAjaran, showKktp: true,
+              summaryLines: [`Siswa Dinilai: ${stats.rated}/${list.length}`, `Rata-rata: ${stats.avg}`]
+            }
+          };
+        };
+        const btnUcCsv = document.getElementById('btnUcCsv');
+        if (btnUcCsv) btnUcCsv.addEventListener('click', () => {
+          const ex = buildUcExport(false);
+          exportExcelFormal(`Laporan Nilai ${ex.uc.jenis} - ${ex.uc.mapel}`, ex.headers, ex.rows, `Nilai_${ex.uc.jenis}_${todayIso()}.xlsx`, ex.meta);
+        });
+        const btnUcPdf = document.getElementById('btnUcPdf');
+        if (btnUcPdf) btnUcPdf.addEventListener('click', () => {
+          const ex = buildUcExport(true);
+          exportPDF(`Laporan Nilai ${ex.uc.jenis} - ${ex.uc.mapel}`, ex.headers, ex.rows, `Nilai_${ex.uc.jenis}_${todayIso()}.pdf`, ex.meta);
         });
         const btnUcDrive = document.getElementById('btnUcDrive');
         if (btnUcDrive) btnUcDrive.addEventListener('click', () => {
-          const uc = state.utsUasCalc;
-          const entries = getActiveUtsUasEntries(uc, false);
-          const list = uc.kelas === 'Semua Kelas' ? state.students : getClassStudents(uc.kelas);
-          const rows = [['Nama Siswa', 'Kelas', 'PG', 'Essay', '1/2', 'Skor ' + uc.jenis], ...list.map(s => {
-            const ent = entries[s.id] || { pg: 0, esai: 0, half: 0 };
-            return [s.nama, s.kelas || state.settings.className, ent.pg, ent.esai, ent.half, calcUtsUasScore(ent, uc).toFixed(1)];
-          })];
-          saveCsvToDrive(`Nilai_${uc.jenis}_${todayIso()}.csv`, rows, { title: `Nilai ${uc.jenis} Siap Dibagikan`, subtitle: `Nilai_${uc.jenis}_${todayIso()}.csv` });
+          const ex = buildUcExport(true);
+          const fname = sanitizeFilename(`Nilai_${ex.uc.jenis}_${todayIso()}.csv`, 'Nilai_Ujian.csv');
+          saveCsvToDrive(fname, [ex.headers, ...ex.rows], { title: `Nilai ${ex.uc.jenis} Siap Dibagikan`, subtitle: fname });
         });
       }
 
@@ -12150,6 +12669,7 @@
           const { activeKelas, list, headers, rows, safeCls } = buildSiswaExport();
           exportPDF('Laporan Data Siswa & Kartu QR', headers, rows, `Data_Siswa_${safeCls}_${todayIso()}.pdf`, {
             kelas: activeKelas,
+            showKktp: false,
             summaryLines: [`Filter Kelas: ${activeKelas}`, `Jumlah Siswa: ${list.length}`]
           });
         });
@@ -12158,6 +12678,7 @@
           const { activeKelas, list, headers, rows, safeCls } = buildSiswaExport();
           exportExcelFormal('Laporan Data Siswa & Kartu QR', headers, rows, `Data_Siswa_${safeCls}_${todayIso()}.xlsx`, {
             kelas: activeKelas,
+            showKktp: false,
             summaryLines: [`Filter Kelas: ${activeKelas}`, `Jumlah Siswa: ${list.length}`]
           });
         });
@@ -12247,6 +12768,8 @@
         btnKasPdf.addEventListener('click', () => {
           const exp = getPencatatanExportPayload();
           exportPDF(exp.title, exp.pdfHeaders, exp.pdfRows, exp.pdfFile, {
+            kelas: state.tabunganKelas || 'Semua Kelas',
+            showKktp: false,
             summaryLines: exp.summaryLines
           });
         });
@@ -12256,6 +12779,8 @@
         btnKasExcel.addEventListener('click', () => {
           const exp = getPencatatanExportPayload();
           exportExcelFormal(exp.title, exp.xlsxHeaders, exp.xlsxRows, exp.xlsxFile, {
+            kelas: state.tabunganKelas || 'Semua Kelas',
+            showKktp: false,
             summaryLines: exp.summaryLines
           });
         });
@@ -12264,7 +12789,7 @@
       if (btnKasShare) {
         btnKasShare.addEventListener('click', () => {
           const exp = getPencatatanExportPayload();
-          const csvRows = [exp.pdfHeaders, ...exp.pdfRows];
+          const csvRows = [exp.xlsxHeaders, ...exp.xlsxRows];
           saveCsvToDrive(exp.csvFile, csvRows, { title: exp.title, subtitle: exp.csvFile });
         });
       }
@@ -12442,6 +12967,84 @@
           saveLocalState();
           render();
           showToast('Foto profil dihapus.');
+        });
+        const refreshKopPreview = () => {
+          capturePengaturanDraft();
+          const el = document.getElementById('kopLivePreview');
+          if (el) el.innerHTML = renderKopPreviewHtml(state.settings);
+        };
+        ['setSchool', 'setNpsn', 'setSchoolAddr', 'setPrincipalNip', 'setTeacherNip', 'setKopHeader1', 'setKopHeader2', 'setKopContact', 'setPrincipalTitle', 'setTeacherTitle', 'setPrincipalIdLabel', 'setTeacherIdLabel'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('input', refreshKopPreview);
+            el.addEventListener('change', refreshKopPreview);
+          }
+        });
+        document.querySelectorAll('.kop-mode-btn').forEach(btn => btn.addEventListener('click', () => {
+          capturePengaturanDraft();
+          state.settings.kopMode = btn.dataset.kopMode === 'banner' ? 'banner' : 'text';
+          saveLocalState();
+          render();
+        }));
+        const elKopPresetSel = document.getElementById('setKopPreset');
+        if (elKopPresetSel) elKopPresetSel.addEventListener('change', (e) => {
+          const prevKey = state.settings.kopPreset || 'sederhana';
+          const prevPreset = KOP_PRESETS[prevKey] || KOP_PRESETS.sederhana;
+          capturePengaturanDraft();
+          const nextKey = e.target.value;
+          const nextPreset = KOP_PRESETS[nextKey] || KOP_PRESETS.sederhana;
+          state.settings.kopPreset = nextKey;
+          if (!state.settings.principalTitle || state.settings.principalTitle === prevPreset.principalTitle) {
+            state.settings.principalTitle = nextPreset.principalTitle;
+          }
+          if (!state.settings.teacherTitle || state.settings.teacherTitle === prevPreset.teacherTitle) {
+            state.settings.teacherTitle = nextPreset.teacherTitle;
+          }
+          if (!state.settings.principalIdLabel || state.settings.principalIdLabel === prevPreset.idLabel) {
+            state.settings.principalIdLabel = nextPreset.idLabel;
+          }
+          if (!state.settings.teacherIdLabel || state.settings.teacherIdLabel === prevPreset.idLabel) {
+            state.settings.teacherIdLabel = nextPreset.idLabel;
+          }
+          saveLocalState();
+          render();
+        });
+        const bindKopImageInput = (inpId, fieldKey, opts, toastMsg, forceMode) => {
+          const inp = document.getElementById(inpId);
+          if (!inp) return;
+          inp.addEventListener('change', async () => {
+            const file = inp.files && inp.files[0];
+            inp.value = '';
+            if (!file) return;
+            capturePengaturanDraft();
+            try {
+              const dataUrl = await compressKopImageFile(file, opts);
+              state.settings[fieldKey] = dataUrl;
+              if (forceMode) state.settings.kopMode = forceMode;
+              saveLocalState();
+              render();
+              showToast(toastMsg);
+            } catch (err) {
+              showToast((err && err.message) || 'Gagal memproses gambar.');
+            }
+          });
+        };
+        bindKopImageInput('setKopLogoLeft', 'kopLogoLeft', { maxW: 200, maxH: 200, preserveAlpha: true, quality: 0.85 }, 'Logo kiri kop surat disimpan.');
+        bindKopImageInput('setKopLogoRight', 'kopLogoRight', { maxW: 200, maxH: 200, preserveAlpha: true, quality: 0.85 }, 'Logo kanan kop surat disimpan.');
+        bindKopImageInput('setKopBannerInp', 'kopBannerDataUrl', { maxW: 1200, maxH: 340, preserveAlpha: false, quality: 0.82 }, 'Gambar kop surat disimpan.', 'banner');
+        [
+          ['btnDelKopLogoLeft', 'kopLogoLeft', 'Logo kiri dihapus.'],
+          ['btnDelKopLogoRight', 'kopLogoRight', 'Logo kanan dihapus.'],
+          ['btnDelKopBanner', 'kopBannerDataUrl', 'Gambar kop surat dihapus.']
+        ].forEach(([btnId, fieldKey, msg]) => {
+          const btn = document.getElementById(btnId);
+          if (btn) btn.addEventListener('click', () => {
+            capturePengaturanDraft();
+            state.settings[fieldKey] = '';
+            saveLocalState();
+            render();
+            showToast(msg);
+          });
         });
         document.querySelectorAll('.role-opt-btn').forEach(btn => btn.addEventListener('click', () => {
           capturePengaturanDraft();

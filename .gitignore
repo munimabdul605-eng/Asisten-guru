@@ -6,3 +6,4 @@ android/
 .env
 .cloudflare-sync.env
 backend/cloudflare-sync/.env
+backend/.clasp.json

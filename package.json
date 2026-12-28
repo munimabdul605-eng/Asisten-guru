@@ -8,7 +8,8 @@
     "patch:android": "node scripts/patch-android.js",
     "cap:sync": "npm run sync:www && npx cap sync android",
     "android:prepare": "npm run sync:www && npx cap sync android && npm run patch:android",
-    "deploy:sync": "node scripts/deploy-sync-worker.js"
+    "deploy:sync": "node scripts/deploy-sync-worker.js",
+    "deploy:gas": "cd backend && clasp push --force && clasp deploy -i AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0 -d \"Asisten Guru License Server\""
   },
   "dependencies": {
     "@capacitor/app": "^6.0.0",

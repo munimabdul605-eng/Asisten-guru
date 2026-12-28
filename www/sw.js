@@ -1,10 +1,10 @@
-const CACHE_NAME = 'asisten-guru-v2-shell-37';
+const CACHE_NAME = 'asisten-guru-v2-shell-38';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './privacy.html',
   './manifest.json',
   './logo.png',
-  './logo-dark.png',
   './icon-apple-180.png',
   './icon-192.png',
   './icon-512.png',
@@ -14,13 +14,11 @@ const SHELL_ASSETS = [
   './libs/xlsx.full.min.js',
   './libs/pdf.min.js',
   './libs/pdf.worker.min.js',
-  './libs/qrcode.min.js',
-  './libs/gsap.min.js',
-  './libs/ScrollTrigger.min.js',
-  './libs/lenis.min.js'
+  './libs/qrcode.min.js'
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
   );
@@ -30,7 +28,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
       keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-    ))
+    )).then(() => self.clients.claim())
   );
 });
 

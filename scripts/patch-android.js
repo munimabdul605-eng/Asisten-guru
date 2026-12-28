@@ -12,13 +12,20 @@ if (!fs.existsSync(manifestPath)) {
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 
-// 1. Ensure CAMERA permission
+// 1. Ensure CAMERA & legacy storage permissions
 if (!manifest.includes('android.permission.CAMERA')) {
   manifest = manifest.replace(
     '<application',
     '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n\n    <application'
   );
   console.log('[PATCH] Added CAMERA permission to AndroidManifest.xml');
+}
+if (!manifest.includes('android.permission.READ_EXTERNAL_STORAGE')) {
+  manifest = manifest.replace(
+    '<application',
+    '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <application'
+  );
+  console.log('[PATCH] Added legacy storage permissions to AndroidManifest.xml');
 }
 
 // 2. Ensure FileProvider xml/file_paths.xml exists
@@ -141,49 +148,7 @@ if (fs.existsSync(logoSrc)) {
   console.log('[PATCH] Configured clean branded Android splash screen');
 }
 
-// 5. Patch MainActivity.java to implement ModifiedMainActivityForSocialLoginPlugin (required for Google Drive scopes)
-const mainActivityPath = path.join(androidMain, 'java', 'id', 'asistenguru', 'app', 'MainActivity.java');
-fs.mkdirSync(path.dirname(mainActivityPath), { recursive: true });
-const mainActivityJava = `package id.asistenguru.app;
-
-import android.content.Intent;
-import android.util.Log;
-import com.getcapacitor.BridgeActivity;
-import com.getcapacitor.Plugin;
-import com.getcapacitor.PluginHandle;
-import ee.forgr.capacitor.social.login.GoogleProvider;
-import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
-import ee.forgr.capacitor.social.login.SocialLoginPlugin;
-
-public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN && requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
-            PluginHandle pluginHandle = getBridge().getPlugin("SocialLogin");
-            if (pluginHandle == null) {
-                Log.i("Google Activity Result", "SocialLogin login handle is null");
-                return;
-            }
-            Plugin plugin = pluginHandle.getInstance();
-            if (!(plugin instanceof SocialLoginPlugin)) {
-                Log.i("Google Activity Result", "SocialLogin plugin instance is not SocialLoginPlugin");
-                return;
-            }
-            ((SocialLoginPlugin) plugin).handleGoogleLoginIntent(requestCode, data);
-        }
-    }
-
-    @Override
-    public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
-}
-`;
-fs.writeFileSync(mainActivityPath, mainActivityJava, 'utf8');
-console.log('[PATCH] Patched MainActivity.java for SocialLoginPlugin Google Drive scopes');
-
-// 6. Sync Android versionCode and versionName in build.gradle with APP_VERSION in index.html
+// 5. Sync Android versionCode and versionName in build.gradle with APP_VERSION in index.html
 let appVersion = '1.0.0';
 const indexHtmlPath = path.join(root, 'index.html');
 if (fs.existsSync(indexHtmlPath)) {
@@ -200,7 +165,7 @@ if (fs.existsSync(indexHtmlPath)) {
   }
 }
 const verParts = appVersion.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
-const versionCode = (verParts[0] || 0) * 10000 + (verParts[1] || 0) * 100 + (verParts[2] || 0);
+const versionCode = (verParts[0] || 0) * 100000 + (verParts[1] || 0) * 1000 + (verParts[2] || 0);
 const buildGradlePath = path.join(root, 'android', 'app', 'build.gradle');
 if (fs.existsSync(buildGradlePath)) {
   let gradle = fs.readFileSync(buildGradlePath, 'utf8');

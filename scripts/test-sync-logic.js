@@ -36,6 +36,19 @@ function createMockD1() {
       return { meta: { changes } };
     }
 
+    if (q.startsWith('DELETE FROM sync_tokens WHERE license_code = ? AND device_id NOT IN (')) {
+      const [lic, ...keepIds] = params;
+      const keepSet = new Set(keepIds.map(String));
+      let changes = 0;
+      for (const [k, row] of tokens.entries()) {
+        if (row.license_code === lic && !keepSet.has(row.device_id)) {
+          tokens.delete(k);
+          changes++;
+        }
+      }
+      return { meta: { changes } };
+    }
+
     if (q.startsWith('INSERT INTO sync_tokens')) {
       const [token_hash, license_code, device_id, created_at, expires_at] = params;
       tokens.set(token_hash, { token_hash, license_code, device_id, created_at, expires_at });
@@ -143,11 +156,12 @@ async function testWorker() {
   const workerSrc = fs.readFileSync(workerPath, 'utf8').replace('export default {', 'module.exports = {');
   const mod = { exports: {} };
   const origFetch = globalThis.fetch;
+  let mockActiveDevices = ['DEV1'];
 
   globalThis.fetch = async (url, opts) => {
     const body = JSON.parse(opts.body || '{}');
     if (body.licenseCode === 'AG26-VALID-1234') {
-      return new Response(JSON.stringify({ ok: true, status: 'AKTIF', buyerName: 'Pak Budi' }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, status: 'AKTIF', buyerName: 'Pak Budi', activeDeviceIds: mockActiveDevices }), { status: 200 });
     }
     return new Response(JSON.stringify({ ok: false, code: 'LICENSE_INVALID', error: 'Kode lisensi tidak valid.' }), { status: 200 });
   };
@@ -176,16 +190,27 @@ async function testWorker() {
     assert.strictEqual(h.status, 200);
     assert.strictEqual(h.json.ok, true);
 
-    // 2. Auth invalid vs valid
+    // 2. Auth invalid format, invalid license, vs valid
+    const badFormatAuth = await call('POST', '/auth', { licenseCode: 'bad code!!', deviceId: 'DEV1' });
+    assert.strictEqual(badFormatAuth.status, 400);
+    assert.strictEqual(badFormatAuth.json.ok, false);
+
     const badAuth = await call('POST', '/auth', { licenseCode: 'AG26-NOPE-0000', deviceId: 'DEV1' });
     assert.strictEqual(badAuth.status, 403);
     assert.strictEqual(badAuth.json.ok, false);
 
+    mockActiveDevices = ['DEV1'];
     const goodAuth = await call('POST', '/auth', { licenseCode: 'AG26-VALID-1234', deviceId: 'DEV1' });
     assert.strictEqual(goodAuth.status, 200);
     assert.strictEqual(goodAuth.json.ok, true);
     assert.ok(goodAuth.json.token && goodAuth.json.token.length >= 32);
     const token = goodAuth.json.token;
+
+    // 2b. Oversized body (> MAX_REQUEST_BYTES = 2,200,000) is rejected before parsing
+    const hugeBody = { baseRev: 0, dataBlob: 'x'.repeat(2205000) };
+    const hugeRes = await call('POST', '/sync/push', hugeBody, token);
+    assert.strictEqual(hugeRes.status, 400);
+    assert.strictEqual(hugeRes.json.ok, false);
 
     // 3. /sync/meta unauthenticated & authenticated
     const unauthMeta = await call('GET', '/sync/meta');
@@ -210,7 +235,7 @@ async function testWorker() {
 
     const push2 = await call('POST', '/sync/push', {
       baseRev: 1,
-      updatedAt: 2000,
+      updatedAt: 9999999999999,
       payloadHash: 'hash2',
       dataBlob: 'enc_data_2',
       photoUpdated: false
@@ -218,6 +243,15 @@ async function testWorker() {
     assert.strictEqual(push2.status, 200);
     assert.strictEqual(push2.json.rev, 2);
     assert.strictEqual(push2.json.photoHash, 'phash1');
+    assert.ok(push2.json.updatedAt < 9999999999999, 'Server Date.now() must override forged future updatedAt');
+
+    // Device replacement revocation: DEV2 logs in while server says activeDeviceIds=['DEV2'] -> DEV1 token invalidated
+    mockActiveDevices = ['DEV2'];
+    const dev2Auth = await call('POST', '/auth', { licenseCode: 'AG26-VALID-1234', deviceId: 'DEV2' });
+    assert.strictEqual(dev2Auth.status, 200);
+    const dev1RevokedCheck = await call('GET', '/sync/meta', null, token);
+    assert.strictEqual(dev1RevokedCheck.status, 401, 'Replaced device DEV1 token must be revoked');
+    const dev2Token = dev2Auth.json.token;
 
     // 5. Stale baseRev -> 409 CONFLICT
     const conflict = await call('POST', '/sync/push', {
@@ -226,27 +260,27 @@ async function testWorker() {
       payloadHash: 'hash_stale',
       dataBlob: 'enc_stale',
       photoUpdated: false
-    }, token);
+    }, dev2Token);
     assert.strictEqual(conflict.status, 409);
     assert.strictEqual(conflict.json.code, 'CONFLICT');
     assert.strictEqual(conflict.json.rev, 2);
     assert.strictEqual(conflict.json.dataBlob, 'enc_data_2');
     assert.strictEqual(conflict.json.photoBlob, 'enc_photo_1');
 
-    // 6. Pull includePhoto=0 vs includePhoto=1
-    const pullNoPhoto = await call('GET', '/sync/pull?includePhoto=0', null, token);
+    // 6. Pull includePhoto=0 vs includePhoto=1 (using active dev2Token)
+    const pullNoPhoto = await call('GET', '/sync/pull?includePhoto=0', null, dev2Token);
     assert.strictEqual(pullNoPhoto.status, 200);
     assert.strictEqual(pullNoPhoto.json.dataBlob, 'enc_data_2');
     assert.strictEqual('photoBlob' in pullNoPhoto.json, false);
 
-    const pullWithPhoto = await call('GET', '/sync/pull?includePhoto=1', null, token);
+    const pullWithPhoto = await call('GET', '/sync/pull?includePhoto=1', null, dev2Token);
     assert.strictEqual(pullWithPhoto.status, 200);
     assert.strictEqual(pullWithPhoto.json.photoBlob, 'enc_photo_1');
 
     // 7. Logout invalidates token
-    const lo = await call('POST', '/logout', {}, token);
+    const lo = await call('POST', '/logout', {}, dev2Token);
     assert.strictEqual(lo.status, 200);
-    const afterLo = await call('GET', '/sync/meta', null, token);
+    const afterLo = await call('GET', '/sync/meta', null, dev2Token);
     assert.strictEqual(afterLo.status, 401);
   } finally {
     globalThis.fetch = origFetch;
@@ -286,9 +320,17 @@ async function testClient() {
     return scriptCode.slice(s, e);
   };
 
+  const utilSnippet = extractRange('function deepClone(', 'let isApplyingCloudData =');
   const hashSnippet = extractRange('function stableSerializeForHash(', 'function getSerializableAppState(');
   const mergeSnippet = extractRange('function markDeletedKey(', 'function getCloudSyncMeta(');
   const cryptoSnippet = extractRange('function syncBytesToBase64(', 'function getSyncPayloadParts(');
+  const payloadPartsSnippet = extractRange('function getSyncPayloadParts(', 'function hasMeaningfulLocalData(');
+  const presetsSnippet = extractRange('const ROLE_PRESETS =', 'const DEFAULT_WEIGHT_COMPONENTS =');
+  const kopSnippet = extractRange('function formatKopIdLine(', 'function renderKopPreviewHtml(');
+  const qualSnippet = extractRange('const QUAL_LABELS =', 'function getDailyScoreBucket(');
+  const ucCalcSnippet = extractRange('function calcUtsUasScore(', 'const MDTA_PRESETS =');
+  const qrMatchSnippet = extractRange('function matchStudentFromQrPayload(', 'function openScanQrModal(');
+  const ucRatedSnippet = extractRange('function isUcRated(', 'function computeUtsUasStats(');
 
   const sandbox = {
     crypto: globalThis.crypto,
@@ -298,11 +340,20 @@ async function testClient() {
     atob: (b64) => Buffer.from(b64, 'base64').toString('binary'),
     structuredClone,
     todayIso: () => '2026-12-28',
+    getSerializableAppState: () => ({}),
     cloudSyncKeyCache: new Map(),
-    state: { deletedKeys: {} }
+    state: {
+      deletedKeys: {},
+      settings: { role: 'sd', kopPreset: 'sederhana', kopMode: 'text', showPrincipalSig: true },
+      students: []
+    }
   };
   vm.createContext(sandbox);
-  vm.runInContext(hashSnippet + '\n' + mergeSnippet + '\n' + cryptoSnippet, sandbox);
+  vm.runInContext(
+    utilSnippet + '\n' + hashSnippet + '\n' + mergeSnippet + '\n' + cryptoSnippet + '\n' + payloadPartsSnippet + '\n' +
+    presetsSnippet + '\n' + kopSnippet + '\n' + qualSnippet + '\n' + ucCalcSnippet + '\n' + qrMatchSnippet + '\n' + ucRatedSnippet,
+    sandbox
+  );
 
   // E2EE roundtrip & wrong-license rejection
   const sample = { hello: 'dunia', nilai: [90, 85] };
@@ -319,6 +370,7 @@ async function testClient() {
   assert.strictEqual(wrongRejected, true, 'Wrong license code must fail AES-GCM decrypt');
 
   // Tombstone test: deleted nilai re-inserted (clearDeletedKey) survives merge; deleted berkas & custom_record stay deleted
+  const tsNow = Date.now();
   sandbox.state.deletedKeys = {};
   sandbox.markDeletedKey('nilai', '2026-12-28|5A|s1|Matematika|UH1');
   sandbox.clearDeletedKey('nilai', '2026-12-28|5A|s1|Matematika|UH1');
@@ -330,9 +382,10 @@ async function testClient() {
     customRecords: [{ id: 'cr2', name: 'Kas', entries: [] }],
     deletedKeys: {
       ...sandbox.state.deletedKeys,
-      'berkas:bk1': 2000,
-      'custom_record:cr1': 2000,
-      'custom_entry:ce1': 2000
+      'berkas:bk1': tsNow,
+      'custom_record:cr1': tsNow,
+      'custom_entry:ce1': tsNow,
+      'berkas:expired_old': tsNow - (95 * 24 * 60 * 60 * 1000)
     }
   };
   const remoteSt = {
@@ -344,7 +397,7 @@ async function testClient() {
       { id: 'cr2', name: 'Kas', entries: [{ id: 'ce1', val: 5000 }, { id: 'ce2', val: 10000 }] }
     ],
     deletedKeys: {
-      'nilai:2026-12-28|5A|s1|Matematika|UH1': 1000
+      'nilai:2026-12-28|5A|s1|Matematika|UH1': tsNow - 1000
     }
   };
   // Local has re-inserted nilai (newer timestamp), remote still had old tombstone -> local clears it if localTs > remoteTs, wait:
@@ -352,13 +405,14 @@ async function testClient() {
   // simulate same-device or newer re-insert where deletedKeys doesn't block re-inserted item if cleared before sync, OR verify cleared key on local!
   // Let's test local deletedKeys cleared (no tombstone in either after push) and remote deleted berkas/custom_record/custom_entry stay deleted:
   remoteSt.deletedKeys = {};
-  const merged = sandbox.mergeAppStates(localSt, remoteSt, 2000, 1500);
+  const merged = sandbox.mergeAppStates(localSt, remoteSt, tsNow, tsNow - 500);
   assert.strictEqual(merged.rekapNilai.length, 1, 'Re-inserted nilai must survive merge');
   assert.strictEqual(merged.berkasCategories.length, 0, 'Deleted berkas must stay deleted after merge');
   assert.strictEqual(merged.customRecords.length, 1, 'Deleted custom_record must stay deleted after merge');
   assert.strictEqual(merged.customRecords[0].id, 'cr2');
   assert.strictEqual(merged.customRecords[0].entries.length, 1, 'Deleted custom_entry must stay deleted after merge');
   assert.strictEqual(merged.customRecords[0].entries[0].id, 'ce2');
+  assert.strictEqual('berkas:expired_old' in merged.deletedKeys, false, 'Tombstone older than 90 days must be pruned');
 
   // Test deleteHistoryItem('absensi'), modular rubrics, and custom money cicilan summary
   const rubricSnippet = extractRange('const DEFAULT_RUBRIC_LABELS =', 'function openAddRubricModal(');
@@ -419,10 +473,10 @@ async function testClient() {
   assert.strictEqual(legEntries[1].label, 'Praktik');
 
   const mergedWithDeletedRubric = sandbox.mergeAppStates(
-    { rubrics: { sikap: { label: 'Sikap' } }, deletedKeys: { 'rubric:keterampilan': 3000 } },
+    { rubrics: { sikap: { label: 'Sikap' } }, deletedKeys: { 'rubric:keterampilan': tsNow } },
     { rubrics: { sikap: { label: 'Sikap' }, keterampilan: { label: 'Praktik' } }, deletedKeys: {} },
-    3000,
-    1000
+    tsNow,
+    tsNow - 1000
   );
   assert.strictEqual('keterampilan' in mergedWithDeletedRubric.rubrics, false, 'Deleted rubric must stay deleted after merge');
 
@@ -474,7 +528,76 @@ async function testClient() {
   assert.strictEqual(cs.sisa, 25000);
   assert.strictEqual(cs.lunas, false);
 
-  console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, and cicilan tests');
+  // 4) Commercial readiness & multi-institution unit tests
+  // 4a. Same-day tabunganLogs with unique IDs merge without collision + journal & studentNotes tombstones
+  const mergedLogs = sandbox.mergeAppStates(
+    {
+      students: [{ id: 's1', nama: 'Ani', tabunganLogs: [{ id: 'tl_a', kind: 'setor', nominal: 5000, tanggal: '2026-12-28', ket: 'Pagi' }] }],
+      jurnalLogs: [{ id: 'jl1', materi: 'Pecahan', tanggal: '2026-12-28', updatedAt: tsNow - 500 }],
+      studentNotes: [{ id: 'sn1', studentId: 's1', isi: 'Aktif', updatedAt: tsNow - 500 }],
+      deletedKeys: { 'jurnal_log:jl_del': tsNow, 'student_note:sn_del': tsNow }
+    },
+    {
+      students: [{ id: 's1', nama: 'Ani', tabunganLogs: [{ id: 'tl_b', kind: 'setor', nominal: 10000, tanggal: '2026-12-28', ket: 'Siang' }] }],
+      jurnalLogs: [{ id: 'jl_del', materi: 'Dihapus', tanggal: '2026-12-27', updatedAt: tsNow - 1500 }],
+      studentNotes: [{ id: 'sn_del', studentId: 's1', isi: 'Dihapus', updatedAt: tsNow - 1500 }],
+      deletedKeys: {}
+    },
+    tsNow,
+    tsNow - 1000
+  );
+  assert.strictEqual(mergedLogs.students[0].tabunganLogs.length, 2, 'Same-day tabunganLogs with different IDs must both survive');
+  assert.strictEqual(mergedLogs.jurnalLogs.length, 1);
+  assert.strictEqual(mergedLogs.jurnalLogs[0].id, 'jl1', 'Deleted jurnal_log must stay deleted');
+  assert.strictEqual(mergedLogs.studentNotes.length, 1);
+  assert.strictEqual(mergedLogs.studentNotes[0].id, 'sn1', 'Deleted student_note must stay deleted');
+
+  // 4b. getSyncPayloadParts isolates photo + kopLogoLeft/Right/BannerDataUrl into mediaObj (photoBlob)
+  const parts = sandbox.getSyncPayloadParts({
+    settings: {
+      schoolName: 'SDN 1',
+      photoDataUrl: 'data:image/jpeg;base64,AAA',
+      kopLogoLeft: 'data:image/png;base64,BBB',
+      kopLogoRight: 'data:image/png;base64,CCC',
+      kopBannerDataUrl: 'data:image/png;base64,DDD'
+    }
+  });
+  assert.strictEqual(parts.coreState.settings.photoDataUrl, '');
+  assert.strictEqual(parts.coreState.settings.kopLogoLeft, '');
+  assert.strictEqual(parts.coreState.settings.kopLogoRight, '');
+  assert.strictEqual(parts.coreState.settings.kopBannerDataUrl, '');
+  assert.strictEqual(parts.mediaObj.kopBannerDataUrl, 'data:image/png;base64,DDD');
+  assert.ok(parts.photoHash && parts.photoHash.length > 0);
+
+  // 4c. matchStudentFromQrPayload must NOT cross-match placeholder '-' NISN
+  sandbox.state.students = [
+    { id: 'S001', nisn: '-', nama: 'Siswa Pertama' },
+    { id: 'S002', nisn: '00998877', nama: 'Siswa Kedua' }
+  ];
+  assert.strictEqual(sandbox.matchStudentFromQrPayload('AG|S002|-')?.id, 'S002');
+  assert.strictEqual(sandbox.matchStudentFromQrPayload('-'), null, 'Placeholder dash must not match any student');
+  assert.strictEqual(sandbox.matchStudentFromQrPayload('00998877')?.id, 'S002');
+
+  // 4d. UTS/UAS PG-only, Essay-only, and zero-score touched tracking
+  assert.strictEqual(sandbox.calcUtsUasScore({ pg: 18, esai: 0, half: 0 }, { pgCount: 20, pgWeight: 100, esaiCount: 0, esaiWeight: 0 }), 90);
+  assert.strictEqual(sandbox.calcUtsUasScore({ pg: 0, esai: 4, half: 1 }, { pgCount: 0, pgWeight: 0, esaiCount: 5, esaiWeight: 100, halfScore: 0.5 }), 90);
+  assert.strictEqual(sandbox.calcUtsUasScore({ pg: 0, esai: 0, half: 0 }, { pgCount: 20, pgWeight: 100, esaiCount: 0, esaiWeight: 0 }), 0);
+  assert.strictEqual(sandbox.isUcRated({ pg: 0, esai: 0, half: 0, touched: true }), true);
+  assert.strictEqual(sandbox.isUcRated({ pg: 0, esai: 0, half: 0 }), false);
+
+  // 4e. 6 ROLE_PRESETS, PAUD kualitatif scale (BB/MB/BSH/BSB), dynamic tahunAjaran, and showPrincipalSig: false
+  const roleKeys = vm.runInContext('Object.keys(ROLE_PRESETS).sort()', sandbox);
+  const qualLabels = vm.runInContext('QUAL_LABELS', sandbox);
+  assert.deepStrictEqual(Array.from(roleKeys), ['bimbel', 'mapel', 'paud', 'sd', 'smp', 'tpa']);
+  assert.strictEqual(qualLabels[1], 'BB');
+  assert.strictEqual(qualLabels[4], 'BSB');
+  assert.strictEqual(sandbox.scoreFromInstrument(1, 'kualitatif'), 25);
+  assert.strictEqual(sandbox.scoreFromInstrument(4, 'kualitatif'), 100);
+  assert.ok(/^\d{4}\/\d{4}$/.test(sandbox.getDefaultTahunAjaran()));
+  const resolvedNoPrincipal = sandbox.getResolvedKopConfig({ role: 'bimbel', schoolName: 'Bimbel Juara', showPrincipalSig: false });
+  assert.strictEqual(resolvedNoPrincipal.showPrincipalSig, false);
+
+  console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, cicilan & multi-institution tests');
 }
 
 (async () => {

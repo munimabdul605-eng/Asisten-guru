@@ -130,6 +130,9 @@ function doPost(e) {
   }
 
   const action = String(req.action || '').trim();
+  if (action === 'geminiParseFile') {
+    return handleGeminiParseFile_(req);
+  }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) {
     return jsonResp(false, { error: 'Server sibuk, coba beberapa saat lagi.' });
@@ -289,10 +292,20 @@ function writeActiveDevicesCell_(sh, rowNum, devices) {
   sh.getRange(rowNum, 5).setValue(val);
 }
 
-function formatPublicDevices_(devices) {
+function makeDeviceSlotKey_(code, deviceId) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'SLOT:' + String(code || '') + ':' + String(deviceId || ''));
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const v = (bytes[i] + 256) % 256;
+    hex += (v < 16 ? '0' : '') + v.toString(16);
+  }
+  return hex.slice(0, 16);
+}
+
+function formatPublicDevices_(devices, code) {
   return (devices || []).map(function (d) {
     return {
-      id: d.id,
+      id: code ? makeDeviceSlotKey_(code, d.id) : d.id,
       label: d.label || 'Perangkat',
       lastSeenAt: Number(d.lastSeenAt) || 0
     };
@@ -345,7 +358,7 @@ function handleActivateLicense_(req) {
       return jsonResp(false, {
         code: 'DEVICE_LIMIT_REACHED',
         error: 'Kuota perangkat aktif penuh.',
-        devices: formatPublicDevices_(devices),
+        devices: formatPublicDevices_(devices, lic.code),
         maxDevice: lic.maxDevice,
         swapsRemaining: getSwapsRemaining_(swapLog)
       });
@@ -406,9 +419,13 @@ function handleVerifyLicense_(req) {
     });
   }
 
-  devices[foundIdx].lastSeenAt = nowMs;
-  if (deviceLabel) devices[foundIdx].label = deviceLabel;
-  writeActiveDevicesCell_(sh, lic.rowNum, devices);
+  const prevLastSeen = Number(devices[foundIdx].lastSeenAt) || 0;
+  const labelChanged = Boolean(deviceLabel && deviceLabel !== devices[foundIdx].label);
+  if ((nowMs - prevLastSeen) > 86400000 || labelChanged) {
+    devices[foundIdx].lastSeenAt = nowMs;
+    if (deviceLabel) devices[foundIdx].label = deviceLabel;
+    writeActiveDevicesCell_(sh, lic.rowNum, devices);
+  }
 
   const cfg = getConfigMap_(ss);
   return jsonResp(true, {
@@ -416,6 +433,7 @@ function handleVerifyLicense_(req) {
     status: lic.status,
     maxDevice: lic.maxDevice,
     activeCount: devices.length,
+    activeDeviceIds: devices.map(function (d) { return d.id; }),
     latestVersion: cfg.latestVersion,
     apkUrl: cfg.apkUrl,
     releaseNote: cfg.releaseNote
@@ -453,14 +471,17 @@ function handleReplaceLicenseDevice_(req) {
   }
 
   let devices = pruneExpiredDevices_(parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, nowMs), nowMs);
-  const replacedExists = devices.some(function (d) { return d.id === replaceDeviceId; });
-  devices = devices.filter(function (d) { return d.id !== replaceDeviceId && d.id !== deviceId; });
+  const matchesTarget = function (d) {
+    return d.id === replaceDeviceId || makeDeviceSlotKey_(code, d.id) === replaceDeviceId;
+  };
+  const replacedExists = devices.some(matchesTarget);
+  devices = devices.filter(function (d) { return !matchesTarget(d) && d.id !== deviceId; });
 
   if (!replacedExists && devices.length >= lic.maxDevice) {
     return jsonResp(false, {
       code: 'DEVICE_LIMIT_REACHED',
       error: 'Daftar perangkat berubah. Pilih kembali perangkat yang ingin diganti.',
-      devices: formatPublicDevices_(devices),
+      devices: formatPublicDevices_(devices, lic.code),
       maxDevice: lic.maxDevice,
       swapsRemaining: getSwapsRemaining_(swapLog)
     });
@@ -524,19 +545,17 @@ function handleGeminiParseFile_(req) {
   const deviceId = String(req.deviceId || '').trim();
   if (!code || !deviceId) return jsonResp(false, { error: 'Aktifkan lisensi terlebih dahulu untuk memakai AI.' });
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
-  const lic = sh ? findLicenseRow_(sh, code) : null;
-  const activeDevices = lic ? parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, Date.now()) : [];
-  const isDeviceAllowed = activeDevices.some(function (d) { return d.id === deviceId; });
-  if (!lic || lic.status !== 'AKTIF' || isExpired_(lic.expired) || !isDeviceAllowed) {
-    return jsonResp(false, { error: 'Lisensi tidak aktif atau tidak terdaftar pada perangkat ini.' });
+  const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+  const mimeType = String(req.mimeType || 'image/jpeg').trim().toLowerCase();
+  if (allowedMimes.indexOf(mimeType) < 0) {
+    return jsonResp(false, { error: 'Format berkas tidak didukung AI. Gunakan JPG, PNG, WebP, atau PDF.' });
   }
 
-  const today = Utilities.formatDate(new Date(), LIC_CONFIG.TIMEZONE, 'yyyy-MM-dd');
-  let usedToday = lic.aiLastDate === today ? lic.aiUsed : 0;
-  if (usedToday >= lic.aiQuota) {
-    return jsonResp(false, { error: 'Kuota AI harian tercapai (' + lic.aiQuota + '/hari). Coba lagi besok atau impor via Excel/CSV.' });
+  const rawBase64 = String(req.base64 || '');
+  const cleanB64 = rawBase64.indexOf(',') >= 0 ? rawBase64.split(',')[1] : rawBase64;
+  if (!cleanB64) return jsonResp(false, { error: 'Berkas kosong.' });
+  if (cleanB64.length > 5600000) {
+    return jsonResp(false, { error: 'Ukuran berkas terlalu besar (maksimal ~4 MB).' });
   }
 
   const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
@@ -544,9 +563,47 @@ function handleGeminiParseFile_(req) {
     return jsonResp(false, { error: 'GEMINI_API_KEY belum diatur di Script Properties server.' });
   }
 
-  const rawBase64 = String(req.base64 || '');
-  const cleanB64 = rawBase64.indexOf(',') >= 0 ? rawBase64.split(',')[1] : rawBase64;
-  if (!cleanB64) return jsonResp(false, { error: 'Berkas kosong.' });
+  const today = Utilities.formatDate(new Date(), LIC_CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  let rowNum = 0;
+  let reservedUsed = 0;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    return jsonResp(false, { error: 'Server sibuk, coba beberapa saat lagi.' });
+  }
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
+    const lic = sh ? findLicenseRow_(sh, code) : null;
+    const activeDevices = lic ? parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, Date.now()) : [];
+    const isDeviceAllowed = activeDevices.some(function (d) { return d.id === deviceId; });
+    if (!lic || lic.status !== 'AKTIF' || isExpired_(lic.expired) || !isDeviceAllowed) {
+      return jsonResp(false, { error: 'Lisensi tidak aktif atau tidak terdaftar pada perangkat ini.' });
+    }
+    const usedToday = lic.aiLastDate === today ? lic.aiUsed : 0;
+    if (usedToday >= lic.aiQuota) {
+      return jsonResp(false, { error: 'Kuota AI harian tercapai (' + lic.aiQuota + '/hari). Coba lagi besok atau impor via Excel/CSV.' });
+    }
+    rowNum = lic.rowNum;
+    reservedUsed = usedToday + 1;
+    sh.getRange(rowNum, 8).setValue(reservedUsed);
+    sh.getRange(rowNum, 9).setValue(today);
+  } finally {
+    lock.releaseLock();
+  }
+
+  const refundAiQuota_ = function () {
+    const refundLock = LockService.getScriptLock();
+    if (!refundLock.tryLock(5000)) return;
+    try {
+      const sh2 = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LIC_CONFIG.SHEET_LISENSI);
+      if (sh2 && rowNum > 0) {
+        const curUsed = Number(sh2.getRange(rowNum, 8).getValue()) || 0;
+        if (curUsed > 0) sh2.getRange(rowNum, 8).setValue(curUsed - 1);
+      }
+    } catch (e) {} finally {
+      refundLock.releaseLock();
+    }
+  };
 
   const mode = req.mode === 'siswa' ? 'siswa' : 'nilai';
   const promptText = mode === 'siswa'
@@ -558,31 +615,36 @@ function handleGeminiParseFile_(req) {
     contents: [{
       parts: [
         { text: promptText },
-        { inline_data: { mime_type: req.mimeType || 'image/jpeg', data: cleanB64 } }
+        { inline_data: { mime_type: mimeType, data: cleanB64 } }
       ]
     }],
     generationConfig: { temperature: 0.1 }
   };
 
-  const resp = UrlFetchApp.fetch(endpoint, {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
-  });
-  const body = JSON.parse(resp.getContentText() || '{}');
-  if (resp.getResponseCode() >= 400) {
-    return jsonResp(false, { error: (body.error && body.error.message) || 'Gagal memproses Gemini API.' });
+  try {
+    const resp = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    const body = JSON.parse(resp.getContentText() || '{}');
+    if (resp.getResponseCode() >= 400) {
+      refundAiQuota_();
+      return jsonResp(false, { error: (body.error && body.error.message) || 'Gagal memproses Gemini API.' });
+    }
+
+    const textOut = (((body.candidates || [])[0] || {}).content && body.candidates[0].content.parts && body.candidates[0].content.parts[0] && body.candidates[0].content.parts[0].text) || '[]';
+    const cleaned = textOut.replace(/```json|```/gi, '').trim();
+    const sIdx = cleaned.indexOf('[');
+    const eIdx = cleaned.lastIndexOf(']');
+    const jsonSlice = (sIdx >= 0 && eIdx > sIdx) ? cleaned.slice(sIdx, eIdx + 1) : cleaned;
+    const rows = JSON.parse(jsonSlice);
+    return jsonResp(true, { rows: Array.isArray(rows) ? rows : [] });
+  } catch (err) {
+    refundAiQuota_();
+    return jsonResp(false, { error: 'Gagal membaca hasil AI dari berkas tersebut. Coba foto lebih jelas atau impor Excel/CSV.' });
   }
-
-  const textOut = (((body.candidates || [])[0] || {}).content && body.candidates[0].content.parts && body.candidates[0].content.parts[0] && body.candidates[0].content.parts[0].text) || '[]';
-  const cleaned = textOut.replace(/```json|```/gi, '').trim();
-  const rows = JSON.parse(cleaned);
-
-  sh.getRange(lic.rowNum, 8).setValue(usedToday + 1);
-  sh.getRange(lic.rowNum, 9).setValue(today);
-
-  return jsonResp(true, { rows: Array.isArray(rows) ? rows : [] });
 }
 
 function handleUpdateReleaseConfig_(req) {

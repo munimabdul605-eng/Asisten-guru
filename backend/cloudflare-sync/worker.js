@@ -4,9 +4,10 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization'
 };
 
-const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_DATA_BLOB_LEN = 1500000;
 const MAX_PHOTO_BLOB_LEN = 524288;
+const MAX_REQUEST_BYTES = 2200000;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -36,7 +37,12 @@ function randomTokenHex(byteLen = 32) {
 
 async function readJsonBody(request) {
   try {
+    const contentLen = Number(request.headers.get('Content-Length') || 0);
+    if (Number.isFinite(contentLen) && contentLen > MAX_REQUEST_BYTES) {
+      return null;
+    }
     const text = await request.text();
+    if (text.length > MAX_REQUEST_BYTES) return null;
     return text ? JSON.parse(text) : {};
   } catch (e) {
     return null;
@@ -104,6 +110,9 @@ export default {
       if (!licenseCode || !deviceId) {
         return json({ ok: false, error: 'Kode lisensi dan ID perangkat wajib diisi.' }, 400);
       }
+      if (!/^[A-Z0-9_-]{4,48}$/.test(licenseCode)) {
+        return json({ ok: false, error: 'Format kode lisensi tidak valid.' }, 400);
+      }
       if (!env.LICENSE_SERVER_URL) {
         return json({ ok: false, error: 'LICENSE_SERVER_URL belum dikonfigurasi pada server.' }, 500);
       }
@@ -148,6 +157,18 @@ export default {
       )
         .bind(licenseCode, now, deviceId)
         .run();
+
+      if (Array.isArray(verJson.activeDeviceIds) && verJson.activeDeviceIds.length > 0) {
+        const cleanIds = verJson.activeDeviceIds.map((id) => String(id || '').trim()).filter(Boolean);
+        if (cleanIds.length > 0) {
+          const placeholders = cleanIds.map(() => '?').join(', ');
+          await env.DB.prepare(
+            `DELETE FROM sync_tokens WHERE license_code = ? AND device_id NOT IN (${placeholders})`
+          )
+            .bind(licenseCode, ...cleanIds)
+            .run();
+        }
+      }
 
       await env.DB.prepare(
         'INSERT INTO sync_tokens (token_hash, license_code, device_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)'
@@ -228,7 +249,7 @@ export default {
       }
 
       const baseRev = Number(body.baseRev);
-      const updatedAt = Number(body.updatedAt) || Date.now();
+      const updatedAt = Date.now();
       const payloadHash = String(body.payloadHash || '');
       const dataBlob = body.dataBlob;
       const photoUpdated = Boolean(body.photoUpdated);

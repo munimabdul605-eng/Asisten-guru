@@ -2390,6 +2390,137 @@
     }
 
 
+    /* ===== TERA-STYLE CATEGORIZED SETTINGS ===== */
+    .set-shell {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .set-group-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-sub);
+      padding: 0 6px;
+    }
+    .set-menu-tray {
+      border-radius: 24px;
+      background: var(--muted-bg);
+      border: 1px solid var(--border);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .set-menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-radius: 18px;
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text-main);
+      transition: background-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .set-menu-item:active { transform: scale(0.99); }
+    .set-menu-ic {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .set-menu-text { min-width: 0; flex: 1; }
+    .set-menu-text strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .set-menu-text span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .set-subhead {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .set-back-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .set-back-btn:active { transform: scale(0.95); }
+    .set-card-tray {
+      border-radius: 24px;
+      background: var(--muted-bg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .set-inner-card {
+      border-radius: 18px;
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .set-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .set-role-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .set-ta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 519px) {
+      .set-form-grid { grid-template-columns: minmax(0, 1fr); }
+      .set-ta-row { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 420px) {
+      .set-role-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
     /* ===== CUSTOM BOTTOM-SHEET SELECT PICKER (NO DEFAULT OS POPUP) ===== */
     select.ed-select {
       appearance: none !important;
@@ -3589,7 +3720,7 @@
           <div class="aether-logo-mark" style="width:40px;height:40px;"><img src="./logo.png" alt="Logo Asisten Guru" /></div>
           <div>
             <div id="licTitle" style="font-size:16px;font-weight:800;">Aktivasi Lisensi Asisten Guru</div>
-            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.35</span> &middot; Offline-First</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.36</span> &middot; Offline-First</div>
           </div>
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:var(--muted-bg);font-size:11px;color:var(--text-sub);display:flex;flex-direction:column;gap:4px;">
@@ -3632,7 +3763,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.35';
+    const APP_VERSION = '1.0.36';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
@@ -5786,8 +5917,7 @@
       try {
         const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
         if (savedView && VALID_APP_VIEWS.includes(savedView)) state.view = savedView;
-        const savedSetTab = localStorage.getItem(SETTINGS_TAB_KEY);
-        if (savedSetTab && ['profil', 'penilaian', 'lisensi'].includes(savedSetTab)) state.settingsTab = savedSetTab;
+        state.settingsSection = null;
         raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const saved = JSON.parse(raw);
@@ -6550,6 +6680,7 @@
       stopQrScanner();
       hideToastImmediate();
       if (['beranda', 'absen', 'nilai', 'jurnal', 'rekap', 'rapor', 'tabungan'].includes(state.view)) state.prevView = state.view;
+      if (nextView === 'pengaturan' && state.view !== 'pengaturan') state.settingsSection = null;
       state.view = nextView;
       try {
         if (VALID_APP_VIEWS.includes(nextView)) localStorage.setItem(ACTIVE_VIEW_KEY, nextView);
@@ -6613,7 +6744,12 @@
       const totalTab = state.students.reduce((acc, s) => acc + getStudentSaldo(s), 0);
       const totalRekap = state.rekapAbsensi.length + state.rekapNilai.length;
       const totalJurnal = (state.jurnalLogs || []).length + (state.studentNotes || []).length;
-      const studentLbl = String(state.settings.studentLabel || 'Siswa').trim() || 'Siswa';
+      const studentLbl = getStudentLabel();
+      const noteCats = Array.from(new Set([
+        ...getJurnalNoteCategories(),
+        ...(Array.isArray(state.studentNotes) ? state.studentNotes.map(n => n && n.kategori).filter(Boolean) : [])
+      ]));
+      if (jf.kategori && jf.kategori !== 'Semua' && !noteCats.includes(jf.kategori)) jf.kategori = 'Semua';
 
       const featureCards = [
         {
@@ -7252,12 +7388,20 @@
       ['var(--butter-card)', 'var(--butter-text)']
     ];
 
+    function isPaudRole() {
+      return Boolean(state && state.settings && state.settings.role === 'paud');
+    }
+
     function getDefaultScoreForMode(mode) {
       return (mode === 'likert' || mode === 'kualitatif') ? 3 : 80;
     }
 
-    function normalizeRubricMode(mode) {
-      if (mode === 'likert' || mode === 'kualitatif') return mode;
+    function normalizeRubricMode(mode, rubricKey = '') {
+      if (mode === 'likert') return 'likert';
+      if (mode === 'kualitatif') {
+        if (isPaudRole()) return 'kualitatif';
+        return rubricKey === 'tugas' ? 'angka' : 'likert';
+      }
       return 'angka';
     }
 
@@ -7275,7 +7419,23 @@
           return;
         }
         if (!String(rb.label || '').trim()) rb.label = DEFAULT_RUBRIC_LABELS[key] || key;
-        rb.mode = normalizeRubricMode(rb.mode);
+        const prevMode = rb.mode;
+        rb.mode = normalizeRubricMode(rb.mode, key);
+        if (prevMode === 'kualitatif' && rb.mode === 'angka') {
+          const convMap = (m) => {
+            if (!m || typeof m !== 'object') return;
+            Object.keys(m).forEach(sid => {
+              if (m[sid] && typeof m[sid] === 'object' && m[sid][key] !== undefined) {
+                const raw = Number(m[sid][key]);
+                if (Number.isFinite(raw) && raw >= 1 && raw <= 4) m[sid][key] = raw * 25;
+              }
+            });
+          };
+          convMap(state.dailyScores);
+          if (state.dailyScoresByScope && typeof state.dailyScoresByScope === 'object') {
+            Object.values(state.dailyScoresByScope).forEach(convMap);
+          }
+        }
         if (!Array.isArray(rb.indicators) || rb.indicators.length === 0) rb.indicators = ['Indikator 1'];
       });
       return state.rubrics;
@@ -7286,7 +7446,7 @@
       return Object.entries(rbs).map(([key, rb], idx) => ({
         key,
         label: String(rb.label || DEFAULT_RUBRIC_LABELS[key] || key).trim() || key,
-        mode: normalizeRubricMode(rb.mode),
+        mode: normalizeRubricMode(rb.mode, key),
         indicators: rb.indicators,
         palette: RUBRIC_PALETTE[idx % RUBRIC_PALETTE.length]
       }));
@@ -7315,6 +7475,7 @@
     }
 
     function openAddRubricModal() {
+      const showPaud = isPaudRole();
       openModal(`
         <div class="sec-head" style="margin-bottom:12px;">
           <div style="font-size:15px;font-weight:800;">Tambah Rubrik Penilaian Baru</div>
@@ -7325,9 +7486,9 @@
           <div>
             <label class="field-label">Skala Penilaian</label>
             <select id="newRbMode" class="ed-select">
-              <option value="angka">Angka (0 - 100)</option>
+              <option value="angka"${!showPaud ? ' selected' : ''}>Angka (0 - 100)</option>
               <option value="likert">Likert (1 - 4)</option>
-              <option value="kualitatif">Kualitatif PAUD/TPA (BB - MB - BSH - BSB)</option>
+              ${showPaud ? '<option value="kualitatif" selected>Kualitatif PAUD (BB - MB - BSH - BSB)</option>' : ''}
             </select>
           </div>
           <div><label class="field-label">Indikator Awal</label><input id="newRbInd" type="text" placeholder="Misal: Ketepatan &amp; Kerapian" class="ed-input"/></div>
@@ -7364,15 +7525,17 @@
     function renderRubricCard(rb, totalCount) {
       const [bgVar, txtVar] = rb.palette;
       const key = rb.key;
+      const showPaud = isPaudRole();
+      const btnPad = showPaud ? 'padding:4px 7px;font-size:10.5px;' : 'padding:4px 9px;font-size:11px;';
       return `
         <div class="panel" style="background:${bgVar};border:none;">
           <div class="sec-head" style="margin-bottom:0;gap:6px;flex-wrap:wrap;">
             <input type="text" data-rb-name="${escapeHtml(key)}" value="${escapeHtml(rb.label)}" aria-label="Nama rubrik" class="rb-name-inp ed-input" style="flex:1;min-width:110px;padding:5px 9px;font-size:13px;font-weight:800;color:${txtVar};background:rgba(255,255,255,0.65);border-color:transparent;"/>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-              <div class="seg-bar" style="grid-template-columns:repeat(3,1fr);padding:3px;background:var(--sheet-bg);">
-                <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="likert" class="rb-mode-btn seg-btn ${rb.mode === 'likert' ? 'active' : ''}" style="padding:4px 7px;font-size:10.5px;">Likert</button>
-                <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="kualitatif" class="rb-mode-btn seg-btn ${rb.mode === 'kualitatif' ? 'active' : ''}" style="padding:4px 7px;font-size:10.5px;">PAUD</button>
-                <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="angka" class="rb-mode-btn seg-btn ${rb.mode === 'angka' ? 'active' : ''}" style="padding:4px 7px;font-size:10.5px;">Angka</button>
+              <div class="seg-bar" style="grid-template-columns:${showPaud ? 'repeat(3,1fr)' : '1fr 1fr'};padding:3px;background:var(--sheet-bg);">
+                <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="likert" class="rb-mode-btn seg-btn ${rb.mode === 'likert' ? 'active' : ''}" style="${btnPad}">Likert</button>
+                ${showPaud ? `<button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="kualitatif" class="rb-mode-btn seg-btn ${rb.mode === 'kualitatif' ? 'active' : ''}" style="${btnPad}">PAUD</button>` : ''}
+                <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="angka" class="rb-mode-btn seg-btn ${rb.mode === 'angka' ? 'active' : ''}" style="${btnPad}">Angka</button>
               </div>
               ${totalCount > 1 ? `<button type="button" data-rb-remove="${escapeHtml(key)}" title="Hapus rubrik ini" class="rb-remove-btn icon-circle" style="width:28px;height:28px;font-size:15px;background:var(--sheet-bg);color:var(--danger-text);">&times;</button>` : ''}
             </div>
@@ -7432,7 +7595,7 @@
         <div class="bottom-split">
           <div class="panel nilai-panel">
             <div class="sec-head" style="margin-bottom:0;">
-              <span class="sec-title">Tabel Instrumen Penilaian Siswa</span>
+              <span class="sec-title">Tabel Instrumen Penilaian ${escapeHtml(getStudentLabel())}</span>
             </div>
             <div class="ed-table-wrap nilai-table-wrap">
               <table class="ed-table nilai-table"${rubricList.length > 3 ? ` style="min-width:${120 + rubricList.length * 64}px;"` : ''}>
@@ -7490,7 +7653,13 @@
     }
 
     // ==================== TAB JURNAL MENGAJAR & CATATAN PERKEMBANGAN ====================
-    const JURNAL_NOTE_CATEGORIES = ['Akademik', 'Sikap/Perilaku', 'Hafalan/Target', 'Anekdot PAUD', 'Komunikasi Ortu'];
+    function getJurnalNoteCategories() {
+      const role = (state && state.settings && state.settings.role) || 'sd';
+      if (role === 'paud') return ['Anekdot PAUD', 'Perkembangan Motorik/Kognitif', 'Sikap/Perilaku', 'Komunikasi Ortu'];
+      if (role === 'tpa') return ['Hafalan/Setoran', 'Akademik/Diniyah', 'Sikap/Adab', 'Komunikasi Ortu'];
+      if (role === 'bimbel') return ['Progres Belajar', 'Target/Tryout', 'Kedisiplinan', 'Komunikasi Ortu'];
+      return ['Akademik', 'Sikap/Perilaku', 'Prestasi/Bimbingan', 'Komunikasi Ortu'];
+    }
 
     function renderJurnal() {
       const tab = state.jurnalTab === 'catatan' ? 'catatan' : 'mengajar';
@@ -7501,7 +7670,12 @@
       const activeKelas = kelasOpts.includes(jf.kelas) ? jf.kelas : 'Semua Kelas';
       jf.kelas = activeKelas;
       const q = String(jf.search || '').trim().toLowerCase();
-      const studentLbl = String(state.settings.studentLabel || 'Siswa').trim() || 'Siswa';
+      const studentLbl = getStudentLabel();
+      const noteCats = Array.from(new Set([
+        ...getJurnalNoteCategories(),
+        ...(Array.isArray(state.studentNotes) ? state.studentNotes.map(n => n && n.kategori).filter(Boolean) : [])
+      ]));
+      if (jf.kategori && jf.kategori !== 'Semua' && !noteCats.includes(jf.kategori)) jf.kategori = 'Semua';
       const studentMap = new Map((state.students || []).map(s => [s.id, s]));
 
       const logs = (Array.isArray(state.jurnalLogs) ? state.jurnalLogs : []).filter(j => {
@@ -7538,7 +7712,7 @@
           ${tab === 'catatan' ? `
             <select id="jurnalKategori" class="ed-select">
               <option value="Semua" ${jf.kategori === 'Semua' ? 'selected' : ''}>Semua Kategori</option>
-              ${JURNAL_NOTE_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${jf.kategori === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              ${noteCats.map(c => `<option value="${escapeHtml(c)}" ${jf.kategori === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
             </select>
           ` : ''}
           <input id="jurnalSearch" type="search" value="${escapeHtml(jf.search || '')}" placeholder="${tab === 'mengajar' ? 'Cari materi / mapel / kegiatan...' : `Cari ${escapeHtml(studentLbl.toLowerCase())} / isi catatan...`}" class="ed-input"/>
@@ -7556,7 +7730,7 @@
 
         <div class="panel">
           <div class="sec-head" style="margin-bottom:0;">
-            <span class="sec-title">${tab === 'mengajar' ? 'Daftar Jurnal Mengajar' : `Catatan Anekdot & Perkembangan ${escapeHtml(studentLbl)}`}</span>
+            <span class="sec-title">${tab === 'mengajar' ? 'Daftar Jurnal Mengajar' : (isPaudRole() ? `Catatan Anekdot & Perkembangan ${escapeHtml(studentLbl)}` : `Catatan Perkembangan ${escapeHtml(studentLbl)}`)}</span>
             <span class="sec-meta">${tab === 'mengajar' ? logs.length : notes.length} catatan</span>
           </div>
           ${(tab === 'mengajar' ? logs.length : notes.length) === 0 ? `
@@ -11920,28 +12094,222 @@
     }
 
     function renderPengaturan() {
-      state.settingsTab = state.settingsTab || 'profil';
-      const activeTab = state.settingsTab;
+      const validSections = ['identitas', 'lembaga', 'kop', 'penilaian', 'kelasMapel', 'data'];
+      const activeSection = validSections.includes(state.settingsSection) ? state.settingsSection : null;
+      state.settingsSection = activeSection;
       const st = state.settings;
-      const w = st.weights;
-      const sumW = w.tugas + w.sikap + w.keterampilan + w.uts + w.uas;
+      const roleObj = ROLE_PRESETS[st.role] || ROLE_PRESETS.sd;
+      const stuLbl = getStudentLabel();
+      const idLbl = getIdLabel();
+      const kopMode = st.kopMode === 'banner' ? 'banner' : 'text';
+      const kopPresetKey = KOP_PRESETS[st.kopPreset] ? st.kopPreset : 'sederhana';
+      const kopPresetObj = KOP_PRESETS[kopPresetKey];
+      const activeComps = getActiveWeightComponents();
+      const sumW = getActiveWeightSum();
+      const managedClasses = getManagedClasses();
+      const lic = getLicenseState();
+      const cm = getCloudSyncMeta();
 
-      const tabsHtml = `
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
-          <button type="button" data-set-tab="profil" class="set-tab-btn ${activeTab === 'profil' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 16px;font-size:12.5px;">Profil &amp; Sekolah</button>
-          <button type="button" data-set-tab="penilaian" class="set-tab-btn ${activeTab === 'penilaian' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 16px;font-size:12.5px;">Penilaian &amp; Mapel</button>
-          <button type="button" data-set-tab="lisensi" class="set-tab-btn ${activeTab === 'lisensi' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 16px;font-size:12.5px;">Lisensi &amp; Backup</button>
+      const chevSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>';
+      const backSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
+
+      if (!activeSection) {
+        const identitasSummary = [st.teacherName || 'Guru Belum Diatur', st.schoolName || 'Sekolah Belum Diatur', `${st.className || 'Semua Kelas'} · ${st.semester || 'Ganjil'}`].join(' · ');
+        const lembagaSummary = `${roleObj.label} · ${stuLbl} / ${idLbl}`;
+        const kopSummary = `${kopMode === 'banner' ? 'Gambar Kop Jadi' : kopPresetObj.label} · ${st.showPrincipalSig !== false ? 'Dengan TTD Pimpinan' : 'Tanpa TTD Pimpinan'}`;
+        const penilaianSummary = `KKTP ${numOr(st.kktp, 75)} · ${activeComps.length} komponen (${sumW}%)`;
+        const kelasMapelSummary = `${managedClasses.length} kelas · ${(st.mapel || []).length} mapel aktif`;
+        const syncStatusTxt = { synced: 'Cloud Tersinkron', syncing: 'Menyinkronkan...', offline: 'Antre Lokal', error: 'Perlu Sinkron Ulang', idle: lic.active ? 'Siap Sinkron' : 'Lokal Saja' }[cm.status] || 'Lokal Saja';
+        const dataSummary = `${lic.active ? 'Lisensi Aktif' : 'Offline Lokal'} · ${syncStatusTxt} · v${APP_VERSION}`;
+
+        const teachingItems = [
+          {
+            id: 'identitas', title: 'Profil Guru & Lembaga', summary: identitasSummary,
+            bg: 'var(--sky-card)', fg: 'var(--sky-text)',
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+          },
+          {
+            id: 'lembaga', title: 'Mode & Jenjang Lembaga', summary: lembagaSummary,
+            bg: 'var(--lavender-card)', fg: 'var(--lavender-text)',
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-4h6v4"/></svg>'
+          },
+          {
+            id: 'kop', title: 'Kop Surat & Pengesahan', summary: kopSummary,
+            bg: 'var(--mint-card)', fg: 'var(--mint-text)',
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg>'
+          },
+          {
+            id: 'penilaian', title: 'KKTP & Bobot Rapor', summary: penilaianSummary,
+            bg: 'var(--butter-card)', fg: 'var(--butter-text)',
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>'
+          },
+          {
+            id: 'kelasMapel', title: 'Kelas Ajar & Mata Pelajaran', summary: kelasMapelSummary,
+            bg: 'var(--sky-card)', fg: 'var(--sky-text)',
+            icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'
+          }
+        ];
+
+        return `
+          <div class="set-shell">
+            <div class="set-group-lbl">Lembaga &amp; Pengajaran</div>
+            <div class="set-menu-tray">
+              ${teachingItems.map(it => `
+                <button type="button" data-set-section="${it.id}" class="set-menu-item">
+                  <span class="set-menu-ic" style="background:${it.bg};color:${it.fg};">${it.icon}</span>
+                  <div class="set-menu-text">
+                    <strong>${escapeHtml(it.title)}</strong>
+                    <span>${escapeHtml(it.summary)}</span>
+                  </div>
+                  ${chevSvg}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="set-group-lbl">Sistem, Lisensi &amp; Data</div>
+            <div class="set-menu-tray">
+              <button type="button" data-set-section="data" class="set-menu-item">
+                <span class="set-menu-ic" style="background:var(--lavender-card);color:var(--lavender-text);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                </span>
+                <div class="set-menu-text">
+                  <strong>Lisensi, Cloud Sync &amp; Backup</strong>
+                  <span>${escapeHtml(dataSummary)}</span>
+                </div>
+                ${chevSvg}
+              </button>
+            </div>
+
+            <div style="text-align:center;padding:4px 0 8px;font-size:12px;color:var(--text-sub);">
+              Asisten Guru v${APP_VERSION} &middot; <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="color:var(--text-sub);text-decoration:underline;font-weight:600;">Kebijakan Privasi</a>
+            </div>
+          </div>
+        `;
+      }
+
+      const sectionTitles = {
+        identitas: 'Profil Guru & Lembaga',
+        lembaga: 'Mode & Jenjang Lembaga',
+        kop: 'Kop Surat & Pengesahan',
+        penilaian: 'KKTP & Bobot Rapor',
+        kelasMapel: 'Kelas Ajar & Mata Pelajaran',
+        data: 'Lisensi, Cloud Sync & Backup'
+      };
+      const subHeadHtml = `
+        <div class="set-subhead">
+          <button id="btnSetSectionBack" type="button" class="set-back-btn" aria-label="Kembali ke menu pengaturan" title="Kembali ke menu pengaturan">${backSvg}</button>
+          <div style="min-width:0;">
+            <div style="font-size:17px;font-weight:800;letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sectionTitles[activeSection] || 'Pengaturan')}</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">${escapeHtml(roleObj.label)}</div>
+          </div>
         </div>
       `;
 
-      if (activeTab === 'profil') {
+      if (activeSection === 'identitas') {
         const profShort = String(st.teacherName || '').trim().split(',')[0] || '';
         const profInitials = profShort
           ? (profShort.replace(/^(Ibu|Bpk\.?|Bapak)\s+/i, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'GR')
           : 'GR';
-        const kopMode = st.kopMode === 'banner' ? 'banner' : 'text';
-        const kopPresetKey = KOP_PRESETS[st.kopPreset] ? st.kopPreset : 'sederhana';
-        const kopPresetObj = KOP_PRESETS[kopPresetKey];
+        const rawPhoto = String(st.photoDataUrl || '').trim();
+        const validPhoto = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(rawPhoto) ? rawPhoto : '';
+        return `
+          <div class="set-shell">
+            ${subHeadHtml}
+            <div class="set-card-tray">
+              <div class="set-inner-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                    ${validPhoto
+                      ? `<img src="${escapeHtml(validPhoto)}" alt="Foto Guru" style="width:54px;height:54px;border-radius:16px;object-fit:cover;border:2px solid var(--sky-cta);flex-shrink:0;"/>`
+                      : `<div class="dark-sq" style="width:54px;height:54px;border-radius:16px;font-size:15px;flex-shrink:0;">${escapeHtml(profInitials)}</div>`
+                    }
+                    <div style="min-width:0;">
+                      <div style="font-size:13.5px;font-weight:800;">Foto Profil Pendidik</div>
+                      <div style="font-size:11.5px;color:var(--text-sub);">${validPhoto ? 'Foto tersimpan' : 'Belum diunggah'}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <label class="sky-btn btn-sm" style="cursor:pointer;">
+                      <input id="setPhotoInp" type="file" accept="image/*" class="hidden"/>
+                      ${validPhoto ? 'Ganti' : 'Unggah'}
+                    </label>
+                    ${validPhoto ? `<button id="btnDelPhoto" type="button" class="pill-btn btn-sm" style="color:var(--danger-text);border-color:var(--danger-bg);">Hapus</button>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="set-inner-card">
+                <div class="sec-title" style="margin:0;">Identitas Lembaga</div>
+                <div><label class="field-label">Nama Sekolah / Lembaga</label><input id="setSchool" type="text" value="${escapeHtml(st.schoolName)}" class="ed-input"/></div>
+                <div class="set-form-grid">
+                  <div><label class="field-label">NPSN / Kode (Opsional)</label><input id="setNpsn" type="text" value="${escapeHtml(st.npsn || '')}" placeholder="Contoh: 20212345" class="ed-input"/></div>
+                  <div><label class="field-label">Kota / Kabupaten</label><input id="setSchoolCity" type="text" value="${escapeHtml(st.schoolCity || '')}" placeholder="Contoh: Bandung" class="ed-input"/></div>
+                </div>
+                <div><label class="field-label">Alamat Singkat (Opsional)</label><input id="setSchoolAddr" type="text" value="${escapeHtml(st.schoolAddress || '')}" placeholder="Jl. Pendidikan No. 1..." class="ed-input"/></div>
+              </div>
+
+              <div class="set-inner-card">
+                <div class="sec-title" style="margin:0;">Pendidik &amp; Pimpinan</div>
+                <div class="set-form-grid">
+                  <div><label class="field-label">Nama Guru / Pendidik</label><input id="setTeacher" type="text" value="${escapeHtml(st.teacherName)}" class="ed-input"/></div>
+                  <div><label class="field-label">NIP / NUPTK / NIY Guru</label><input id="setTeacherNip" type="text" value="${escapeHtml(st.teacherNip || '')}" class="ed-input"/></div>
+                  <div><label class="field-label">Nama Pimpinan / Kepala</label><input id="setPrincipal" type="text" value="${escapeHtml(st.principalName || '')}" class="ed-input"/></div>
+                  <div><label class="field-label">NIP / NUPTK / NIY Pimpinan</label><input id="setPrincipalNip" type="text" value="${escapeHtml(st.principalNip || '')}" class="ed-input"/></div>
+                </div>
+              </div>
+
+              <div class="set-inner-card">
+                <div class="sec-title" style="margin:0;">Akademik &amp; Istilah Lembaga</div>
+                <div class="set-form-grid">
+                  <div><label class="field-label">Kelas / Kelompok Utama</label><input id="setClass" type="text" value="${escapeHtml(st.className)}" class="ed-input"/></div>
+                  <div>
+                    <label class="field-label">Semester Aktif</label>
+                    <select id="setSemester" class="ed-select">
+                      <option value="Ganjil" ${(st.semester || 'Ganjil') === 'Ganjil' ? 'selected' : ''}>Ganjil</option>
+                      <option value="Genap" ${st.semester === 'Genap' ? 'selected' : ''}>Genap</option>
+                    </select>
+                  </div>
+                  <div><label class="field-label">Tahun Ajaran</label><input id="setTA" type="text" value="${escapeHtml(st.tahunAjaran)}" class="ed-input"/></div>
+                  <div><label class="field-label">Label Peserta Didik</label><input id="setStudentLabel" type="text" value="${escapeHtml(st.studentLabel || 'Siswa')}" placeholder="Siswa / Santri / Peserta" class="ed-input"/></div>
+                </div>
+                <div><label class="field-label">Label Nomor Induk</label><input id="setIdLabel" type="text" value="${escapeHtml(st.idLabel || 'NISN')}" placeholder="NISN / NIS / ID" class="ed-input"/></div>
+              </div>
+
+              <button id="btnSaveSettings" type="button" class="dark-pill" style="width:100%;">Simpan Perubahan</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (activeSection === 'lembaga') {
+        return `
+          <div class="set-shell">
+            ${subHeadHtml}
+            <div class="set-card-tray">
+              <div class="set-inner-card">
+                <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Pilih mode yang sesuai agar mapel bawaan, label peserta didik (${escapeHtml(stuLbl)}), template kop surat, serta jenis penilaian otomatis menyesuaikan konteks lembaga Anda.</div>
+                <div class="set-role-grid">
+                  ${Object.entries(ROLE_PRESETS).map(([rk, rp]) => {
+                    const isAct = st.role === rk;
+                    return `
+                      <button type="button" data-role-opt="${escapeHtml(rk)}" class="role-opt-btn" style="text-align:left;padding:13px;border-radius:16px;font-family:inherit;cursor:pointer;border:2px solid ${isAct ? 'var(--shell-dark)' : 'var(--border)'};background:${isAct ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);display:flex;flex-direction:column;gap:4px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                          <span style="font-size:13px;font-weight:800;">${escapeHtml(rp.label)}</span>
+                          ${isAct ? '<span class="pred-badge pred-A" style="padding:2px 8px;font-size:10px;">Aktif</span>' : ''}
+                        </div>
+                        <div style="font-size:11px;color:var(--text-sub);line-height:1.35;">${escapeHtml(rp.shortSub || rp.school || '')}</div>
+                        <div style="font-size:10.5px;color:var(--text-muted);font-weight:700;margin-top:2px;">${escapeHtml(rp.studentLabel)} · ${escapeHtml(rp.idLabel)} · ${rp.mapel.length} mapel</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (activeSection === 'kop') {
         const idLabelChoices = [
           { val: 'NIP.', text: 'NIP.' },
           { val: 'NUPTK.', text: 'NUPTK.' },
@@ -11953,63 +12321,19 @@
           return `<select id="${id}" class="ed-select">${idLabelChoices.map(o => `<option value="${escapeHtml(o.val)}" ${o.val === val ? 'selected' : ''}>${escapeHtml(o.text)}</option>`).join('')}</select>`;
         };
         return `
-          ${tabsHtml}
-          <div class="hero-split profil-split">
-            <div class="panel">
-              <div class="sec-title">Identitas Sekolah &amp; Profil Guru</div>
-              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-                ${st.photoDataUrl
-                  ? `<img src="${st.photoDataUrl}" alt="Foto Guru" style="width:62px;height:62px;border-radius:18px;object-fit:cover;border:2px solid var(--sky-cta);"/>`
-                  : `<div class="dark-sq" style="width:62px;height:62px;border-radius:18px;font-size:16px;">${escapeHtml(profInitials)}</div>`
-                }
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                  <label class="sky-btn" style="padding:8px 14px;font-size:11.5px;cursor:pointer;">
-                    <input id="setPhotoInp" type="file" accept="image/*" class="hidden"/>
-                    Unggah Foto Profil Guru
-                  </label>
-                  ${st.photoDataUrl ? `<button id="btnDelPhoto" type="button" class="pill-btn" style="padding:7px 12px;font-size:11.5px;color:var(--danger-text);border-color:var(--danger-bg);">Hapus Foto</button>` : ''}
-                </div>
-              </div>
-
-              <div><label class="field-label">Nama Sekolah</label><input id="setSchool" type="text" value="${escapeHtml(st.schoolName)}" class="ed-input"/></div>
-              <div class="g2">
-                <div><label class="field-label">NPSN (Opsional)</label><input id="setNpsn" type="text" value="${escapeHtml(st.npsn || '')}" placeholder="Contoh: 20212345" class="ed-input"/></div>
-                <div><label class="field-label">Kota / Kabupaten</label><input id="setSchoolCity" type="text" value="${escapeHtml(st.schoolCity || '')}" placeholder="Contoh: Bandung" class="ed-input"/></div>
-              </div>
-              <div><label class="field-label">Alamat Singkat Sekolah (Opsional)</label><input id="setSchoolAddr" type="text" value="${escapeHtml(st.schoolAddress || '')}" placeholder="Jl. Pendidikan No. 1..." class="ed-input"/></div>
-              <div class="g2">
-                <div><label class="field-label">Nama Guru / Wali Kelas</label><input id="setTeacher" type="text" value="${escapeHtml(st.teacherName)}" class="ed-input"/></div>
-                <div><label class="field-label">NIP / NUPTK / NIY Guru (Opsional)</label><input id="setTeacherNip" type="text" value="${escapeHtml(st.teacherNip || '')}" class="ed-input"/></div>
-              </div>
-              <div class="g2">
-                <div><label class="field-label">Nama Pimpinan / Kepala (Opsional)</label><input id="setPrincipal" type="text" value="${escapeHtml(st.principalName || '')}" class="ed-input"/></div>
-                <div><label class="field-label">NIP / NUPTK / NIY Pimpinan (Opsional)</label><input id="setPrincipalNip" type="text" value="${escapeHtml(st.principalNip || '')}" class="ed-input"/></div>
-              </div>
-              <div class="g2">
-                <div><label class="field-label">Kelas / Kelompok Utama</label><input id="setClass" type="text" value="${escapeHtml(st.className)}" class="ed-input"/></div>
-                <div>
-                  <label class="field-label">Semester Aktif</label>
-                  <select id="setSemester" class="ed-select">
-                    <option value="Ganjil" ${(st.semester || 'Ganjil') === 'Ganjil' ? 'selected' : ''}>Ganjil</option>
-                    <option value="Genap" ${st.semester === 'Genap' ? 'selected' : ''}>Genap</option>
-                  </select>
-                </div>
-              </div>
-              <div class="g3">
-                <div><label class="field-label">Tahun Ajaran</label><input id="setTA" type="text" value="${escapeHtml(st.tahunAjaran)}" class="ed-input"/></div>
-                <div><label class="field-label">Label Peserta Didik</label><input id="setStudentLabel" type="text" value="${escapeHtml(st.studentLabel || 'Siswa')}" placeholder="Siswa / Santri / Peserta" class="ed-input"/></div>
-                <div><label class="field-label">Label No. Induk</label><input id="setIdLabel" type="text" value="${escapeHtml(st.idLabel || 'NISN')}" placeholder="NISN / NIS / ID" class="ed-input"/></div>
-              </div>
-            </div>
-
-            <div class="settings-col">
-              <div class="panel">
-                <div class="sec-title">Kop Surat &amp; Pengesahan Laporan</div>
+          <div class="set-shell">
+            ${subHeadHtml}
+            <div class="set-card-tray">
+              <div class="set-inner-card">
+                <div class="sec-title" style="margin:0;">Pratinjau Kop Laporan</div>
                 <div id="kopLivePreview">${renderKopPreviewHtml(st)}</div>
                 <div class="g2">
-                  <button type="button" data-kop-mode="text" class="kop-mode-btn ${kopMode === 'text' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 12px;font-size:12px;">Teks &amp; Logo</button>
-                  <button type="button" data-kop-mode="banner" class="kop-mode-btn ${kopMode === 'banner' ? 'dark-pill' : 'pill-btn'}" style="padding:9px 12px;font-size:12px;">Gambar Kop Jadi</button>
+                  <button type="button" data-kop-mode="text" class="kop-mode-btn ${kopMode === 'text' ? 'dark-pill' : 'pill-btn'}" style="font-size:12px;">Teks &amp; Logo</button>
+                  <button type="button" data-kop-mode="banner" class="kop-mode-btn ${kopMode === 'banner' ? 'dark-pill' : 'pill-btn'}" style="font-size:12px;">Gambar Kop Jadi</button>
                 </div>
+              </div>
+
+              <div class="set-inner-card">
                 ${kopMode === 'text' ? `
                   <div>
                     <label class="field-label">Template Instansi</label>
@@ -12017,35 +12341,37 @@
                       ${Object.entries(KOP_PRESETS).map(([k, p]) => `<option value="${k}" ${k === kopPresetKey ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
                     </select>
                   </div>
-                  <div><label class="field-label">Baris Instansi 1 (Opsional)</label><input id="setKopHeader1" type="text" value="${escapeHtml(st.kopHeader1 || '')}" placeholder="${escapeHtml(kopPresetObj.h1Placeholder)}" class="ed-input"/></div>
-                  <div><label class="field-label">Baris Instansi 2 (Opsional)</label><input id="setKopHeader2" type="text" value="${escapeHtml(st.kopHeader2 || '')}" placeholder="${escapeHtml(kopPresetObj.h2Placeholder)}" class="ed-input"/></div>
+                  <div class="set-form-grid">
+                    <div><label class="field-label">Baris Instansi 1 (Opsional)</label><input id="setKopHeader1" type="text" value="${escapeHtml(st.kopHeader1 || '')}" placeholder="${escapeHtml(kopPresetObj.h1Placeholder)}" class="ed-input"/></div>
+                    <div><label class="field-label">Baris Instansi 2 (Opsional)</label><input id="setKopHeader2" type="text" value="${escapeHtml(st.kopHeader2 || '')}" placeholder="${escapeHtml(kopPresetObj.h2Placeholder)}" class="ed-input"/></div>
+                  </div>
                   <div><label class="field-label">Kontak / Identitas Tambahan (Opsional)</label><input id="setKopContact" type="text" value="${escapeHtml(st.kopContact || '')}" placeholder="Telp. (022) ... · Email: ... · NSM: ..." class="ed-input"/></div>
-                  <div class="g2" style="gap:10px;align-items:start;">
-                    <div class="panel-soft" style="padding:10px;gap:6px;">
+                  <div class="set-form-grid">
+                    <div class="panel-soft" style="padding:10px;gap:8px;">
                       <div class="field-label" style="margin:0;">Logo Kiri (Instansi)</div>
                       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                        ${st.kopLogoLeft ? `<img src="${st.kopLogoLeft}" alt="Logo Kiri" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);"/>` : ''}
-                        <label class="pill-btn" style="padding:6px 10px;font-size:11px;cursor:pointer;">
+                        ${st.kopLogoLeft ? `<img src="${escapeHtml(st.kopLogoLeft)}" alt="Logo Kiri" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);"/>` : ''}
+                        <label class="pill-btn btn-sm" style="cursor:pointer;">
                           <input id="setKopLogoLeft" type="file" accept="image/*" class="hidden"/>
                           ${st.kopLogoLeft ? 'Ganti' : 'Pilih Logo'}
                         </label>
-                        ${st.kopLogoLeft ? `<button id="btnDelKopLogoLeft" type="button" class="pill-btn" style="padding:6px 9px;font-size:11px;color:var(--danger-text);">Hapus</button>` : ''}
+                        ${st.kopLogoLeft ? `<button id="btnDelKopLogoLeft" type="button" class="pill-btn btn-sm" style="color:var(--danger-text);">Hapus</button>` : ''}
                       </div>
                     </div>
-                    <div class="panel-soft" style="padding:10px;gap:6px;">
+                    <div class="panel-soft" style="padding:10px;gap:8px;">
                       <div class="field-label" style="margin:0;">Logo Kanan (Sekolah)</div>
                       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                        ${st.kopLogoRight ? `<img src="${st.kopLogoRight}" alt="Logo Kanan" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);"/>` : ''}
-                        <label class="pill-btn" style="padding:6px 10px;font-size:11px;cursor:pointer;">
+                        ${st.kopLogoRight ? `<img src="${escapeHtml(st.kopLogoRight)}" alt="Logo Kanan" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);"/>` : ''}
+                        <label class="pill-btn btn-sm" style="cursor:pointer;">
                           <input id="setKopLogoRight" type="file" accept="image/*" class="hidden"/>
                           ${st.kopLogoRight ? 'Ganti' : 'Pilih Logo'}
                         </label>
-                        ${st.kopLogoRight ? `<button id="btnDelKopLogoRight" type="button" class="pill-btn" style="padding:6px 9px;font-size:11px;color:var(--danger-text);">Hapus</button>` : ''}
+                        ${st.kopLogoRight ? `<button id="btnDelKopLogoRight" type="button" class="pill-btn btn-sm" style="color:var(--danger-text);">Hapus</button>` : ''}
                       </div>
                     </div>
                   </div>
                 ` : `
-                  <div style="font-size:11.5px;color:var(--text-sub);line-height:1.45;">Unggah gambar kop surat lengkap sekolah (PNG/JPG memanjang). Dipakai di <strong>Laporan PDF</strong>; laporan Excel tetap memakai identitas teks agar kolom rapi.</div>
+                  <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Unggah gambar kop surat lengkap (PNG/JPG memanjang). Dipakai di <strong>Laporan PDF</strong>; Excel tetap memakai identitas teks agar kolom rapi.</div>
                   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                     <label class="sky-btn" style="padding:9px 14px;font-size:12px;cursor:pointer;">
                       <input id="setKopBannerInp" type="file" accept="image/*" class="hidden"/>
@@ -12054,193 +12380,187 @@
                     ${st.kopBannerDataUrl ? `<button id="btnDelKopBanner" type="button" class="pill-btn" style="padding:8px 12px;font-size:11.5px;color:var(--danger-text);border-color:var(--danger-bg);">Hapus Gambar Kop</button>` : ''}
                   </div>
                 `}
-                <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
-                  <div class="g2">
-                    <div><label class="field-label">Jabatan Pimpinan (TTD Kiri)</label><input id="setPrincipalTitle" type="text" value="${escapeHtml(st.principalTitle || '')}" placeholder="${escapeHtml(kopPresetObj.principalTitle)}" class="ed-input"/></div>
-                    <div><label class="field-label">Label ID Pimpinan</label>${renderIdSelect('setPrincipalIdLabel', st.principalIdLabel)}</div>
-                  </div>
-                  <div class="g2">
-                    <div><label class="field-label">Jabatan Guru (TTD Kanan)</label><input id="setTeacherTitle" type="text" value="${escapeHtml(st.teacherTitle || '')}" placeholder="${escapeHtml(kopPresetObj.teacherTitle)}" class="ed-input"/></div>
-                    <div><label class="field-label">Label ID Guru</label>${renderIdSelect('setTeacherIdLabel', st.teacherIdLabel)}</div>
-                  </div>
-                  <label class="rp-desc-toggle" style="margin-top:2px;">
-                    <input id="setShowPrincipalSig" type="checkbox" ${st.showPrincipalSig !== false ? 'checked' : ''} style="width:14px;height:14px;flex-shrink:0;accent-color:var(--sky-cta);"/>
-                    <span>Tampilkan Tanda Tangan Pimpinan / Kepala di Laporan PDF &amp; Excel</span>
-                  </label>
-                </div>
               </div>
 
-              <div class="panel">
-                <div class="sec-title">Preset Lembaga Pendidikan (${Object.keys(ROLE_PRESETS).length} Mode)</div>
-                <div class="g2" style="gap:8px;">
-                  ${Object.entries(ROLE_PRESETS).map(([rk, rp]) => `
-                    <button type="button" data-role-opt="${escapeHtml(rk)}" class="role-opt-btn" style="text-align:left;padding:11px 12px;border-radius:14px;font-family:inherit;cursor:pointer;border:2px solid ${st.role === rk ? 'var(--shell-dark)' : 'var(--border)'};background:${st.role === rk ? 'var(--sky-card)' : 'var(--muted-bg)'};color:var(--text-main);">
-                      <div style="font-size:12.5px;font-weight:800;">${escapeHtml(rp.label)}</div>
-                      <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">${escapeHtml(rp.shortSub || rp.school || '')}</div>
-                    </button>
-                  `).join('')}
+              <div class="set-inner-card">
+                <div class="sec-title" style="margin:0;">Pengesahan Tanda Tangan</div>
+                <div class="set-form-grid">
+                  <div><label class="field-label">Jabatan Pimpinan (TTD Kiri)</label><input id="setPrincipalTitle" type="text" value="${escapeHtml(st.principalTitle || '')}" placeholder="${escapeHtml(kopPresetObj.principalTitle)}" class="ed-input"/></div>
+                  <div><label class="field-label">Label ID Pimpinan</label>${renderIdSelect('setPrincipalIdLabel', st.principalIdLabel)}</div>
+                  <div><label class="field-label">Jabatan Guru (TTD Kanan)</label><input id="setTeacherTitle" type="text" value="${escapeHtml(st.teacherTitle || '')}" placeholder="${escapeHtml(kopPresetObj.teacherTitle)}" class="ed-input"/></div>
+                  <div><label class="field-label">Label ID Guru</label>${renderIdSelect('setTeacherIdLabel', st.teacherIdLabel)}</div>
                 </div>
+                <label class="rp-desc-toggle" style="margin-top:2px;">
+                  <input id="setShowPrincipalSig" type="checkbox" ${st.showPrincipalSig !== false ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;accent-color:var(--sky-cta);"/>
+                  <span>Tampilkan Tanda Tangan Pimpinan / Kepala di Laporan PDF &amp; Excel</span>
+                </label>
               </div>
-              <button id="btnSaveSettings" type="button" class="dark-pill" style="width:100%;padding:13px 22px;">Simpan Pengaturan</button>
+
+              <button id="btnSaveSettings" type="button" class="dark-pill" style="width:100%;">Simpan Pengaturan Kop</button>
             </div>
           </div>
         `;
       }
 
-      if (activeTab === 'penilaian') {
+      if (activeSection === 'penilaian') {
+        const hadirHints = {
+          murni: 'Hanya kehadiran penuh yang dihitung; Sakit, Izin, dan Alpa mengurangi nilai kehadiran di rapor.',
+          toleransi_50: 'Siswa yang Sakit atau Izin tetap mendapat setengah nilai kehadiran; Alpa bernilai nol.',
+          alpa_only: 'Sakit dan Izin tidak mengurangi nilai kehadiran; hanya Alpa (tanpa keterangan) yang memotong.'
+        };
         return `
-          ${tabsHtml}
-          <div class="hero-split penilaian-split">
-            <div class="panel">
-              <div class="sec-head" style="margin-bottom:0;">
-                <span class="sec-title">KKTP &amp; Bobot Nilai Rapor</span>
-              </div>
-              <div class="g2" style="gap:10px;align-items:start;">
-                <div><label class="field-label">KKTP</label><input id="setKktp" type="number" value="${st.kktp}" class="ed-input"/></div>
-                <div>
-                  <label class="field-label">Aturan Sakit &amp; Izin di Rapor</label>
-                  <select id="setHadirPolicy" class="ed-select">
-                    <option value="murni" ${(st.hadirPolicy || 'murni') === 'murni' ? 'selected' : ''}>Hanya Hadir yang Dihitung</option>
-                    <option value="toleransi_50" ${st.hadirPolicy === 'toleransi_50' ? 'selected' : ''}>Sakit &amp; Izin Dihitung Setengah</option>
-                    <option value="alpa_only" ${st.hadirPolicy === 'alpa_only' ? 'selected' : ''}>Cuma Alpa yang Mengurangi Nilai</option>
-                  </select>
+          <div class="set-shell">
+            ${subHeadHtml}
+            <div class="set-card-tray">
+              <div class="set-inner-card">
+                <div class="set-form-grid">
+                  <div><label class="field-label">KKTP Ketuntasan</label><input id="setKktp" type="number" value="${st.kktp}" class="ed-input"/></div>
+                  <div>
+                    <label class="field-label">Aturan Sakit &amp; Izin di Rapor</label>
+                    <select id="setHadirPolicy" class="ed-select">
+                      <option value="murni" ${(st.hadirPolicy || 'murni') === 'murni' ? 'selected' : ''}>Hanya Hadir yang Dihitung</option>
+                      <option value="toleransi_50" ${st.hadirPolicy === 'toleransi_50' ? 'selected' : ''}>Sakit &amp; Izin Dihitung Setengah</option>
+                      <option value="alpa_only" ${st.hadirPolicy === 'alpa_only' ? 'selected' : ''}>Cuma Alpa yang Mengurangi Nilai</option>
+                    </select>
+                  </div>
                 </div>
+                <div id="hadirPolicyHint" style="font-size:11.5px;color:var(--text-sub);line-height:1.45;">${hadirHints[st.hadirPolicy || 'murni'] || hadirHints.murni} <span style="opacity:.8;">(Laporan Rekap Absensi resmi tetap menghitung hadir penuh.)</span></div>
               </div>
-              <div id="hadirPolicyHint" style="font-size:11px;color:var(--text-sub);margin-top:-6px;line-height:1.4;">${{ murni: 'Hanya kehadiran penuh yang dihitung; Sakit, Izin, dan Alpa mengurangi nilai kehadiran di rapor.', toleransi_50: 'Siswa yang Sakit atau Izin tetap mendapat setengah nilai kehadiran; Alpa bernilai nol.', alpa_only: 'Sakit dan Izin tidak mengurangi nilai kehadiran; hanya Alpa (tanpa keterangan) yang memotong.' }[st.hadirPolicy || 'murni'] || 'Hanya kehadiran penuh yang dihitung; Sakit, Izin, dan Alpa mengurangi nilai kehadiran di rapor.'} <span style="opacity:.8;">(Laporan Rekap Absensi resmi tetap menghitung hadir penuh.)</span></div>
-              ${renderWeightConfigPanel()}
-            </div>
 
-            <div class="panel">
-              <div class="sec-title">Kelas Ajar &amp; Mata Pelajaran Aktif</div>
-              <div>
-                <label class="field-label">Kelas &amp; Mapel yang Diajar (Wali &amp; Mapel)</label>
-                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">
-                  ${(st.teachingAssignments || []).map((t, i) => `
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--muted-bg);font-size:11.5px;font-weight:700;">
-                      <span>${escapeHtml(t.kelas)} · ${escapeHtml(t.mapel)} <span style="color:${t.kelas === st.className ? 'var(--sky-text)' : 'var(--text-sub)'};">(${t.kelas === st.className ? 'Kelas Wali' : 'Guru Mapel'})</span></span>
-                      <button type="button" data-del-ta="${i}" class="del-ta-btn" style="border:none;background:transparent;color:var(--danger-text);cursor:pointer;font-weight:800;">&times;</button>
-                    </div>
-                  `).join('')}
-                </div>
-                <div class="g3" style="grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px;">
+              <div class="set-inner-card">
+                ${renderWeightConfigPanel()}
+              </div>
+
+              <button id="btnSaveSettings" type="button" class="dark-pill" style="width:100%;">Simpan Pengaturan Penilaian</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (activeSection === 'kelasMapel') {
+        return `
+          <div class="set-shell">
+            ${subHeadHtml}
+            <div class="set-card-tray">
+              <div class="set-inner-card">
+                <div class="sec-title" style="margin:0;">Kelas &amp; Mapel yang Diajar</div>
+                ${(st.teachingAssignments || []).length ? `
+                  <div style="display:flex;flex-direction:column;gap:6px;">
+                    ${st.teachingAssignments.map((t, i) => `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:12px;background:var(--muted-bg);font-size:12px;font-weight:700;">
+                        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.kelas)} · ${escapeHtml(t.mapel)} <span style="color:${t.kelas === st.className ? 'var(--sky-text)' : 'var(--text-sub)'};">(${t.kelas === st.className ? 'Kelas Wali' : 'Guru Mapel'})</span></span>
+                        <button type="button" data-del-ta="${i}" class="del-ta-btn" style="border:none;background:transparent;color:var(--danger-text);cursor:pointer;font-weight:800;font-size:16px;flex-shrink:0;">&times;</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : `<div style="font-size:12px;color:var(--text-sub);">Belum ada penugasan kelas tambahan; kelas utama menggunakan <strong>${escapeHtml(st.className || 'Kelas Umum')}</strong>.</div>`}
+                <div class="set-ta-row">
                   <input id="newTaKelas" type="text" placeholder="Kelas (mis: 5B)" class="ed-input"/>
                   <input id="newTaMapel" type="text" placeholder="Mapel (mis: Matematika)" class="ed-input"/>
-                  <button id="btnAddTa" type="button" class="sky-btn" style="padding:8px 12px;">+ Kelas Ajar</button>
+                  <button id="btnAddTa" type="button" class="sky-btn">+ Tambah</button>
                 </div>
-                <div style="display:flex;gap:6px;margin-bottom:12px;">
-                  <input id="inpBatchKelas" type="text" placeholder="Batch tambah kelas (pisahkan koma: 7A, 7B, 7C)" class="ed-input" style="flex:1;"/>
-                  <button id="btnBatchAddKelas" type="button" class="pill-btn btn-sm" style="flex-shrink:0;">+ Batch Kelas</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <input id="inpBatchKelas" type="text" placeholder="Batch kelas (koma: 7A, 7B, 7C)" class="ed-input" style="flex:1;min-width:170px;"/>
+                  <button id="btnBatchAddKelas" type="button" class="pill-btn">+ Batch Kelas</button>
                 </div>
               </div>
-              <div>
-                <label class="field-label">Mata Pelajaran Aktif</label>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-                  ${st.mapel.map((m, i) => `
-                    <span style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:var(--muted-bg);font-size:11px;font-weight:700;">
+
+              <div class="set-inner-card">
+                <div class="sec-title" style="margin:0;">Mata Pelajaran Aktif (${(st.mapel || []).length})</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${(st.mapel || []).map((m, i) => `
+                    <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--muted-bg);font-size:11.5px;font-weight:700;">
                       ${escapeHtml(m)}
-                      ${st.mapel.length > 1 ? `<button type="button" data-del-mapel="${i}" class="del-mapel-btn" style="border:none;background:transparent;color:var(--text-sub);cursor:pointer;font-weight:800;">&times;</button>` : ''}
+                      ${st.mapel.length > 1 ? `<button type="button" data-del-mapel="${i}" class="del-mapel-btn" style="border:none;background:transparent;color:var(--text-sub);cursor:pointer;font-weight:800;font-size:14px;">&times;</button>` : ''}
                     </span>
                   `).join('')}
                 </div>
                 <div style="display:flex;gap:8px;">
                   <input id="newMapelInp" type="text" placeholder="Tambah mapel baru..." class="ed-input" style="flex:1;"/>
-                  <button id="btnAddMapel" type="button" class="sky-btn" style="padding:8px 14px;">+ Mapel</button>
+                  <button id="btnAddMapel" type="button" class="sky-btn">+ Mapel</button>
                 </div>
               </div>
+
+              <button id="btnSaveSettings" type="button" class="dark-pill" style="width:100%;">Simpan Kelas &amp; Mapel</button>
             </div>
           </div>
-
-          <button id="btnSaveSettings" type="button" class="dark-pill" style="max-width:280px;padding:13px 22px;">Simpan Pengaturan</button>
         `;
       }
 
+      const hasServer = Boolean(SYNC_SERVER_URL);
+      const isLicActive = Boolean(lic && lic.active && lic.licenseCode);
+      const stMap = {
+        synced: { cls: 'pred-A', txt: 'Tersinkronisasi' },
+        syncing: { cls: 'pred-C', txt: 'Menyinkronkan...' },
+        offline: { cls: 'pred-B', txt: 'Offline (Antre Lokal)' },
+        error: { cls: 'pred-C', txt: 'Perlu Sinkron Ulang' },
+        idle: { cls: 'pred-B', txt: isLicActive ? (hasServer ? 'Siap Sinkron' : 'Server Belum Diset') : 'Perlu Lisensi Aktif' }
+      };
+      const stInfo = stMap[cm.status] || stMap.idle;
+      const revLabel = cm.rev ? `v${cm.rev}` : 'Belum ada cadangan';
+
       return `
-        ${tabsHtml}
-        <div class="hero-split">
-          <div class="settings-col">
-            <div class="panel">
+        <div class="set-shell">
+          ${subHeadHtml}
+          <div class="set-card-tray">
+            <div class="set-inner-card">
               <div class="sec-head" style="margin-bottom:0;">
-                <span class="sec-title">Status Lisensi &amp; Aplikasi</span>
-                <span class="pred-badge ${getLicenseState().active ? 'pred-A' : 'pred-C'}">${getLicenseState().active ? 'Lisensi Aktif' : 'Offline Lokal'}</span>
+                <span class="sec-title">Status Lisensi &amp; Perangkat</span>
+                <span class="pred-badge ${lic.active ? 'pred-A' : 'pred-C'}">${lic.active ? 'Lisensi Aktif' : 'Offline Lokal'}</span>
               </div>
               <div class="panel-soft" style="gap:6px;font-size:12px;">
-                <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(getLicenseState().licenseCode))}</strong></div>
-                <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(getLicenseState().buyerName || state.settings.teacherName || 'Guru')}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(lic.licenseCode))}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(lic.buyerName || st.teacherName || 'Guru')}</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>Perangkat</span><strong>${escapeHtml(getDeviceLabel())}</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:11px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
-                ${getLicenseState().active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(getLicenseState().activeCount || 1))} / ${escapeHtml(String(getLicenseState().maxDevice || 1))} aktif</strong></div>` : ''}
+                ${lic.active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(lic.activeCount || 1))} / ${escapeHtml(String(lic.maxDevice || 1))} aktif</strong></div>` : ''}
                 <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
               </div>
               <div class="g2">
                 <button id="btnCheckUpdate" type="button" class="sky-btn">Cek Update</button>
                 <button id="btnResetLicense" type="button" class="pill-btn">Reset Lokal</button>
               </div>
-              ${getLicenseState().active ? `
-                <button id="btnDeactivateLicense" type="button" class="danger-btn" style="width:100%;">Lepas Lisensi dari Perangkat Ini</button>
-              ` : ''}
+              ${lic.active ? `<button id="btnDeactivateLicense" type="button" class="danger-btn" style="width:100%;">Lepas Lisensi dari Perangkat Ini</button>` : ''}
             </div>
 
-            ${(() => {
-              const cm = getCloudSyncMeta();
-              const lic = getLicenseState();
-              const hasServer = Boolean(SYNC_SERVER_URL);
-              const isLicActive = Boolean(lic && lic.active && lic.licenseCode);
-              const stMap = {
-                synced: { cls: 'pred-A', txt: 'Tersinkronisasi' },
-                syncing: { cls: 'pred-C', txt: 'Menyinkronkan...' },
-                offline: { cls: 'pred-B', txt: 'Offline (Antre Lokal)' },
-                error: { cls: 'pred-C', txt: 'Perlu Sinkron Ulang' },
-                idle: { cls: 'pred-B', txt: isLicActive ? (hasServer ? 'Siap Sinkron' : 'Server Belum Diset') : 'Perlu Lisensi Aktif' }
-              };
-              const stInfo = stMap[cm.status] || stMap.idle;
-              const revLabel = cm.rev ? `v${cm.rev}` : 'Belum ada cadangan';
-              return `
-                <div class="panel">
-                  <div class="sec-head" style="margin-bottom:0;">
-                    <span class="sec-title">Sinkronisasi Cloud Otomatis (Lisensi)</span>
-                    <span class="pred-badge ${stInfo.cls}">${stInfo.txt}</span>
-                  </div>
-                  <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-                    Data terenkripsi End-to-End dengan kode lisensi Anda dan tersinkron otomatis antar HP &amp; Laptop secara real-time tanpa login tambahan.
-                  </div>
-                  <div class="panel-soft" style="gap:6px;font-size:12px;">
-                    <div class="sec-head" style="margin-bottom:0;"><span>Lisensi Terikat</span><strong>${escapeHtml(maskLicenseCode(lic && lic.licenseCode))}</strong></div>
-                    <div class="sec-head" style="margin-bottom:0;"><span>Enkripsi</span><strong>AES-GCM End-to-End</strong></div>
-                    <div class="sec-head" style="margin-bottom:0;"><span>Revisi Cloud</span><strong>${escapeHtml(revLabel)}</strong></div>
-                    <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatSyncTime(cm.lastSyncedAt))}</strong></div>
-                    ${cm.lastError ? `<div style="font-size:11.5px;color:var(--danger-text);font-weight:700;">${escapeHtml(cm.lastError)}</div>` : ''}
-                  </div>
-                  <button id="btnCloudSyncNow" type="button" class="dark-pill" style="width:100%;" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>${cm.status === 'syncing' ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}</button>
-                  <div class="g2" style="margin-top:6px;">
-                    <button id="btnCloudPull" type="button" class="pill-btn" style="font-size:11.5px;padding:7px 10px;" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>Pulihkan dari Cloud</button>
-                    <button id="btnCloudPush" type="button" class="sky-btn" style="font-size:11.5px;padding:7px 10px;" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>Kirim ke Cloud</button>
-                  </div>
-                </div>
-              `;
-            })()}
-          </div>
-
-          <div class="settings-col">
-            <div class="panel">
+            <div class="set-inner-card">
               <div class="sec-head" style="margin-bottom:0;">
-                <span class="sec-title">Cadangkan &amp; Pulihkan Data</span>
-                <span class="sec-meta">Format .JSON</span>
+                <span class="sec-title">Sinkronisasi Cloud (E2EE)</span>
+                <span class="pred-badge ${stInfo.cls}">${stInfo.txt}</span>
               </div>
-              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">
-                Simpan seluruh data siswa, absensi, nilai, rapor, dan tabungan menjadi 1 file cadangan sebelum ganti perangkat atau hapus aplikasi.
+              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Data terenkripsi End-to-End dengan kode lisensi Anda dan tersinkron otomatis antar perangkat tanpa login tambahan.</div>
+              <div class="panel-soft" style="gap:6px;font-size:12px;">
+                <div class="sec-head" style="margin-bottom:0;"><span>Enkripsi</span><strong>AES-GCM End-to-End</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Revisi Cloud</span><strong>${escapeHtml(revLabel)}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatSyncTime(cm.lastSyncedAt))}</strong></div>
+                ${cm.lastError ? `<div style="font-size:11.5px;color:var(--danger-text);font-weight:700;">${escapeHtml(cm.lastError)}</div>` : ''}
               </div>
+              <button id="btnCloudSyncNow" type="button" class="dark-pill" style="width:100%;" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>${cm.status === 'syncing' ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}</button>
               <div class="g2">
-                <button id="btnBackupJson" type="button" class="dark-pill">Cadangkan Data (.json)</button>
+                <button id="btnCloudPull" type="button" class="pill-btn btn-sm" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>Pulihkan Cloud</button>
+                <button id="btnCloudPush" type="button" class="sky-btn btn-sm" ${!isLicActive || !hasServer || cm.status === 'syncing' ? 'disabled' : ''}>Kirim ke Cloud</button>
+              </div>
+            </div>
+
+            <div class="set-inner-card">
+              <div class="sec-head" style="margin-bottom:0;">
+                <span class="sec-title">Cadangkan &amp; Pulihkan (.json)</span>
+                <span class="sec-meta">Lokal</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Simpan seluruh data siswa, absensi, nilai, rapor, jurnal, dan tabungan menjadi 1 file cadangan sebelum ganti perangkat.</div>
+              <div class="g2">
+                <button id="btnBackupJson" type="button" class="dark-pill">Cadangkan (.json)</button>
                 <label class="pill-btn" style="cursor:pointer;">
                   <input id="restoreJsonInp" type="file" accept=".json,application/json" class="hidden"/>
-                  Pulihkan Data (.json)
+                  Pulihkan (.json)
                 </label>
               </div>
             </div>
+
+            <div style="text-align:center;padding:4px 0 6px;font-size:12px;color:var(--text-sub);">
+              <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="color:var(--text-sub);text-decoration:underline;font-weight:600;">Kebijakan Privasi</a>
+            </div>
           </div>
-        </div>
-        <div style="text-align:center;padding:4px 0 8px;font-size:12px;color:var(--text-sub);">
-          <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="color:var(--text-sub);text-decoration:underline;font-weight:600;">Kebijakan Privasi</a>
         </div>
       `;
     }
@@ -12365,9 +12685,13 @@
 
     function openStudentNoteModal(existing = null) {
       if (!state.students.length) { showToast('Tambahkan data peserta didik dulu.'); return; }
-      const stuLbl = String(state.settings.studentLabel || 'Siswa').trim() || 'Siswa';
+      const stuLbl = getStudentLabel();
       const sidVal = (existing && existing.studentId) || state.students[0].id;
-      const katVal = (existing && existing.kategori) || JURNAL_NOTE_CATEGORIES[0];
+      const baseCats = getJurnalNoteCategories();
+      const noteCats = existing && existing.kategori && !baseCats.includes(existing.kategori)
+        ? [...baseCats, existing.kategori]
+        : baseCats;
+      const katVal = (existing && existing.kategori) || noteCats[0];
       const tglVal = (existing && existing.tanggal) || todayIso();
       openModal(`
         <div class="sec-head" style="margin-bottom:12px;">
@@ -12377,10 +12701,10 @@
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div class="g2">
             <div><label class="field-label">Tanggal</label><input id="snTgl" type="date" value="${escapeHtml(tglVal)}" class="ed-input"/></div>
-            <div><label class="field-label">Kategori</label><select id="snKat" class="ed-select">${JURNAL_NOTE_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${c === katVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
+            <div><label class="field-label">Kategori</label><select id="snKat" class="ed-select">${noteCats.map(c => `<option value="${escapeHtml(c)}" ${c === katVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
           </div>
           <div><label class="field-label">${escapeHtml(stuLbl)}</label><select id="snSid" class="ed-select">${state.students.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === sidVal ? 'selected' : ''}>${escapeHtml(s.nama)}${s.kelas ? ' (' + escapeHtml(s.kelas) + ')' : ''}</option>`).join('')}</select></div>
-          <div><label class="field-label">Isi Observasi / Catatan Anekdot *</label><textarea id="snIsi" rows="3" class="ed-input" placeholder="Tulis perkembangan belajar, hafalan, sikap, atau anekdot...">${escapeHtml((existing && existing.isi) || '')}</textarea></div>
+          <div><label class="field-label">${isPaudRole() ? 'Isi Observasi / Catatan Anekdot *' : 'Isi Catatan Perkembangan *'}</label><textarea id="snIsi" rows="3" class="ed-input" placeholder="${isPaudRole() ? 'Tulis observasi atau catatan anekdot anak...' : 'Tulis perkembangan belajar, sikap, target, atau komunikasi ortu...'}">${escapeHtml((existing && existing.isi) || '')}</textarea></div>
           <div><label class="field-label">Tindak Lanjut (Opsional)</label><input id="snTindak" type="text" value="${escapeHtml((existing && existing.tindakLanjut) || '')}" placeholder="Contoh: Koordinasi orang tua / latihan tambahan" class="ed-input"/></div>
           <div class="g2">
             <button type="button" onclick="closeModal()" class="pill-btn">Batal</button>
@@ -13984,12 +14308,19 @@
       if (copyKas) copyKas.addEventListener('click', () => copyText(copyKas.dataset.waMsg, 'Rekap Pencatatan disalin untuk Grup WA!'));
 
       if (state.view === 'pengaturan') {
-        document.querySelectorAll('.set-tab-btn').forEach(btn => btn.addEventListener('click', () => {
-          capturePengaturanDraft();
-          state.settingsTab = btn.dataset.setTab;
-          try { localStorage.setItem(SETTINGS_TAB_KEY, state.settingsTab); } catch (e) {}
-          render();
+        document.querySelectorAll('.set-menu-item').forEach(btn => btn.addEventListener('click', () => {
+          state.settingsSection = btn.dataset.setSection || null;
+          render({ skipSave: true });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }));
+        const btnSetBack = document.getElementById('btnSetSectionBack');
+        if (btnSetBack) btnSetBack.addEventListener('click', () => {
+          capturePengaturanDraft();
+          saveLocalState();
+          state.settingsSection = null;
+          render({ skipSave: true });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
         const setPhoto = document.getElementById('setPhotoInp');
         if (setPhoto) setPhoto.addEventListener('change', () => {
           const file = setPhoto.files && setPhoto.files[0];
@@ -14420,6 +14751,13 @@
         cmdDrop.classList.add('hidden');
         return true;
       }
+      if (state.view === 'pengaturan' && state.settingsSection) {
+        capturePengaturanDraft();
+        state.settingsSection = null;
+        render({ skipSave: true });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+      }
       if (state.view !== 'beranda') {
         navigate('beranda');
         return true;
@@ -14472,7 +14810,12 @@
       crKindInp: 'Jenis Pencatatan',
       ceJenis: 'Jenis Catatan',
       ceSid: 'Pilih Siswa',
-      bkCatInp: 'Kategori Berkas'
+      bkCatInp: 'Kategori Berkas',
+      setSemester: 'Pilih Semester Aktif',
+      setKopPreset: 'Pilih Template Instansi Kop',
+      setPrincipalIdLabel: 'Label ID Pimpinan',
+      setTeacherIdLabel: 'Label ID Guru',
+      setHadirPolicy: 'Aturan Sakit & Izin di Rapor'
     };
     function getSelectSheetTitle(sel) {
       if (sel.id && SELECT_LABELS[sel.id]) return SELECT_LABELS[sel.id];

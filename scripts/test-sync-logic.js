@@ -678,6 +678,100 @@ async function testClient() {
   assert.ok(/\.mob-tab\.active\s*\{[^}]*flex-direction:\s*row\s*!important/.test(html), 'Tera .mob-tab.active must force flex-direction: row');
   assert.strictEqual(html.includes('class="field-lbl"'), false, 'Deprecated class="field-lbl" must not exist');
 
+  // 4h. PAUD rubric mode & Jurnal note categories must only appear in PAUD role
+  const roleUiSandbox = {
+    escapeHtml: (s) => String(s ?? ''),
+    state: {
+      settings: { role: 'smp' },
+      dailyScores: { s1: { tugas: 3 } },
+      dailyScoresByScope: {},
+      rubrics: {
+        sikap: { label: 'Sikap', mode: 'kualitatif', indicators: ['Disiplin'] },
+        tugas: { label: 'Tugas', mode: 'kualitatif', indicators: ['Ketepatan'] }
+      },
+      studentNotes: []
+    }
+  };
+  vm.createContext(roleUiSandbox);
+  vm.runInContext(
+    extractRange('const DEFAULT_RUBRIC_LABELS =', 'function openAddRubricModal(') + '\n' +
+    extractRange('function renderRubricCard(', 'function renderNilai(') + '\n' +
+    extractRange('function getJurnalNoteCategories(', 'function renderJurnal('),
+    roleUiSandbox
+  );
+
+  const smpRubrics = roleUiSandbox.getRubricList();
+  assert.strictEqual(smpRubrics[0].mode, 'likert', 'Non-PAUD role must normalize kualitatif sikap to likert');
+  assert.strictEqual(smpRubrics[1].mode, 'angka', 'Non-PAUD role must normalize kualitatif tugas to angka');
+  assert.strictEqual(roleUiSandbox.state.dailyScores.s1.tugas, 75, 'Normalized 1-4 score on tugas must convert to 0-100 scale');
+  const smpCardHtml = roleUiSandbox.renderRubricCard(smpRubrics[0], 2);
+  assert.strictEqual(smpCardHtml.includes('data-rb-mode="kualitatif"'), false, 'PAUD rubric button must not render in SMP mode');
+  assert.strictEqual(Array.from(roleUiSandbox.getJurnalNoteCategories()).includes('Anekdot PAUD'), false, 'Anekdot PAUD category must not appear in SMP mode');
+
+  roleUiSandbox.state.settings.role = 'paud';
+  roleUiSandbox.state.rubrics.sikap.mode = 'kualitatif';
+  const paudRubrics = roleUiSandbox.getRubricList();
+  assert.strictEqual(paudRubrics[0].mode, 'kualitatif');
+  const paudCardHtml = roleUiSandbox.renderRubricCard(paudRubrics[0], 2);
+  assert.strictEqual(paudCardHtml.includes('data-rb-mode="kualitatif"'), true, 'PAUD rubric button must render in PAUD mode');
+  assert.strictEqual(Array.from(roleUiSandbox.getJurnalNoteCategories()).includes('Anekdot PAUD'), true, 'Anekdot PAUD category must appear in PAUD mode');
+
+  // 4i. Tera-style categorized Settings view (hub menu + 6 focused sub-pages)
+  const setSandbox = {
+    APP_VERSION: '1.0.35',
+    SYNC_SERVER_URL: 'https://asisten-guru-sync.pages.dev',
+    escapeHtml: (s) => String(s ?? ''),
+    numOr: (v, fb) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? fb : Number(v)),
+    getManagedClasses: () => ['7A', '7B'],
+    getLicenseState: () => ({ active: true, licenseCode: 'AG26-ABCD-EFGH', buyerName: 'Guru Uji', activeCount: 1, maxDevice: 1 }),
+    maskLicenseCode: (c) => c,
+    getDeviceLabel: () => 'Android HP',
+    getOrCreateDeviceId: () => 'DEV_123',
+    getCloudSyncMeta: () => ({ status: 'synced', rev: 3, lastSyncedAt: Date.now(), lastError: '' }),
+    formatSyncTime: () => 'Baru saja',
+    renderKopPreviewHtml: () => '<div>KOP</div>',
+    renderWeightConfigPanel: () => '<div>WEIGHTS</div>',
+    state: {
+      settingsSection: null,
+      settings: {
+        role: 'sd',
+        schoolName: 'SDN Harapan',
+        teacherName: 'Ibu Sari',
+        className: '5A',
+        semester: 'Ganjil',
+        tahunAjaran: '2026/2027',
+        studentLabel: 'Siswa',
+        idLabel: 'NISN',
+        kopMode: 'text',
+        kopPreset: 'negeri',
+        showPrincipalSig: true,
+        kktp: 75,
+        hadirPolicy: 'murni',
+        mapel: ['Matematika', 'IPAS'],
+        teachingAssignments: [],
+        weights: { tugas: 30, sikap: 15, keterampilan: 15, uts: 20, uas: 20 }
+      },
+      students: []
+    }
+  };
+  vm.createContext(setSandbox);
+  vm.runInContext(
+    extractRange('const ROLE_PRESETS =', 'const STORAGE_KEY =') + '\n' +
+    extractRange('function hasNumericScore(', 'function generateNextStudentId(') + '\n' +
+    extractRange('function renderPengaturan()', 'let lastAnimatedView ='),
+    setSandbox
+  );
+  const hubHtml = setSandbox.renderPengaturan();
+  assert.strictEqual(hubHtml.includes('data-set-section="identitas"'), true);
+  assert.strictEqual(hubHtml.includes('data-set-section="data"'), true);
+  assert.strictEqual(hubHtml.includes('id="btnSetSectionBack"'), false, 'Hub view must not show back button');
+
+  ['identitas', 'lembaga', 'kop', 'penilaian', 'kelasMapel', 'data'].forEach(sec => {
+    setSandbox.state.settingsSection = sec;
+    const subHtml = setSandbox.renderPengaturan();
+    assert.strictEqual(subHtml.includes('id="btnSetSectionBack"'), true, `Section ${sec} must render back button`);
+  });
+
   console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, cicilan & multi-institution tests');
 }
 

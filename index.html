@@ -3722,7 +3722,7 @@
           <div class="aether-logo-mark" style="width:40px;height:40px;"><img src="./logo.png" alt="Logo Asisten Guru" /></div>
           <div>
             <div id="licTitle" style="font-size:16px;font-weight:800;">Aktivasi Lisensi Asisten Guru</div>
-            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.37</span> &middot; Offline-First</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.38</span> &middot; Offline-First</div>
           </div>
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:var(--muted-bg);font-size:11px;color:var(--text-sub);display:flex;flex-direction:column;gap:4px;">
@@ -3765,7 +3765,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.37';
+    const APP_VERSION = '1.0.38';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
@@ -4572,7 +4572,10 @@
           if (isUserAction) showToast('Data sudah sinkron dengan Cloud.');
         }
       } catch (err) {
-        const errMsg = (err && err.message) || 'Sinkronisasi Cloud gagal.';
+        const rawErr = (err && err.message) || '';
+        const errMsg = /failed to fetch|networkerror|load failed/i.test(rawErr)
+          ? 'Tidak dapat terhubung ke server Cloud (periksa koneksi internet).'
+          : (rawErr || 'Sinkronisasi Cloud gagal.');
         saveCloudSyncMeta({ status: navigator.onLine ? 'error' : 'offline', lastError: errMsg });
         if (state.view === 'pengaturan') render();
         if (isUserAction) showToast(errMsg);
@@ -5149,6 +5152,40 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
     function formatRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+    function parseRpInput(val) {
+      const digits = String(val ?? '').replace(/[^0-9]/g, '');
+      return digits ? (Number(digits) || 0) : 0;
+    }
+    function formatRpInputVal(num, allowZero = false) {
+      const n = Math.max(0, Math.round(Number(num) || 0));
+      if (n === 0) return allowZero ? '0' : '';
+      return n.toLocaleString('id-ID');
+    }
+    function bindRpInput(el, onChange, opts = {}) {
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const raw = el.value || '';
+        const selEnd = el.selectionEnd != null ? el.selectionEnd : raw.length;
+        const digitsBefore = raw.slice(0, selEnd).replace(/[^0-9]/g, '').length;
+        const digits = raw.replace(/[^0-9]/g, '');
+        const num = digits ? (Number(digits) || 0) : 0;
+        const formatted = digits ? (num === 0 ? '0' : num.toLocaleString('id-ID')) : '';
+        if (el.value !== formatted) {
+          el.value = formatted;
+          let pos = formatted.length;
+          if (digitsBefore <= 0) pos = 0;
+          else {
+            let count = 0;
+            for (let i = 0; i < formatted.length; i++) {
+              if (/[0-9]/.test(formatted[i])) count++;
+              if (count === digitsBefore) { pos = i + 1; break; }
+            }
+          }
+          try { el.setSelectionRange(pos, pos); } catch (e) {}
+        }
+        if (typeof onChange === 'function') onChange(num);
+      });
+    }
     function copyText(text, msg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
@@ -6682,7 +6719,13 @@
       stopQrScanner();
       hideToastImmediate();
       if (['beranda', 'absen', 'nilai', 'jurnal', 'rekap', 'rapor', 'tabungan'].includes(state.view)) state.prevView = state.view;
-      if (nextView === 'pengaturan' && state.view !== 'pengaturan') state.settingsSection = null;
+      if (nextView === 'pengaturan') {
+        if (state.view === 'pengaturan' && state.settingsSection) {
+          capturePengaturanDraft();
+          saveLocalState();
+        }
+        state.settingsSection = null;
+      }
       state.view = nextView;
       try {
         if (VALID_APP_VIEWS.includes(nextView)) localStorage.setItem(ACTIVE_VIEW_KEY, nextView);
@@ -6741,17 +6784,18 @@
     // ==================== TAB 1: BERANDA (ALL-FEATURES HUB GRID) ====================
     function renderBeranda() {
       const totalStudents = state.students.length;
-      const attendedCount = state.todayAttendance.filter(a => a.status === 'H').length;
+      const todayStr = todayIso();
+      const studentIdSet = new Set((state.students || []).map(s => s.id));
+      const attendedCount = new Set(
+        (state.todayAttendance || [])
+          .filter(a => a && a.status === 'H' && (a.tanggal || state.todayAttendanceDate || todayStr) === todayStr && studentIdSet.has(a.studentId))
+          .map(a => a.studentId)
+      ).size;
       const kktpVal = Number(state.settings.kktp) || 75;
       const totalTab = state.students.reduce((acc, s) => acc + getStudentSaldo(s), 0);
       const totalRekap = state.rekapAbsensi.length + state.rekapNilai.length;
       const totalJurnal = (state.jurnalLogs || []).length + (state.studentNotes || []).length;
       const studentLbl = getStudentLabel();
-      const noteCats = Array.from(new Set([
-        ...getJurnalNoteCategories(),
-        ...(Array.isArray(state.studentNotes) ? state.studentNotes.map(n => n && n.kategori).filter(Boolean) : [])
-      ]));
-      if (jf.kategori && jf.kategori !== 'Semua' && !noteCats.includes(jf.kategori)) jf.kategori = 'Semua';
 
       const featureCards = [
         {
@@ -6802,7 +6846,7 @@
         {
           nav: 'jurnal',
           title: 'Jurnal & Catatan',
-          desc: 'Jurnal mengajar & catatan anekdot',
+          desc: isPaudRole() ? 'Jurnal mengajar & catatan anekdot' : 'Jurnal mengajar & catatan perkembangan',
           meta: `${totalJurnal} catatan tersimpan`,
           bg: 'var(--sky-card)',
           fg: 'var(--sky-text)',
@@ -6938,9 +6982,18 @@
         ? 'Bapak/Ibu Orang Tua/Wali'
         : (/^(bapak|ibu|bpk\.?|h\.|hj\.)\b/i.test(rawOrtu) ? rawOrtu : `Bapak/Ibu ${rawOrtu}`);
       const studentWord = String(state.settings.studentLabel || 'ananda').trim().toLowerCase() || 'ananda';
+      const tglLabel = row.tanggal || state.absenFilter.tanggal || todayIso();
+      if (row && row.status === 'Catatan') {
+        const noteText = (row.ket && row.ket !== '-') ? row.ket : '';
+        const noteGreeting = (state.settings.role === 'bimbel' || state.settings.role === 'tpa')
+          ? `Assalamu'alaikum / Salam hormat ${sapaan}, menginformasikan catatan perkembangan ${studentWord} *${st.nama}* (${row.mapel || 'Perkembangan'}, ${tglLabel})`
+          : `Assalamu'alaikum/Salam sejahtera ${sapaan}, menginformasikan catatan perkembangan ananda *${st.nama}* (${row.mapel || 'Perkembangan'}, ${tglLabel})`;
+        const msg = `${noteGreeting}${noteText ? `: ${noteText}` : ''}. Terima kasih.`;
+        return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+      }
       const roleGreeting = (state.settings.role === 'bimbel' || state.settings.role === 'tpa')
-        ? `Assalamu'alaikum / Salam hormat ${sapaan}, menginformasikan kehadiran ${studentWord} *${st.nama}* (${row.mapel}, ${row.tanggal || state.absenFilter.tanggal || todayIso()})`
-        : `Assalamu'alaikum/Salam sejahtera ${sapaan}, menginformasikan kehadiran ananda *${st.nama}* (${row.mapel}, ${row.tanggal || state.absenFilter.tanggal || todayIso()})`;
+        ? `Assalamu'alaikum / Salam hormat ${sapaan}, menginformasikan kehadiran ${studentWord} *${st.nama}* (${row.mapel}, ${tglLabel})`
+        : `Assalamu'alaikum/Salam sejahtera ${sapaan}, menginformasikan kehadiran ananda *${st.nama}* (${row.mapel}, ${tglLabel})`;
       const stLabel = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' }[row.status] || row.status;
       const ketTxt = (row.ket && row.ket !== '-') ? ` (${row.ket})` : '';
       const msg = `${roleGreeting} tercatat *${stLabel}*${ketTxt}. Terima kasih.`;
@@ -7532,7 +7585,7 @@
       return `
         <div class="panel" style="background:${bgVar};border:none;">
           <div class="sec-head" style="margin-bottom:0;gap:6px;flex-wrap:wrap;">
-            <input type="text" data-rb-name="${escapeHtml(key)}" value="${escapeHtml(rb.label)}" aria-label="Nama rubrik" class="rb-name-inp ed-input" style="flex:1;min-width:110px;padding:5px 9px;font-size:13px;font-weight:800;color:${txtVar};background:rgba(255,255,255,0.65);border-color:transparent;"/>
+            <input type="text" data-rb-name="${escapeHtml(key)}" value="${escapeHtml(rb.label)}" aria-label="Nama rubrik" class="rb-name-inp ed-input" style="flex:1;min-width:110px;padding:5px 9px;font-size:13px;font-weight:800;color:${txtVar};background:var(--sheet-bg);border-color:transparent;"/>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
               <div class="seg-bar" style="grid-template-columns:${showPaud ? 'repeat(3,1fr)' : '1fr 1fr'};padding:3px;background:var(--sheet-bg);">
                 <button type="button" data-rb-key="${escapeHtml(key)}" data-rb-mode="likert" class="rb-mode-btn seg-btn ${rb.mode === 'likert' ? 'active' : ''}" style="${btnPad}">Likert</button>
@@ -7702,26 +7755,35 @@
       }).sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')) || (Number(b.updatedAt || 0) - Number(a.updatedAt || 0)));
 
       return `
-        <div class="seg-bar">
+        <div class="seg-bar" style="grid-template-columns:1fr 1fr;">
           <button type="button" data-jurnal-tab="mengajar" class="jurnal-tab-btn seg-btn ${tab === 'mengajar' ? 'active' : ''}">Jurnal Mengajar (${(state.jurnalLogs || []).length})</button>
           <button type="button" data-jurnal-tab="catatan" class="jurnal-tab-btn seg-btn ${tab === 'catatan' ? 'active' : ''}">Catatan ${escapeHtml(studentLbl)} (${(state.studentNotes || []).length})</button>
         </div>
 
-        <div class="${tab === 'catatan' ? 'rk-filter-grid' : 'g2'}" style="gap:8px;">
-          <select id="jurnalKelas" class="ed-select">
-            ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
-          </select>
-          ${tab === 'catatan' ? `
-            <select id="jurnalKategori" class="ed-select">
-              <option value="Semua" ${jf.kategori === 'Semua' ? 'selected' : ''}>Semua Kategori</option>
-              ${noteCats.map(c => `<option value="${escapeHtml(c)}" ${jf.kategori === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+        ${tab === 'catatan' ? `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="g2" style="gap:8px;">
+              <select id="jurnalKelas" class="ed-select">
+                ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+              </select>
+              <select id="jurnalKategori" class="ed-select">
+                <option value="Semua" ${jf.kategori === 'Semua' ? 'selected' : ''}>Semua Kategori</option>
+                ${noteCats.map(c => `<option value="${escapeHtml(c)}" ${jf.kategori === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </div>
+            <input id="jurnalSearch" type="search" value="${escapeHtml(jf.search || '')}" placeholder="Cari ${escapeHtml(studentLbl.toLowerCase())} / isi catatan..." class="ed-input"/>
+          </div>
+        ` : `
+          <div class="g2" style="gap:8px;">
+            <select id="jurnalKelas" class="ed-select">
+              ${kelasOpts.map(k => `<option value="${escapeHtml(k)}" ${k === activeKelas ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
             </select>
-          ` : ''}
-          <input id="jurnalSearch" type="search" value="${escapeHtml(jf.search || '')}" placeholder="${tab === 'mengajar' ? 'Cari materi / mapel / kegiatan...' : `Cari ${escapeHtml(studentLbl.toLowerCase())} / isi catatan...`}" class="ed-input"/>
-        </div>
+            <input id="jurnalSearch" type="search" value="${escapeHtml(jf.search || '')}" placeholder="Cari materi / mapel / kegiatan..." class="ed-input"/>
+          </div>
+        `}
 
-        <div class="g2">
-          <button id="${tab === 'mengajar' ? 'btnAddJurnalLog' : 'btnAddStudentNote'}" type="button" class="sky-btn">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="${tab === 'mengajar' ? 'btnAddJurnalLog' : 'btnAddStudentNote'}" type="button" class="sky-btn" style="width:100%;">
             + ${tab === 'mengajar' ? 'Tambah Jurnal Mengajar' : `Tambah Catatan ${escapeHtml(studentLbl)}`}
           </button>
           <div class="g2" style="gap:8px;">
@@ -9481,7 +9543,7 @@
                 Batas skema aktif: Maks ${uc.pgCount} PG, Maks ${uc.esaiCount} Essay (Setengah Benar = ${uc.halfScore || 0.5}&times; Essay).
               </div>
             </div>
-            <span class="sec-meta" style="font-variant-numeric:tabular-nums;">${ucStudents.length} siswa</span>
+            <span class="sec-meta" style="font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0;">${ucStudents.length} siswa</span>
           </div>
 
           <!-- Tabel 7 Kolom (Desktop) -->
@@ -9579,7 +9641,7 @@
               <span>Tuntas (A/B/C): <strong>${stats.tuntas}</strong></span>
               <span>Perlu Bimbingan (D): <strong>${stats.bimbingan}</strong></span>
             </div>
-            <span style="font-size:11px;color:var(--text-sub);font-weight:600;">Klik Simpan untuk menyimpan ke Riwayat, Rekap Kelas, Olah Nilai Rapor, serta Google Drive.</span>
+            <span style="font-size:11px;color:var(--text-sub);font-weight:600;">Klik Simpan untuk menyimpan ke Riwayat, Rekap Kelas, Olah Nilai Rapor, serta Cloud Sync.</span>
           </div>
         </div>
 
@@ -11501,7 +11563,7 @@
             <div><label class="field-label">Pilih Siswa</label><select id="txSid" class="ed-select">${state.students.map(x => `<option value="${x.id}" ${x.id===selSid?'selected':''}>${escapeHtml(x.nama)}${x.kelas ? ' (' + escapeHtml(x.kelas) + ')' : ''}</option>`).join('')}</select></div>
             <div class="g2">
               <div><label class="field-label">Tanggal</label><input id="txTgl" type="date" value="${tgl}" class="ed-input"/></div>
-              <div><label class="field-label">Nominal (Rp)</label><input id="txNom" type="number" min="1" value="${nominal}" class="ed-input"/></div>
+              <div><label class="field-label">Nominal (Rp)</label><input id="txNom" type="text" inputmode="numeric" autocomplete="off" value="${escapeHtml(formatRpInputVal(nominal))}" placeholder="Contoh: 10.000" class="ed-input"/></div>
             </div>
             <div><label class="field-label">Keterangan</label><input id="txKet" type="text" value="${escapeHtml(ket)}" class="ed-input"/></div>
             <div class="panel-soft" style="padding:12px;gap:4px;font-size:11.5px;">
@@ -11521,8 +11583,8 @@
         document.querySelectorAll('.tx-kind-btn').forEach(b => b.addEventListener('click', () => { tabKind = b.dataset.tKind; draw(); }));
         document.getElementById('txSid').addEventListener('change', (e) => { selSid = e.target.value; draw(); });
         document.getElementById('txTgl').addEventListener('change', (e) => { tgl = e.target.value; });
-        document.getElementById('txNom').addEventListener('input', (e) => {
-          nominal = Number(e.target.value) || 0;
+        bindRpInput(document.getElementById('txNom'), (val) => {
+          nominal = val;
           const nextEst = prevBal + (tabKind === 'tarik' ? -nominal : nominal);
           const estEl = document.getElementById('txEstBal');
           if (estEl) {
@@ -11573,7 +11635,7 @@
           </div>
           <div id="crTargetWrap">
             <label class="field-label">Target Pelunasan Per Siswa (Rp · Opsional)</label>
-            <input id="crTargetInp" type="number" min="0" placeholder="Kosongkan jika tanpa target, misal: 150000" class="ed-input"/>
+            <input id="crTargetInp" type="text" inputmode="numeric" autocomplete="off" placeholder="Kosongkan jika tanpa target, misal: 150.000" class="ed-input"/>
             <div style="font-size:11px;color:var(--text-sub);margin-top:4px;">Isi nominal jika pembayaran bisa dicicil agar status Lunas &amp; sisa cicilan tiap siswa otomatis terhitung.</div>
           </div>
           <div class="g2">
@@ -11589,11 +11651,13 @@
         kindEl.addEventListener('change', syncVis);
         syncVis();
       }
+      const crTargetEl = document.getElementById('crTargetInp');
+      bindRpInput(crTargetEl);
       document.getElementById('btnSaveCustomRec').addEventListener('click', () => {
         const nm = document.getElementById('crNameInp').value.trim();
         if (!nm) { showToast('Nama pencatatan wajib diisi'); return; }
         const kind = document.getElementById('crKindInp').value;
-        const targetRaw = document.getElementById('crTargetInp') ? Number(document.getElementById('crTargetInp').value) : 0;
+        const targetRaw = crTargetEl ? parseRpInput(crTargetEl.value) : 0;
         const targetNominal = kind === 'money' && Number.isFinite(targetRaw) && targetRaw > 0 ? Math.round(targetRaw) : 0;
         const newId = 'cust-' + Date.now();
         if (!Array.isArray(state.customRecords)) state.customRecords = [];
@@ -11619,7 +11683,7 @@
           <div><label class="field-label">Nama Pencatatan</label><input id="edCrName" type="text" value="${escapeHtml(cr.name)}" class="ed-input"/></div>
           <div>
             <label class="field-label">Target Pelunasan Per Siswa (Rp · 0 = Tanpa Target)</label>
-            <input id="edCrTarget" type="number" min="0" value="${Math.max(0, Number(cr.targetNominal) || 0)}" class="ed-input"/>
+            <input id="edCrTarget" type="text" inputmode="numeric" autocomplete="off" value="${escapeHtml(formatRpInputVal(cr.targetNominal, false))}" placeholder="0 (tanpa target)" class="ed-input"/>
             <div style="font-size:11px;color:var(--text-sub);margin-top:4px;">Jika diisi &gt; 0, sisa cicilan dan status Lunas dihitung otomatis untuk setiap siswa.</div>
           </div>
           <div class="g2">
@@ -11628,10 +11692,12 @@
           </div>
         </div>
       `);
+      const edTargetEl = document.getElementById('edCrTarget');
+      bindRpInput(edTargetEl);
       document.getElementById('btnSaveCrTarget').addEventListener('click', () => {
         const nm = (document.getElementById('edCrName').value || '').trim();
         if (!nm) { showToast('Nama pencatatan wajib diisi.'); return; }
-        const rawT = Number(document.getElementById('edCrTarget').value);
+        const rawT = edTargetEl ? parseRpInput(edTargetEl.value) : 0;
         cr.name = nm;
         cr.targetNominal = Number.isFinite(rawT) && rawT > 0 ? Math.round(rawT) : 0;
         saveLocalState();
@@ -11755,7 +11821,7 @@
                   <label class="field-label">Nominal (Rp)</label>
                   ${sm.hasTarget && sm.sisa > 0 && txKind === 'masuk' ? `<button type="button" id="btnCmLunasi" style="border:none;background:transparent;color:var(--sky-text);font-size:11px;font-weight:800;cursor:pointer;padding:0;">Lunasi Sisa</button>` : ''}
                 </div>
-                <input id="cmNom" type="number" min="1" value="${nominal}" class="ed-input"/>
+                <input id="cmNom" type="text" inputmode="numeric" autocomplete="off" value="${escapeHtml(formatRpInputVal(nominal))}" placeholder="Contoh: 20.000" class="ed-input"/>
               </div>
             </div>
             <div><label class="field-label">Keterangan</label><input id="cmKet" type="text" value="${escapeHtml(ket)}" class="ed-input"/></div>
@@ -11793,11 +11859,11 @@
         if (lunasiBtn) lunasiBtn.addEventListener('click', () => {
           nominal = sm.sisa;
           const nomInp = document.getElementById('cmNom');
-          if (nomInp) nomInp.value = nominal;
+          if (nomInp) nomInp.value = formatRpInputVal(nominal);
           refreshEst();
         });
-        document.getElementById('cmNom').addEventListener('input', (e) => {
-          nominal = Number(e.target.value) || 0;
+        bindRpInput(document.getElementById('cmNom'), (val) => {
+          nominal = val;
           refreshEst();
         });
         document.getElementById('cmKet').addEventListener('input', (e) => { ket = e.target.value; });
@@ -11842,7 +11908,7 @@
           </div>
           <div class="g2">
             <div><label class="field-label">Tanggal</label><input id="ceTgl" type="date" value="${todayIso()}" class="ed-input"/></div>
-            <div><label class="field-label">Nominal (Rp)</label><input id="ceNom" type="number" min="1" value="15000" class="ed-input"/></div>
+            <div><label class="field-label">Nominal (Rp)</label><input id="ceNom" type="text" inputmode="numeric" autocomplete="off" value="${escapeHtml(formatRpInputVal(15000))}" placeholder="Contoh: 15.000" class="ed-input"/></div>
           </div>
           <div><label class="field-label">Keterangan</label><input id="ceKet" type="text" placeholder="Tulis keterangan bebas..." class="ed-input"/></div>
           <div class="g2">
@@ -11851,8 +11917,10 @@
           </div>
         </div>
       `);
+      const ceNomEl = document.getElementById('ceNom');
+      bindRpInput(ceNomEl);
       document.getElementById('btnSaveCe').addEventListener('click', () => {
-        const nom = Number(document.getElementById('ceNom').value);
+        const nom = ceNomEl ? parseRpInput(ceNomEl.value) : 0;
         if (!Number.isFinite(nom) || nom <= 0) {
           showToast('Nominal harus lebih dari Rp 0');
           return;
@@ -11934,11 +12002,6 @@
       const elTA = document.getElementById('setTA');
       const elKktp = document.getElementById('setKktp');
       const elHadirPolicy = document.getElementById('setHadirPolicy');
-      const elWTugas = document.getElementById('setWTugas');
-      const elWSikap = document.getElementById('setWSikap');
-      const elWKet = document.getElementById('setWKet');
-      const elWUts = document.getElementById('setWUts');
-      const elWUas = document.getElementById('setWUas');
       if (elSchool) state.settings.schoolName = elSchool.value.trim();
       if (elNpsn) state.settings.npsn = elNpsn.value.trim();
       if (elAddr) state.settings.schoolAddress = elAddr.value.trim();
@@ -11963,15 +12026,6 @@
       if (elTA) state.settings.tahunAjaran = elTA.value.trim();
       if (elKktp) state.settings.kktp = Number(elKktp.value) || 75;
       if (elHadirPolicy && ['murni', 'toleransi_50', 'alpa_only'].includes(elHadirPolicy.value)) state.settings.hadirPolicy = elHadirPolicy.value;
-      if (elWTugas || elWSikap || elWKet || elWUts || elWUas) {
-        state.settings.weights = {
-          tugas: elWTugas ? (Number(elWTugas.value) || 0) : state.settings.weights.tugas,
-          sikap: elWSikap ? (Number(elWSikap.value) || 0) : state.settings.weights.sikap,
-          keterampilan: elWKet ? (Number(elWKet.value) || 0) : state.settings.weights.keterampilan,
-          uts: elWUts ? (Number(elWUts.value) || 0) : state.settings.weights.uts,
-          uas: elWUas ? (Number(elWUas.value) || 0) : state.settings.weights.uas
-        };
-      }
     }
 
     function openPhotoCropModal(dataUrl) {
@@ -12615,15 +12669,15 @@
       if (overrides.className !== undefined) state.settings.className = overrides.className;
       else if (!String(state.settings.className || '').trim()) state.settings.className = rp.kelas;
       if (state.rubrics && typeof state.rubrics === 'object') {
-        const defaultModes = { sikap: 'likert', keterampilan: 'likert', tugas: 'angka' };
-        Object.keys(defaultModes).forEach(k => {
-          const rb = state.rubrics[k];
-          if (!rb) return;
-          if (rp.rubricMode === 'kualitatif') rb.mode = 'kualitatif';
-          else if (rb.mode === 'kualitatif') rb.mode = defaultModes[k];
-        });
+        if (rp.rubricMode === 'kualitatif') {
+          ['sikap', 'keterampilan', 'tugas'].forEach(k => {
+            if (state.rubrics[k]) state.rubrics[k].mode = 'kualitatif';
+          });
+        }
+        ensureRubricsNormalized();
       }
       if (state.nilaiFilter) state.nilaiFilter.mapel = state.settings.mapel[0] || 'Umum';
+      if (state.utsUasCalc) state.utsUasCalc.mapel = state.settings.mapel[0] || 'Umum';
       if (state.calc) state.calc.mapel = state.settings.mapel[0] || 'Umum';
       return rp;
     }
@@ -14065,9 +14119,11 @@
               const delIds = new Set(targets.map(s => s.id));
               state.students = (state.students || []).filter(s => !delIds.has(s.id));
               delIds.forEach(sid => {
+                markDeletedKey('student', sid);
                 delete state.dailyScores[sid];
                 delete state.raporRows[sid];
                 delete state.smpFinalScores[sid];
+                Object.values(state.dailyScoresByScope || {}).forEach(bucket => { if (bucket) delete bucket[sid]; });
                 Object.values(state.mapelRaporData || {}).forEach(bucket => { if (bucket) delete bucket[sid]; });
               });
               saveLocalState(); render(); showToast(`Data siswa (${fk}) direset.`);
@@ -14090,7 +14146,9 @@
               delete state.dailyScores[sid];
               delete state.raporRows[sid];
               delete state.smpFinalScores[sid];
-              render(); showToast('Siswa dihapus');
+              Object.values(state.dailyScoresByScope || {}).forEach(bucket => { if (bucket) delete bucket[sid]; });
+              Object.values(state.mapelRaporData || {}).forEach(bucket => { if (bucket) delete bucket[sid]; });
+              saveLocalState(); render(); showToast('Siswa dihapus');
             }
           });
         }));
@@ -14373,10 +14431,10 @@
           if (!state.settings.teacherTitle || state.settings.teacherTitle === prevPreset.teacherTitle) {
             state.settings.teacherTitle = nextPreset.teacherTitle;
           }
-          if (!state.settings.principalIdLabel || state.settings.principalIdLabel === prevPreset.idLabel) {
+          if (state.settings.principalIdLabel === undefined || state.settings.principalIdLabel === prevPreset.idLabel) {
             state.settings.principalIdLabel = nextPreset.idLabel;
           }
-          if (!state.settings.teacherIdLabel || state.settings.teacherIdLabel === prevPreset.idLabel) {
+          if (state.settings.teacherIdLabel === undefined || state.settings.teacherIdLabel === prevPreset.idLabel) {
             state.settings.teacherIdLabel = nextPreset.idLabel;
           }
           saveLocalState();
@@ -14755,6 +14813,7 @@
       }
       if (state.view === 'pengaturan' && state.settingsSection) {
         capturePengaturanDraft();
+        saveLocalState();
         state.settingsSection = null;
         render({ skipSave: true });
         window.scrollTo({ top: 0, behavior: 'smooth' });

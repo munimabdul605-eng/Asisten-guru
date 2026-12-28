@@ -635,13 +635,17 @@ async function testClient() {
         }
       },
       smpFinalScores: {},
+      dailyScores: { s1: { tugas: 3 } },
+      dailyScoresByScope: {},
       nilaiFilter: { mapel: 'Matematika' },
+      utsUasCalc: { mapel: 'Matematika' },
       calc: { mapel: 'Matematika' }
     }
   };
   vm.createContext(modSandbox);
   vm.runInContext(
     extractRange('const ROLE_PRESETS =', 'const STORAGE_KEY =') + '\n' +
+    extractRange('const DEFAULT_RUBRIC_LABELS =', 'function openAddRubricModal(') + '\n' +
     extractRange('function hasNumericScore(', 'function generateNextStudentId(') + '\n' +
     extractRange('function getRaporHistoryRecords(', 'function getHistorySummaryText(') + '\n' +
     extractRange('function commitHistoryEdit(', 'function openStandaloneHistoryModal(') + '\n' +
@@ -649,7 +653,7 @@ async function testClient() {
     modSandbox
   );
 
-  // applyRolePresetConfig preserves custom rubric & restores default modes when exiting paud
+  // applyRolePresetConfig preserves custom rubric & restores default modes + scales scores when exiting paud
   modSandbox.applyRolePresetConfig('paud', {});
   assert.strictEqual(modSandbox.state.rubrics.sikap.mode, 'kualitatif');
   assert.strictEqual(modSandbox.state.rubrics.tugas.mode, 'kualitatif');
@@ -658,6 +662,8 @@ async function testClient() {
   assert.strictEqual(modSandbox.state.rubrics.sikap.mode, 'likert');
   assert.strictEqual(modSandbox.state.rubrics.keterampilan.mode, 'likert');
   assert.strictEqual(modSandbox.state.rubrics.tugas.mode, 'angka');
+  assert.strictEqual(modSandbox.state.dailyScores.s1.tugas, 75, 'Exiting PAUD must scale 1-4 tugas score to 0-100');
+  assert.strictEqual(modSandbox.state.utsUasCalc.mapel, modSandbox.state.settings.mapel[0]);
   assert.strictEqual(modSandbox.state.rubrics.rb_hafalan.mode, 'angka');
 
   // getMapelForClass filters assigned mapels when role is 'mapel'
@@ -771,6 +777,64 @@ async function testClient() {
     const subHtml = setSandbox.renderPengaturan();
     assert.strictEqual(subHtml.includes('id="btnSetSectionBack"'), true, `Section ${sec} must render back button`);
   });
+
+  // 4j. Rupiah input parsing/formatting & WA Ortu Catatan link
+  const rpSandbox = { Number, String, Math };
+  vm.createContext(rpSandbox);
+  vm.runInContext(extractRange('function formatRp(', 'function copyText('), rpSandbox);
+  assert.strictEqual(rpSandbox.parseRpInput('150.000'), 150000);
+  assert.strictEqual(rpSandbox.parseRpInput('Rp 25.000'), 25000);
+  assert.strictEqual(rpSandbox.parseRpInput('abc'), 0);
+  assert.strictEqual(rpSandbox.formatRpInputVal(250000), (250000).toLocaleString('id-ID'));
+  assert.strictEqual(rpSandbox.formatRpInputVal(0), '');
+  assert.strictEqual(rpSandbox.formatRpInputVal(0, true), '0');
+
+  const waSandbox = {
+    encodeURIComponent,
+    todayIso: () => '2026-12-28',
+    state: { settings: { role: 'sd', studentLabel: 'Siswa' }, absenFilter: {} }
+  };
+  vm.createContext(waSandbox);
+  vm.runInContext(extractRange('function buildWaOrtuLink(', 'function upsertAttendanceRecord('), waSandbox);
+  const waUrl = waSandbox.buildWaOrtuLink(
+    { nama: 'Ahmad', ortu: 'Budi', wa: '081234567890' },
+    { mapel: 'Akademik', tanggal: '2026-12-28', status: 'Catatan', ket: 'Rajin belajar' }
+  );
+  const waMsg = decodeURIComponent(waUrl.split('text=')[1] || '');
+  assert.strictEqual(waMsg.includes('catatan perkembangan'), true, 'WA Catatan must mention catatan perkembangan');
+  assert.strictEqual(waMsg.includes('kehadiran'), false, 'WA Catatan must not mention kehadiran');
+
+  // 4k. Beranda render must not throw (jf regression) & counts unique today H students
+  const berandaSandbox = {
+    ROLE_PRESETS: { sd: { label: 'Guru Kelas SD / MI' }, paud: { label: 'PAUD / TK / RA' } },
+    escapeHtml: (s) => String(s ?? ''),
+    todayIso: () => '2026-12-28',
+    getStudentLabel: () => 'Siswa',
+    getStudentSaldo: () => 0,
+    getLicenseState: () => ({ active: true }),
+    formatRp: (n) => 'Rp ' + Number(n || 0),
+    isPaudRole: () => berandaSandbox.state.settings.role === 'paud',
+    APP_VERSION: '1.0.38',
+    state: {
+      settings: { role: 'sd', kktp: 75, mapel: ['Matematika'], teacherName: 'Ibu Sari', schoolName: 'SDN 1', className: '5A', semester: 'Ganjil', tahunAjaran: '2026/2027' },
+      students: [{ id: 'S1', nama: 'Ahmad' }, { id: 'S2', nama: 'Siti' }],
+      todayAttendanceDate: '2026-12-28',
+      todayAttendance: [
+        { studentId: 'S1', mapel: 'Matematika', tanggal: '2026-12-28', status: 'H' },
+        { studentId: 'S1', mapel: 'IPAS', tanggal: '2026-12-28', status: 'H' },
+        { studentId: 'S2', mapel: 'Matematika', tanggal: '2026-12-27', status: 'H' }
+      ],
+      rekapAbsensi: [], rekapNilai: [], jurnalLogs: [], studentNotes: [],
+      utsUasCalc: { jenis: 'UAS' }
+    }
+  };
+  vm.createContext(berandaSandbox);
+  vm.runInContext(extractRange('function renderBeranda()', 'function buildWaOrtuLink('), berandaSandbox);
+  const sdHomeHtml = berandaSandbox.renderBeranda();
+  assert.strictEqual(sdHomeHtml.includes('1/2 hadir hari ini'), true, 'Beranda must count unique today H students');
+  assert.strictEqual(sdHomeHtml.includes('catatan anekdot'), false, 'Non-PAUD Beranda must not say catatan anekdot');
+  berandaSandbox.state.settings.role = 'paud';
+  assert.strictEqual(berandaSandbox.renderBeranda().includes('catatan anekdot'), true, 'PAUD Beranda should say catatan anekdot');
 
   console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, cicilan & multi-institution tests');
 }

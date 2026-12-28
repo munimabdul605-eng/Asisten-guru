@@ -158,35 +158,29 @@
 
       <h3>1. Data yang Disimpan</h3>
       <p>
-        Seluruh data administrasi kelas yang Anda masukkan—termasuk daftar siswa, catatan absensi, nilai harian, nilai UTS/UAS, rekap rapor, serta catatan keuangan/berkas kelas—disimpan secara lokal di perangkat Anda menggunakan penyimpanan peramban/aplikasi (<code>localStorage</code>).
+        Seluruh data administrasi kelas yang Anda masukkan—termasuk daftar siswa, catatan absensi, nilai harian, nilai UTS/UAS, rekap rapor, jurnal mengajar, serta catatan keuangan/berkas kelas—disimpan secara lokal di perangkat Anda menggunakan penyimpanan peramban/aplikasi (<code>localStorage</code>).
       </p>
       <p>
-        Apabila Anda secara sukarela mengaktifkan fitur <strong>Sinkronisasi Google Drive</strong>, salinan data tersebut akan dicadangkan ke ruang aplikasi privat (<code>appDataFolder</code>) di akun Google Drive milik Anda sendiri agar dapat disinkronkan antar perangkat Anda.
+        Apabila Anda mengaktifkan lisensi resmi, salinan data tersebut dapat dicadangkan secara otomatis melalui <strong>Sinkronisasi Cloud Terenkripsi (E2EE)</strong> di infrastruktur Cloudflare agar dapat disinkronkan antar perangkat Anda yang terdaftar.
       </p>
 
-      <h3>2. Penggunaan Data Pengguna Google (Google Drive <code>drive.appdata</code>)</h3>
-      <p>
-        Saat Anda menghubungkan akun Google, Asisten Guru meminta izin <code>https://www.googleapis.com/auth/drive.appdata</code>, <code>email</code>, dan <code>profile</code>.
-      </p>
+      <h3>2. Keamanan Sinkronisasi Cloud &amp; Verifikasi Lisensi</h3>
       <ul>
-        <li>Aplikasi <strong>HANYA</strong> membaca, membuat, dan memperbarui satu file cadangan miliknya sendiri (<code>asisten_guru_sync.json</code>) di dalam folder tersembunyi <code>appDataFolder</code> Google Drive Anda.</li>
-        <li>Aplikasi <strong>tidak dapat</strong> melihat, mengakses, mengubah, atau menghapus file, dokumen, atau foto pribadi Anda lainnya di Google Drive.</li>
-        <li>Informasi <code>email</code> dan <code>profile</code> hanya digunakan secara lokal untuk menampilkan akun Google yang sedang terhubung di halaman Pengaturan.</li>
-        <li>Pengembang <strong>tidak pernah</strong> mengumpulkan, menyimpan di server pengembang, menjual, menyewakan, atau membagikan data Anda maupun data siswa ke pihak ketiga mana pun.</li>
+        <li><strong>Enkripsi End-to-End (E2EE):</strong> Sebelum dikirim ke server sinkronisasi, seluruh data kelas dienkripsi langsung di perangkat Anda menggunakan kunci <strong>AES-GCM</strong> yang diturunkan dari kode lisensi Anda. Server hanya menyimpan data terenkripsi (<em>ciphertext</em>) dan tidak dapat membaca isi data siswa maupun nilai Anda.</li>
+        <li><strong>Verifikasi Lisensi &amp; Perangkat:</strong> Untuk validasi lisensi aktif dan manajemen kuota perangkat, aplikasi mengirimkan kode lisensi, ID perangkat acak, label nama perangkat, serta versi aplikasi ke server lisensi resmi Asisten Guru.</li>
+        <li><strong>Tanpa Pelacakan Pihak Ketiga:</strong> Pengembang <strong>tidak pernah</strong> mengumpulkan untuk iklan, menjual, menyewakan, atau membagikan data Anda maupun data siswa ke pihak ketiga mana pun.</li>
       </ul>
 
-      <h3>3. Kepatuhan Kebijakan Data Pengguna Google API</h3>
+      <h3>3. Fitur Opsional Impor Berkas AI</h3>
       <p>
-        Penggunaan dan transfer informasi yang diterima dari Google APIs oleh Asisten Guru kepada aplikasi lain mematuhi sepenuhnya
-        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>,
-        termasuk persyaratan <strong>Limited Use</strong>.
+        Saat Anda secara sadar memilih menggunakan fitur opsional <strong>Impor via AI</strong> (untuk mengekstrak daftar siswa atau nilai dari gambar/PDF), berkas gambar atau PDF yang Anda pilih akan dikirim sementara ke layanan Gemini API melalui server lisensi resmi untuk diproses. Berkas tersebut tidak disimpan secara permanen di server pengembang. Anda tetap dapat menggunakan fitur impor Excel/CSV secara 100% offline tanpa AI.
       </p>
 
-      <h3>4. Cara Menghapus Data &amp; Mencabut Akses</h3>
+      <h3>4. Cara Menghapus Data &amp; Melepas Lisensi</h3>
       <ul>
-        <li><strong>Di dalam aplikasi:</strong> Buka menu <em>Pengaturan &rarr; Lisensi &amp; Backup</em>, lalu klik tombol <strong>Putuskan Akun</strong> pada kartu Sinkronisasi Google Drive. Untuk menghapus data lokal di peramban, Anda dapat menghapus data situs atau memilih opsi hapus data pada sesi sambung perangkat.</li>
-        <li><strong>Di Google Drive:</strong> Buka <em>Google Drive &rarr; Setelan (ikon gerigi) &rarr; Kelola aplikasi (Manage Apps)</em>, cari <strong>Asisten Guru</strong>, lalu pilih opsi untuk menghapus data aplikasi tersembunyi (<em>Delete hidden app data</em>).</li>
-        <li><strong>Di Akun Google:</strong> Kunjungi <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account Permissions</a> dan cabut akses <strong>Asisten Guru</strong> kapan saja.</li>
+        <li><strong>Di dalam aplikasi:</strong> Buka menu <em>Pengaturan &rarr; Lisensi, Cloud Sync &amp; Backup</em>, lalu gunakan tombol <strong>Lepas Lisensi dari Perangkat Ini</strong> untuk menghapus slot perangkat di server atau <strong>Reset Lokal</strong> untuk menghapus status lisensi lokal.</li>
+        <li><strong>Menghapus data lokal:</strong> Anda dapat menghapus data situs/aplikasi melalui pengaturan peramban atau pengaturan aplikasi Android pada perangkat Anda.</li>
+        <li><strong>Permintaan penghapusan cadangan Cloud:</strong> Hubungi pengembang melalui email di bawah ini dengan menyertakan kode lisensi Anda apabila ingin menghapus seluruh cadangan terenkripsi di server.</li>
       </ul>
 
       <h3>5. Kontak Pengembang</h3>
@@ -197,16 +191,17 @@
     </section>
 
     <section class="card">
-      <span class="badge">English Summary (For Google OAuth Review)</span>
+      <span class="badge">English Summary</span>
       <h2>Privacy Policy Summary — Asisten Guru</h2>
       <p>
-        <strong>Asisten Guru</strong> is an offline-first classroom administration app for teachers. All classroom records (student rosters, attendance, grades, report cards, and class notes) are stored locally on the user's device (<code>localStorage</code>).
+        <strong>Asisten Guru</strong> is an offline-first classroom administration app for teachers. All classroom records (student rosters, attendance, grades, report cards, teaching journals, and class notes) are stored locally on the user's device (<code>localStorage</code>).
       </p>
       <ul>
-        <li><strong>Google User Data &amp; Scope Usage:</strong> If the user opts in to Google Drive Sync, the app requests <code>https://www.googleapis.com/auth/drive.appdata</code>, <code>email</code>, and <code>profile</code>. It <strong>only</strong> reads and writes its own application backup file (<code>asisten_guru_sync.json</code>) inside the user's private <code>appDataFolder</code>. The app cannot access, read, modify, or delete any other files in the user's Google Drive.</li>
-        <li><strong>No Third-Party Sharing:</strong> The developer does not collect, store on external servers, sell, or share Google user data or student data with any third parties.</li>
-        <li><strong>Limited Use Compliance:</strong> Asisten Guru's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
-        <li><strong>Data Deletion &amp; Revocation:</strong> Users can disconnect their account inside <em>Pengaturan &rarr; Lisensi &amp; Backup &rarr; Putuskan Akun</em>, delete hidden app data via Google Drive <em>Manage Apps</em>, or revoke access via <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account Permissions</a>.</li>
+        <li><strong>End-to-End Encrypted Cloud Sync:</strong> For licensed users, optional Cloud Sync encrypts classroom data client-side using <strong>AES-GCM</strong> derived from the user's license code before uploading to Cloudflare storage. The server stores only ciphertext and cannot read student or grade records.</li>
+        <li><strong>License Verification:</strong> Device activation and verification transmit only the license code, generated device ID, device label, and app version.</li>
+        <li><strong>Optional AI File Import:</strong> When the user explicitly selects AI import, only the chosen image or PDF is transiently processed via the Gemini API proxy and is not stored permanently by the developer.</li>
+        <li><strong>No Third-Party Sharing:</strong> The developer does not sell, rent, or share user or student data with third parties for advertising or tracking.</li>
+        <li><strong>Data Deletion &amp; Revocation:</strong> Users can unlink a device or reset local license data inside <em>Pengaturan &rarr; Lisensi, Cloud Sync &amp; Backup</em>, clear browser/app storage, or contact the developer to purge encrypted cloud backups.</li>
         <li><strong>Developer Contact:</strong> <a href="mailto:berkaskitaa@gmail.com">berkaskitaa@gmail.com</a> &middot; App URL: <a href="https://munimabdul605-eng.github.io/Asisten-guru/" target="_blank" rel="noopener noreferrer">https://munimabdul605-eng.github.io/Asisten-guru/</a></li>
       </ul>
     </section>

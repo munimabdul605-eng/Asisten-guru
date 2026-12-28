@@ -143,7 +143,6 @@ function doPost(e) {
     if (action === 'verifyLicense') return handleVerifyLicense_(req);
     if (action === 'replaceLicenseDevice') return handleReplaceLicenseDevice_(req);
     if (action === 'deactivateLicense') return handleDeactivateLicense_(req);
-    if (action === 'geminiParseFile') return handleGeminiParseFile_(req);
     if (action === 'updateReleaseConfig') return handleUpdateReleaseConfig_(req);
     return jsonResp(false, { error: 'Action tidak dikenal: ' + action });
   } catch (err) {

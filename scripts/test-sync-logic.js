@@ -12,6 +12,9 @@ const indexPath = path.join(rootDir, 'index.html');
 
 function createMockD1() {
   const workspaces = new Map();
+  const schoolWorkspaces = new Map();
+  const manifests = new Map();
+  const licenseLimits = new Map();
   const tokens = new Map();
 
   function exec(sql, params, mode) {
@@ -130,6 +133,137 @@ function createMockD1() {
       return { meta: { changes: 1 } };
     }
 
+    if (q.startsWith('SELECT max_schools FROM sync_license_limits WHERE license_code = ?')) {
+      const row = licenseLimits.get(params[0]);
+      const hit = row ? { max_schools: row.max_schools } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('INSERT INTO sync_license_limits')) {
+      const [license_code, max_schools, updated_at] = params;
+      licenseLimits.set(license_code, { license_code, max_schools, updated_at });
+      return { meta: { changes: 1 } };
+    }
+
+    if (q.startsWith('SELECT rev, updated_at, payload_hash, photo_hash FROM sync_manifests WHERE license_code = ?')) {
+      const row = manifests.get(params[0]);
+      const hit = row ? { rev: row.rev, updated_at: row.updated_at, payload_hash: row.payload_hash, photo_hash: row.photo_hash } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('SELECT rev, updated_at, payload_hash, data_blob, photo_hash, photo_blob FROM sync_manifests WHERE license_code = ?')) {
+      const row = manifests.get(params[0]);
+      const hit = row ? { ...row } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('SELECT rev, updated_at, payload_hash, data_blob, photo_hash FROM sync_manifests WHERE license_code = ?')) {
+      const row = manifests.get(params[0]);
+      const hit = row ? { rev: row.rev, updated_at: row.updated_at, payload_hash: row.payload_hash, data_blob: row.data_blob, photo_hash: row.photo_hash } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('INSERT OR IGNORE INTO sync_manifests')) {
+      const [license_code, updated_at, payload_hash, data_blob, photo_hash, photo_blob] = params;
+      if (manifests.has(license_code)) return { meta: { changes: 0 } };
+      manifests.set(license_code, { license_code, rev: 1, updated_at, payload_hash, data_blob, photo_hash, photo_blob });
+      return { meta: { changes: 1 } };
+    }
+
+    if (q.startsWith('UPDATE sync_manifests SET rev = rev + 1, updated_at = ?, payload_hash = ?, data_blob = ?, photo_hash = ?, photo_blob = ? WHERE license_code = ? AND rev = ?')) {
+      const [updated_at, payload_hash, data_blob, photo_hash, photo_blob, license_code, baseRev] = params;
+      const row = manifests.get(license_code);
+      if (!row || row.rev !== baseRev) return { meta: { changes: 0 } };
+      row.rev += 1;
+      row.updated_at = updated_at;
+      row.payload_hash = payload_hash;
+      row.data_blob = data_blob;
+      row.photo_hash = photo_hash;
+      row.photo_blob = photo_blob;
+      return { meta: { changes: 1 } };
+    }
+
+    if (q.startsWith('UPDATE sync_manifests SET rev = rev + 1, updated_at = ?, payload_hash = ?, data_blob = ? WHERE license_code = ? AND rev = ?')) {
+      const [updated_at, payload_hash, data_blob, license_code, baseRev] = params;
+      const row = manifests.get(license_code);
+      if (!row || row.rev !== baseRev) return { meta: { changes: 0 } };
+      row.rev += 1;
+      row.updated_at = updated_at;
+      row.payload_hash = payload_hash;
+      row.data_blob = data_blob;
+      return { meta: { changes: 1 } };
+    }
+
+    if (q.startsWith('SELECT rev FROM sync_school_workspaces WHERE license_code = ? AND workspace_id = ?')) {
+      const row = schoolWorkspaces.get(`${params[0]}::${params[1]}`);
+      const hit = row ? { rev: row.rev } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('SELECT COUNT(*) AS cnt FROM sync_school_workspaces WHERE license_code = ?')) {
+      let cnt = 0;
+      for (const row of schoolWorkspaces.values()) {
+        if (row.license_code === params[0]) cnt++;
+      }
+      const hit = { cnt };
+      return mode === 'first' ? hit : { results: [hit] };
+    }
+
+    if (q.startsWith('SELECT rev, updated_at, payload_hash, photo_hash FROM sync_school_workspaces WHERE license_code = ? AND workspace_id = ?')) {
+      const row = schoolWorkspaces.get(`${params[0]}::${params[1]}`);
+      const hit = row ? { rev: row.rev, updated_at: row.updated_at, payload_hash: row.payload_hash, photo_hash: row.photo_hash } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('SELECT rev, updated_at, payload_hash, data_blob, photo_hash, photo_blob FROM sync_school_workspaces WHERE license_code = ? AND workspace_id = ?')) {
+      const row = schoolWorkspaces.get(`${params[0]}::${params[1]}`);
+      const hit = row ? { ...row } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('SELECT rev, updated_at, payload_hash, data_blob, photo_hash FROM sync_school_workspaces WHERE license_code = ? AND workspace_id = ?')) {
+      const row = schoolWorkspaces.get(`${params[0]}::${params[1]}`);
+      const hit = row ? { rev: row.rev, updated_at: row.updated_at, payload_hash: row.payload_hash, data_blob: row.data_blob, photo_hash: row.photo_hash } : null;
+      return mode === 'first' ? hit : { results: hit ? [hit] : [] };
+    }
+
+    if (q.startsWith('INSERT OR IGNORE INTO sync_school_workspaces')) {
+      const [license_code, workspace_id, updated_at, payload_hash, data_blob, photo_hash, photo_blob] = params;
+      const key = `${license_code}::${workspace_id}`;
+      if (schoolWorkspaces.has(key)) return { meta: { changes: 0 } };
+      schoolWorkspaces.set(key, { license_code, workspace_id, rev: 1, updated_at, payload_hash, data_blob, photo_hash, photo_blob });
+      return { meta: { changes: 1 } };
+    }
+
+    if (q.startsWith('UPDATE sync_school_workspaces SET rev = rev + 1, updated_at = ?, payload_hash = ?, data_blob = ?, photo_hash = ?, photo_blob = ? WHERE license_code = ? AND workspace_id = ? AND rev = ?')) {
+      const [updated_at, payload_hash, data_blob, photo_hash, photo_blob, license_code, workspace_id, baseRev] = params;
+      const row = schoolWorkspaces.get(`${license_code}::${workspace_id}`);
+      if (!row || row.rev !== baseRev) return { meta: { changes: 0 } };
+      row.rev += 1;
+      row.updated_at = updated_at;
+      row.payload_hash = payload_hash;
+      row.data_blob = data_blob;
+      row.photo_hash = photo_hash;
+      row.photo_blob = photo_blob;
+      return { meta: { changes: 1 } };
+    }
+
+    if (q.startsWith('UPDATE sync_school_workspaces SET rev = rev + 1, updated_at = ?, payload_hash = ?, data_blob = ? WHERE license_code = ? AND workspace_id = ? AND rev = ?')) {
+      const [updated_at, payload_hash, data_blob, license_code, workspace_id, baseRev] = params;
+      const row = schoolWorkspaces.get(`${license_code}::${workspace_id}`);
+      if (!row || row.rev !== baseRev) return { meta: { changes: 0 } };
+      row.rev += 1;
+      row.updated_at = updated_at;
+      row.payload_hash = payload_hash;
+      row.data_blob = data_blob;
+      return { meta: { changes: 1 } };
+    }
+
+    if (q.startsWith('DELETE FROM sync_school_workspaces WHERE license_code = ? AND workspace_id = ?')) {
+      const existed = schoolWorkspaces.delete(`${params[0]}::${params[1]}`);
+      return { meta: { changes: existed ? 1 : 0 } };
+    }
+
     throw new Error('Unhandled SQL in mock D1: ' + q);
   }
 
@@ -161,7 +295,7 @@ async function testWorker() {
   globalThis.fetch = async (url, opts) => {
     const body = JSON.parse(opts.body || '{}');
     if (body.licenseCode === 'AG26-VALID-1234') {
-      return new Response(JSON.stringify({ ok: true, status: 'AKTIF', buyerName: 'Pak Budi', activeDeviceIds: mockActiveDevices }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, status: 'AKTIF', buyerName: 'Pak Budi', maxSchools: 3, activeDeviceIds: mockActiveDevices }), { status: 200 });
     }
     return new Response(JSON.stringify({ ok: false, code: 'LICENSE_INVALID', error: 'Kode lisensi tidak valid.' }), { status: 200 });
   };
@@ -277,6 +411,88 @@ async function testWorker() {
     assert.strictEqual(pullWithPhoto.status, 200);
     assert.strictEqual(pullWithPhoto.json.photoBlob, 'enc_photo_1');
 
+    // 6b. Manifest endpoints + 409 CONFLICT
+    const mfInit = await call('GET', '/sync/manifest/meta', null, dev2Token);
+    assert.strictEqual(mfInit.status, 200);
+    assert.strictEqual(mfInit.json.rev, 0);
+
+    const mfPush1 = await call('POST', '/sync/manifest/push', {
+      baseRev: 0,
+      payloadHash: 'mhash1',
+      dataBlob: 'enc_manifest_1',
+      photoUpdated: true,
+      photoHash: 'mphash1',
+      photoBlob: 'enc_avatar_1'
+    }, dev2Token);
+    assert.strictEqual(mfPush1.status, 200);
+    assert.strictEqual(mfPush1.json.rev, 1);
+
+    const mfConflict = await call('POST', '/sync/manifest/push', {
+      baseRev: 0,
+      payloadHash: 'mhash_stale',
+      dataBlob: 'enc_manifest_stale',
+      photoUpdated: false
+    }, dev2Token);
+    assert.strictEqual(mfConflict.status, 409);
+    assert.strictEqual(mfConflict.json.code, 'CONFLICT');
+
+    const mfPull = await call('GET', '/sync/manifest/pull?includePhoto=1', null, dev2Token);
+    assert.strictEqual(mfPull.status, 200);
+    assert.strictEqual(mfPull.json.dataBlob, 'enc_manifest_1');
+    assert.strictEqual(mfPull.json.photoBlob, 'enc_avatar_1');
+
+    // 6c. Multi-school workspaces + server-side maxSchools=3 enforcement + delete frees slot
+    const pushWs2 = await call('POST', '/sync/push', {
+      workspaceId: 'ws_mdta_2',
+      baseRev: 0,
+      payloadHash: 'w2_h1',
+      dataBlob: 'enc_ws2_1',
+      photoUpdated: false
+    }, dev2Token);
+    assert.strictEqual(pushWs2.status, 200);
+    assert.strictEqual(pushWs2.json.rev, 1);
+
+    const pushWs3 = await call('POST', '/sync/push', {
+      workspaceId: 'ws_bimbel_3',
+      baseRev: 0,
+      payloadHash: 'w3_h1',
+      dataBlob: 'enc_ws3_1',
+      photoUpdated: false
+    }, dev2Token);
+    assert.strictEqual(pushWs3.status, 200);
+    assert.strictEqual(pushWs3.json.rev, 1);
+
+    const pushWs4Blocked = await call('POST', '/sync/push', {
+      workspaceId: 'ws_extra_4',
+      baseRev: 0,
+      payloadHash: 'w4_h1',
+      dataBlob: 'enc_ws4_1',
+      photoUpdated: false
+    }, dev2Token);
+    assert.strictEqual(pushWs4Blocked.status, 403);
+    assert.strictEqual(pushWs4Blocked.json.code, 'SCHOOL_LIMIT_REACHED');
+
+    const pullWs2 = await call('GET', '/sync/pull?workspaceId=ws_mdta_2&includePhoto=0', null, dev2Token);
+    assert.strictEqual(pullWs2.status, 200);
+    assert.strictEqual(pullWs2.json.dataBlob, 'enc_ws2_1');
+
+    const delDefaultBlocked = await call('POST', '/sync/workspace/delete', { workspaceId: 'default' }, dev2Token);
+    assert.strictEqual(delDefaultBlocked.status, 400);
+
+    const delWs3 = await call('POST', '/sync/workspace/delete', { workspaceId: 'ws_bimbel_3' }, dev2Token);
+    assert.strictEqual(delWs3.status, 200);
+    assert.strictEqual(delWs3.json.deleted, true);
+
+    const pushWs4Allowed = await call('POST', '/sync/push', {
+      workspaceId: 'ws_extra_4',
+      baseRev: 0,
+      payloadHash: 'w4_h1',
+      dataBlob: 'enc_ws4_1',
+      photoUpdated: false
+    }, dev2Token);
+    assert.strictEqual(pushWs4Allowed.status, 200);
+    assert.strictEqual(pushWs4Allowed.json.rev, 1);
+
     // 7. Logout invalidates token
     const lo = await call('POST', '/logout', {}, dev2Token);
     assert.strictEqual(lo.status, 200);
@@ -336,6 +552,9 @@ async function testClient() {
     crypto: globalThis.crypto,
     TextEncoder,
     TextDecoder,
+    CompressionStream: globalThis.CompressionStream,
+    DecompressionStream: globalThis.DecompressionStream,
+    Response: globalThis.Response,
     btoa: (str) => Buffer.from(str, 'binary').toString('base64'),
     atob: (b64) => Buffer.from(b64, 'base64').toString('binary'),
     structuredClone,
@@ -351,15 +570,67 @@ async function testClient() {
   vm.createContext(sandbox);
   vm.runInContext(
     utilSnippet + '\n' + hashSnippet + '\n' + mergeSnippet + '\n' + cryptoSnippet + '\n' + payloadPartsSnippet + '\n' +
-    presetsSnippet + '\n' + kopSnippet + '\n' + qualSnippet + '\n' + ucCalcSnippet + '\n' + qrMatchSnippet + '\n' + ucRatedSnippet,
+    presetsSnippet + '\n' + kopSnippet + '\n' + qualSnippet + '\n' + ucCalcSnippet + '\n' + qrMatchSnippet + '\n' + ucRatedSnippet + '\n' +
+    extractRange('function normalizeWorkspaceManifest(', 'async function encryptSyncJson('),
     sandbox
   );
 
-  // E2EE roundtrip & wrong-license rejection
+  // E2EE roundtrip (v2 gzip for large payloads + v1 backward compat) & wrong-license rejection
   const sample = { hello: 'dunia', nilai: [90, 85] };
   const enc = await sandbox.encryptSyncJson('AG26-ABCD-EFGH', sample);
   const dec = await sandbox.decryptSyncJson('ag26-abcd-efgh', enc);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(dec)), sample);
+
+  const bigSample = {
+    rekapAbsensi: Array.from({ length: 120 }, (_, i) => ({
+      id: 'ra-' + i,
+      tanggal: '2026-12-28',
+      bulan: 'Desember',
+      semester: 'Ganjil',
+      tahunAjaran: '2026/2027',
+      kelas: 'Kelas 7A',
+      mapel: 'Matematika',
+      studentId: 'SW-' + String((i % 30) + 1).padStart(2, '0'),
+      status: 'H',
+      ket: '',
+      jam: '07:15'
+    }))
+  };
+  const bigRawLen = JSON.stringify(bigSample).length;
+  const bigEncStr = await sandbox.encryptSyncJson('AG26-ABCD-EFGH', bigSample);
+  const bigEncObj = JSON.parse(bigEncStr);
+  assert.strictEqual(bigEncObj.v, 2, 'Large payload should use v2 gzip encryption');
+  assert.strictEqual(bigEncObj.enc, 'gzip');
+  assert.ok(bigEncStr.length < bigRawLen * 0.45, 'Gzip+E2EE payload must shrink >55% on repetitive records');
+  const bigDec = await sandbox.decryptSyncJson('AG26-ABCD-EFGH', bigEncStr);
+  assert.strictEqual(bigDec.rekapAbsensi.length, 120);
+
+  // Merge workspace manifest test: multi-device union + 90d tombstone + globalProfile teacherName
+  const mfNow = Date.now();
+  const mergedManifest = sandbox.mergeWorkspaceManifests(
+    {
+      workspaces: [
+        { id: 'default', name: 'SDN 1', role: 'sd', updatedAt: mfNow - 2000 },
+        { id: 'ws_2', name: 'MDTA Al-Hidayah', role: 'tpa', updatedAt: mfNow }
+      ],
+      deletedWorkspaces: { ws_old_del: mfNow - 1000, ws_expired: mfNow - (95 * 24 * 60 * 60 * 1000) },
+      globalProfile: { teacherName: 'Ibu Sari', updatedAt: mfNow - 1000 }
+    },
+    {
+      workspaces: [
+        { id: 'default', name: 'SDN 1', role: 'sd', updatedAt: mfNow - 3000 },
+        { id: 'ws_old_del', name: 'Bimbel Lama', role: 'bimbel', updatedAt: mfNow - 5000 },
+        { id: 'ws_3', name: 'SMPN 2', role: 'mapel', updatedAt: mfNow }
+      ],
+      deletedWorkspaces: {},
+      globalProfile: { teacherName: 'Ibu Sari, S.Pd.', updatedAt: mfNow }
+    },
+    mfNow - 1000,
+    mfNow
+  );
+  assert.deepStrictEqual(Array.from(mergedManifest.workspaces.map(w => w.id)), ['default', 'ws_2', 'ws_3']);
+  assert.strictEqual(mergedManifest.globalProfile.teacherName, 'Ibu Sari, S.Pd.');
+  assert.strictEqual('ws_expired' in mergedManifest.deletedWorkspaces, false);
 
   let wrongRejected = false;
   try {
@@ -836,12 +1107,105 @@ async function testClient() {
   berandaSandbox.state.settings.role = 'paud';
   assert.strictEqual(berandaSandbox.renderBeranda().includes('catatan anekdot'), true, 'PAUD Beranda should say catatan anekdot');
 
+  // 4l. Multi-workspace UI switcher & settings quota assertions + no em dash in new switcher UI
+  berandaSandbox.getWorkspaceList = () => [
+    { id: 'default', name: 'SDN 1', role: 'sd' },
+    { id: 'ws_2', name: 'MDTA Al-Hidayah', role: 'tpa' }
+  ];
+  const multiHomeHtml = berandaSandbox.renderBeranda();
+  assert.strictEqual(multiHomeHtml.includes('id="btnOpenSchoolSwitcher"'), true);
+  assert.strictEqual(multiHomeHtml.includes('2 Sekolah'), true);
+
+  setSandbox.getWorkspaceList = () => [
+    { id: 'default', name: 'SDN 1', role: 'sd' },
+    { id: 'ws_2', name: 'MDTA Al-Hidayah', role: 'tpa' }
+  ];
+  setSandbox.getMaxSchoolsLimit = () => 3;
+  setSandbox.state.settingsSection = null;
+  const setMultiHubHtml = setSandbox.renderPengaturan();
+  assert.strictEqual(setMultiHubHtml.includes('id="btnOpenSchoolSwitcherSettings"'), true);
+  assert.strictEqual(setMultiHubHtml.includes('2 dari 3 sekolah'), true);
+  setSandbox.state.settingsSection = 'data';
+  const setMultiDataHtml = setSandbox.renderPengaturan();
+  assert.strictEqual(setMultiDataHtml.includes('2 / 3 sekolah'), true);
+  assert.strictEqual(setMultiDataHtml.includes('id="btnBackupAllJson"'), true);
+
+  const switcherSnippet = extractRange('function openSchoolSwitcherModal(', 'function renderBeranda(');
+  assert.strictEqual(switcherSnippet.includes('\u2014'), false, 'New switcher UI must not contain em dash');
+
   console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, cicilan & multi-institution tests');
+}
+
+function testLicenseServer() {
+  const gasPath = path.join(rootDir, 'backend', 'Code_Lisensi.gs');
+  const gasSrc = fs.readFileSync(gasPath, 'utf8');
+  const rows = [
+    ['Kode_Lisensi', 'Nama_Pembeli', 'No_WA', 'Status', 'Device_ID', 'Expired', 'AI_Quota_Harian', 'AI_Used_Today', 'AI_Last_Date', 'Activated_At', 'Max_Device', 'Swap_Log', 'Max_Sekolah'],
+    ['AG26-TEST-9999', 'Ibu Rina', '081234', 'AKTIF', '', 'SEUMUR_HIDUP', 20, 0, '', '', 1, '', 5],
+    ['AG26-DEF3-0000', 'Pak Andi', '081235', 'AKTIF', '', 'SEUMUR_HIDUP', 20, 0, '', '', 1, '', '']
+  ];
+  const mockSheet = {
+    getName: () => 'Lisensi',
+    getLastRow: () => rows.length,
+    getDataRange: () => ({ getValues: () => rows.map(r => [...r]) }),
+    getRange: (r, c) => ({
+      getValue: () => rows[r - 1][c - 1],
+      setValue: (v) => { rows[r - 1][c - 1] = v; return mockSheet; }
+    })
+  };
+  const cfgRows = [['Key', 'Value'], ['Versi_Terbaru', '1.0.39'], ['Link_APK', ''], ['Catatan_Update', 'Multi sekolah']];
+  const mockCfgSheet = {
+    getName: () => 'Config',
+    getDataRange: () => ({ getValues: () => cfgRows })
+  };
+  const gasSandbox = {
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => ({
+        getSheetByName: (n) => (n === 'Lisensi' ? mockSheet : n === 'Config' ? mockCfgSheet : null)
+      })
+    },
+    Utilities: {
+      formatDate: () => '2026-12-30 20:00:00',
+      DigestAlgorithm: { SHA_256: 'SHA_256' },
+      computeDigest: () => [1, 2, 3, 4, 5, 6, 7, 8]
+    },
+    ContentService: {
+      MimeType: { JSON: 'application/json' },
+      createTextOutput: (txt) => ({ setMimeType: () => JSON.parse(txt) })
+    },
+    Date, Math, Number, String, Array, Object, JSON
+  };
+  vm.createContext(gasSandbox);
+  vm.runInContext(gasSrc, gasSandbox);
+
+  // Max_Sekolah explicit (5) vs default fallback (3)
+  const act1 = gasSandbox.handleActivateLicense_({ licenseCode: 'AG26-TEST-9999', deviceId: 'D1', deviceLabel: 'HP 1' });
+  assert.strictEqual(act1.ok, true);
+  assert.strictEqual(act1.maxSchools, 5);
+
+  const verDefault = gasSandbox.handleActivateLicense_({ licenseCode: 'AG26-DEF3-0000', deviceId: 'D2', deviceLabel: 'HP 2' });
+  assert.strictEqual(verDefault.ok, true);
+  assert.strictEqual(verDefault.maxSchools, 3);
+
+  // deactivateLicense must consume Swap_Log quota (max 3 swaps per 30d)
+  for (let i = 1; i <= 3; i++) {
+    const deact = gasSandbox.handleDeactivateLicense_({ licenseCode: 'AG26-TEST-9999', deviceId: 'D' + i });
+    assert.strictEqual(deact.ok, true);
+    assert.strictEqual(deact.swapsRemaining, 3 - i);
+    const reAct = gasSandbox.handleActivateLicense_({ licenseCode: 'AG26-TEST-9999', deviceId: 'D' + (i + 1), deviceLabel: 'HP' });
+    assert.strictEqual(reAct.ok, true);
+  }
+  const blockedDeact = gasSandbox.handleDeactivateLicense_({ licenseCode: 'AG26-TEST-9999', deviceId: 'D4' });
+  assert.strictEqual(blockedDeact.ok, false);
+  assert.strictEqual(blockedDeact.code, 'SWAP_LIMIT_REACHED');
+
+  console.log('[PASS] License server (Max_Sekolah & deactivateLicense Swap_Log) tests');
 }
 
 (async () => {
   await testWorker();
   await testClient();
+  testLicenseServer();
 })().catch((err) => {
   console.error('[TEST FAIL]', err);
   process.exit(1);

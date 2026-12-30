@@ -1899,15 +1899,134 @@
       text-overflow: ellipsis;
       margin-top: 2px;
     }
-    .home-hero-school {
+    .home-hero-school-row {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .home-school-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      min-width: 0;
+      min-height: 32px;
+      padding: 2px 8px 2px 0;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
-      color: var(--text-sub);
       line-height: 1.3;
+      text-align: left;
+      cursor: pointer;
+    }
+    .home-school-trigger:hover {
+      color: var(--text-main);
+    }
+    .home-school-trigger-text {
+      min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 3px;
+    }
+    .home-school-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ws-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .ws-item-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      min-width: 0;
+    }
+    .ws-row-btn {
+      flex: 1;
+      min-width: 0;
+      min-height: 54px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: var(--muted-bg);
+      color: var(--text-main);
+      text-align: left;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .ws-row-btn:hover {
+      border-color: var(--indigo);
+    }
+    .ws-row-btn.is-active {
+      border-color: var(--indigo);
+      background: var(--sky-card);
+    }
+    .ws-row-text {
+      min-width: 0;
+      flex: 1;
+    }
+    .ws-row-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ws-row-meta {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ws-del-btn {
+      width: 46px;
+      min-width: 46px;
+      min-height: 54px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--sheet-bg);
+      color: var(--danger-text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ws-del-btn:hover {
+      background: var(--danger-bg);
+    }
+    @media (max-width: 768px) {
+      .home-school-trigger {
+        min-height: 40px;
+      }
+      .modal-box .ed-input,
+      .modal-box .ed-select,
+      .modal-box textarea.ed-input {
+        font-size: 16px;
+      }
     }
     .home-avatar-box {
       width: 68px;
@@ -2896,7 +3015,7 @@
       #app.is-home-view .home-hero-name {
         font-size: 27px;
       }
-      #app.is-home-view .home-hero-school {
+      #app.is-home-view .home-school-trigger {
         font-size: 13.5px;
       }
       #app.is-home-view .home-avatar-box {
@@ -3765,7 +3884,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.38';
+    const APP_VERSION = '1.0.39';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
@@ -3774,6 +3893,13 @@
     const CLOUD_SYNC_META_KEY = 'asisten_guru_cloud_sync_meta';
     const ACTIVE_VIEW_KEY = 'asisten_guru_active_view';
     const SETTINGS_TAB_KEY = 'asisten_guru_settings_tab';
+    const ACTIVE_WORKSPACE_KEY = 'asisten_guru_active_ws';
+    const WORKSPACE_MANIFEST_CACHE_KEY = 'asisten_guru_ws_manifest_cache';
+    const DARK_MODE_KEY = 'asisten_guru_dark_mode';
+    const DEFAULT_WORKSPACE_ID = 'default';
+    const DEFAULT_MAX_SCHOOLS = 3;
+    const IDB_DB_NAME = 'asisten_guru_idb_v1';
+    const IDB_STORE_NAME = 'kv';
     const VALID_APP_VIEWS = ['beranda', 'absen', 'nilai', 'jurnal', 'kalkulator', 'rapor', 'rekap', 'tabungan', 'dataSiswa', 'pengaturan'];
 
     function deepClone(v) {
@@ -3811,6 +3937,9 @@
     let isCheckingCloudMeta = false;
     let pendingCloudSyncAfter = false;
     let cloudAutoSyncTimer = null;
+    let workspaceSwitchEpoch = 0;
+    let isIdbHydrated = false;
+    let idbWriteQueue = Promise.resolve();
     const cloudSyncKeyCache = new Map();
 
     function stableSerializeForHash(val) {
@@ -4097,11 +4226,9 @@
       };
     }
 
-    function getCloudSyncMeta() {
-      const def = {
-        licenseCode: '',
-        token: '',
-        expiresAt: 0,
+    function getCloudSyncMeta(wsId = null) {
+      const targetWs = wsId || (typeof getActiveWorkspaceId === 'function' ? getActiveWorkspaceId() : 'default');
+      const wsDef = {
         rev: 0,
         lastUpdatedAt: 0,
         lastSyncedAt: 0,
@@ -4110,22 +4237,187 @@
         status: 'idle',
         lastError: ''
       };
+      const def = {
+        licenseCode: '',
+        token: '',
+        expiresAt: 0,
+        manifestRev: 0,
+        manifestUpdatedAt: 0,
+        manifestHash: '',
+        manifestPhotoHash: '',
+        ...wsDef,
+        byWorkspace: {}
+      };
       try {
         const raw = localStorage.getItem(CLOUD_SYNC_META_KEY);
-        return raw ? { ...def, ...JSON.parse(raw) } : def;
+        const parsed = raw ? { ...def, ...JSON.parse(raw) } : def;
+        const byWs = (parsed.byWorkspace && typeof parsed.byWorkspace === 'object') ? parsed.byWorkspace : {};
+        if (targetWs === 'default' && !byWs.default && (parsed.rev || parsed.lastHash || parsed.lastSyncedAt || parsed.lastUpdatedAt)) {
+          byWs.default = {
+            rev: parsed.rev || 0,
+            lastUpdatedAt: parsed.lastUpdatedAt || 0,
+            lastSyncedAt: parsed.lastSyncedAt || 0,
+            lastHash: parsed.lastHash || '',
+            lastPhotoHash: parsed.lastPhotoHash || '',
+            status: parsed.status || 'idle',
+            lastError: parsed.lastError || ''
+          };
+        }
+        const wsMeta = { ...wsDef, ...(byWs[targetWs] || {}) };
+        return {
+          ...parsed,
+          ...wsMeta,
+          byWorkspace: byWs,
+          workspaceId: targetWs
+        };
       } catch (e) {
-        return def;
+        return { ...def, workspaceId: targetWs };
       }
     }
-    function saveCloudSyncMeta(patch) {
-      const next = { ...getCloudSyncMeta(), ...(patch || {}) };
-      try { localStorage.setItem(CLOUD_SYNC_META_KEY, JSON.stringify(next)); } catch (e) {}
-      return next;
+    function saveCloudSyncMeta(patch, wsId = null) {
+      const p = patch || {};
+      const targetWs = wsId || p.workspaceId || (typeof getActiveWorkspaceId === 'function' ? getActiveWorkspaceId() : 'default');
+      const curAll = getCloudSyncMeta(targetWs);
+      const authKeys = ['licenseCode', 'token', 'expiresAt', 'manifestRev', 'manifestUpdatedAt', 'manifestHash', 'manifestPhotoHash'];
+      const wsKeys = ['rev', 'lastUpdatedAt', 'lastSyncedAt', 'lastHash', 'lastPhotoHash', 'status', 'lastError'];
+      const next = { ...curAll };
+      authKeys.forEach(k => {
+        if (Object.prototype.hasOwnProperty.call(p, k)) next[k] = p[k];
+      });
+      const nextByWs = { ...(curAll.byWorkspace || {}) };
+      const nextWsEntry = { ...(nextByWs[targetWs] || {}) };
+      wsKeys.forEach(k => {
+        if (Object.prototype.hasOwnProperty.call(p, k)) {
+          nextWsEntry[k] = p[k];
+          if (targetWs === 'default') next[k] = p[k];
+        }
+      });
+      nextByWs[targetWs] = nextWsEntry;
+      next.byWorkspace = nextByWs;
+      const persisted = {
+        licenseCode: next.licenseCode,
+        token: next.token,
+        expiresAt: next.expiresAt,
+        manifestRev: next.manifestRev || 0,
+        manifestUpdatedAt: next.manifestUpdatedAt || 0,
+        manifestHash: next.manifestHash || '',
+        manifestPhotoHash: next.manifestPhotoHash || '',
+        rev: (nextByWs.default && nextByWs.default.rev) || 0,
+        lastUpdatedAt: (nextByWs.default && nextByWs.default.lastUpdatedAt) || 0,
+        lastSyncedAt: (nextByWs.default && nextByWs.default.lastSyncedAt) || 0,
+        lastHash: (nextByWs.default && nextByWs.default.lastHash) || '',
+        lastPhotoHash: (nextByWs.default && nextByWs.default.lastPhotoHash) || '',
+        status: (nextByWs.default && nextByWs.default.status) || 'idle',
+        lastError: (nextByWs.default && nextByWs.default.lastError) || '',
+        byWorkspace: nextByWs
+      };
+      try { localStorage.setItem(CLOUD_SYNC_META_KEY, JSON.stringify(persisted)); } catch (e) {}
+      return getCloudSyncMeta(targetWs);
     }
     function clearCloudSyncMeta() {
       clearTimeout(cloudAutoSyncTimer);
       cloudSyncKeyCache.clear();
       try { localStorage.removeItem(CLOUD_SYNC_META_KEY); } catch (e) {}
+    }
+
+    function normalizeWorkspaceManifest(raw) {
+      const m = (raw && typeof raw === 'object') ? raw : {};
+      const list = Array.isArray(m.workspaces) ? m.workspaces : [];
+      const delRaw = (m.deletedWorkspaces && typeof m.deletedWorkspaces === 'object') ? m.deletedWorkspaces : {};
+      const delCutoff = Date.now() - (90 * 24 * 60 * 60 * 1000);
+      const deletedWorkspaces = {};
+      Object.entries(delRaw).forEach(([id, ts]) => {
+        if (!id || id === 'default') return;
+        const n = Number(ts) || Date.now();
+        if (n >= delCutoff) deletedWorkspaces[id] = n;
+      });
+      const byId = new Map();
+      list.forEach(item => {
+        if (!item || typeof item !== 'object') return;
+        const id = String(item.id || '').trim();
+        if (!id || deletedWorkspaces[id]) return;
+        byId.set(id, {
+          id,
+          name: String(item.name || (id === 'default' ? 'Sekolah Utama' : 'Sekolah')),
+          role: String(item.role || 'sd'),
+          createdAt: Number(item.createdAt) || Date.now(),
+          updatedAt: Number(item.updatedAt) || 0
+        });
+      });
+      if (!byId.has('default')) {
+        byId.set('default', {
+          id: 'default',
+          name: 'Sekolah Utama',
+          role: 'sd',
+          createdAt: Date.now(),
+          updatedAt: 0
+        });
+      }
+      const workspaces = [byId.get('default'), ...Array.from(byId.values()).filter(w => w.id !== 'default')];
+      const gp = (m.globalProfile && typeof m.globalProfile === 'object') ? m.globalProfile : {};
+      return {
+        version: 1,
+        workspaces,
+        deletedWorkspaces,
+        globalProfile: {
+          teacherName: String(gp.teacherName || ''),
+          photoDataUrl: String(gp.photoDataUrl || ''),
+          updatedAt: Number(gp.updatedAt) || 0
+        }
+      };
+    }
+
+    function mergeWorkspaceManifests(localManifest, remoteManifest, localTs = 0, remoteTs = 0) {
+      const a = normalizeWorkspaceManifest(localManifest);
+      const b = normalizeWorkspaceManifest(remoteManifest);
+      const delCutoff = Date.now() - (90 * 24 * 60 * 60 * 1000);
+      const deletedWorkspaces = {};
+      [a.deletedWorkspaces, b.deletedWorkspaces].forEach(obj => {
+        Object.entries(obj || {}).forEach(([id, ts]) => {
+          if (!id || id === 'default') return;
+          const n = Number(ts) || Date.now();
+          if (n >= delCutoff && (!deletedWorkspaces[id] || n > deletedWorkspaces[id])) {
+            deletedWorkspaces[id] = n;
+          }
+        });
+      });
+      const wsMap = new Map();
+      const addWs = (w) => {
+        if (!w || !w.id || deletedWorkspaces[w.id]) return;
+        const prev = wsMap.get(w.id);
+        if (!prev) {
+          wsMap.set(w.id, { ...w });
+        } else {
+          const takeNew = (Number(w.updatedAt) || 0) >= (Number(prev.updatedAt) || 0);
+          const pri = takeNew ? w : prev;
+          const sec = takeNew ? prev : w;
+          wsMap.set(w.id, {
+            id: w.id,
+            name: pri.name || sec.name || (w.id === 'default' ? 'Sekolah Utama' : 'Sekolah'),
+            role: pri.role || sec.role || 'sd',
+            createdAt: Math.min(Number(prev.createdAt) || Date.now(), Number(w.createdAt) || Date.now()),
+            updatedAt: Math.max(Number(prev.updatedAt) || 0, Number(w.updatedAt) || 0)
+          });
+        }
+      };
+      a.workspaces.forEach(addWs);
+      b.workspaces.forEach(addWs);
+      const workspaces = [wsMap.get('default'), ...Array.from(wsMap.values()).filter(w => w.id !== 'default')].filter(Boolean);
+      const aProfTs = Number(a.globalProfile.updatedAt) || Number(localTs) || 0;
+      const bProfTs = Number(b.globalProfile.updatedAt) || Number(remoteTs) || 0;
+      const remoteWinsProf = bProfTs > aProfTs;
+      const priProf = remoteWinsProf ? b.globalProfile : a.globalProfile;
+      const secProf = remoteWinsProf ? a.globalProfile : b.globalProfile;
+      return {
+        version: 1,
+        workspaces,
+        deletedWorkspaces,
+        globalProfile: {
+          teacherName: priProf.teacherName || secProf.teacherName || '',
+          photoDataUrl: priProf.photoDataUrl || secProf.photoDataUrl || '',
+          updatedAt: Math.max(aProfTs, bProfTs)
+        }
+      };
     }
     function formatSyncTime(ts) {
       if (!ts) return 'Belum pernah';
@@ -4158,27 +4450,62 @@
       cloudSyncKeyCache.set(norm, key);
       return key;
     }
+    async function gzipBytes(u8) {
+      const cs = new CompressionStream('gzip');
+      const writer = cs.writable.getWriter();
+      writer.write(u8);
+      writer.close();
+      return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+    }
+    async function gunzipBytes(u8) {
+      const ds = new DecompressionStream('gzip');
+      const writer = ds.writable.getWriter();
+      writer.write(u8);
+      writer.close();
+      return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
     async function encryptSyncJson(licenseCode, obj) {
       const key = await deriveLicenseAesKey(licenseCode);
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const plain = new TextEncoder().encode(JSON.stringify(obj));
-      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
-      return JSON.stringify({
-        v: 1,
+      const rawBytes = new TextEncoder().encode(JSON.stringify(obj));
+      let payloadBytes = rawBytes;
+      let ver = 1;
+      let enc = '';
+      if (typeof CompressionStream === 'function' && typeof Response === 'function' && rawBytes.byteLength > 512) {
+        try {
+          const zipped = await gzipBytes(rawBytes);
+          if (zipped.byteLength > 0 && zipped.byteLength < rawBytes.byteLength) {
+            payloadBytes = zipped;
+            ver = 2;
+            enc = 'gzip';
+          }
+        } catch (e) {}
+      }
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, payloadBytes);
+      const out = {
+        v: ver,
         iv: syncBytesToBase64(iv),
         ct: syncBytesToBase64(new Uint8Array(cipher))
-      });
+      };
+      if (enc) out.enc = enc;
+      return JSON.stringify(out);
     }
     async function decryptSyncJson(licenseCode, rawStr) {
       const parsed = typeof rawStr === 'string' ? JSON.parse(rawStr) : rawStr;
-      if (!parsed || parsed.v !== 1 || !parsed.iv || !parsed.ct) {
+      if (!parsed || (parsed.v !== 1 && parsed.v !== 2) || !parsed.iv || !parsed.ct) {
         throw new Error('Format data cloud terenkripsi tidak valid.');
       }
       const key = await deriveLicenseAesKey(licenseCode);
       const iv = syncBase64ToBytes(parsed.iv);
       const ct = syncBase64ToBytes(parsed.ct);
-      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
-      return JSON.parse(new TextDecoder().decode(plainBuf));
+      let plainBytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
+      if (parsed.v === 2 && parsed.enc === 'gzip') {
+        if (typeof DecompressionStream !== 'function' || typeof Response !== 'function') {
+          throw new Error('Peramban tidak mendukung dekompresi gzip.');
+        }
+        plainBytes = await gunzipBytes(plainBytes);
+      }
+      return JSON.parse(new TextDecoder().decode(plainBytes));
     }
 
     function getSyncPayloadParts(sourceObj = null) {
@@ -4256,8 +4583,15 @@
           saveCloudSyncMeta({
             licenseCode,
             token: data.token,
-            expiresAt: Number(data.expiresAt) || (Date.now() + 30 * 24 * 60 * 60 * 1000)
+            expiresAt: Number(data.expiresAt) || (Date.now() + 30 * 24 * 60 * 60 * 1000),
+            ...(data.maxSchools ? { maxSchools: Number(data.maxSchools) } : {})
           });
+          if (data.maxSchools) {
+            const curLic = getLicenseState();
+            if (curLic && curLic.active && curLic.maxSchools !== Number(data.maxSchools)) {
+              saveLicenseState({ ...curLic, maxSchools: Number(data.maxSchools) });
+            }
+          }
           return data.token;
         } finally {
           pendingSyncAuthPromise = null;
@@ -4298,7 +4632,8 @@
       }
     }
 
-    function applyPulledCloudState(coreState, mediaInput, serverMeta) {
+    function applyPulledCloudState(coreState, mediaInput, serverMeta, targetWsId = null) {
+      const wsId = targetWsId || (typeof getActiveWorkspaceId === 'function' ? getActiveWorkspaceId() : DEFAULT_WORKSPACE_ID);
       const nextState = deepClone(coreState || {});
       if (!nextState.settings || typeof nextState.settings !== 'object') nextState.settings = {};
       const applyMedia = (m) => {
@@ -4320,14 +4655,28 @@
         nextState.settings.kopLogoRight = String(nextState.settings.kopLogoRight || curSet.kopLogoRight || '');
         nextState.settings.kopBannerDataUrl = String(nextState.settings.kopBannerDataUrl || curSet.kopBannerDataUrl || '');
       }
+      if (typeof wsManager !== 'undefined' && wsManager.globalProfile) {
+        if (wsManager.globalProfile.teacherName && !nextState.settings.teacherName) {
+          nextState.settings.teacherName = wsManager.globalProfile.teacherName;
+        }
+        if (wsManager.globalProfile.photoDataUrl) {
+          nextState.settings.photoDataUrl = wsManager.globalProfile.photoDataUrl;
+        }
+      }
       isApplyingCloudData = true;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-        restoreLocalState();
+        if (wsId === DEFAULT_WORKSPACE_ID) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) {}
+        }
+        if (typeof queueIdbWrite === 'function') queueIdbWrite('ws:' + wsId, nextState);
+        if (typeof getActiveWorkspaceId === 'function' && wsId === getActiveWorkspaceId()) {
+          applyWorkspaceStateObject(nextState);
+          if (typeof syncActiveWorkspaceToManifest === 'function') syncActiveWorkspaceToManifest();
+        }
       } finally {
         isApplyingCloudData = false;
       }
-      const parts = getSyncPayloadParts();
+      const parts = getSyncPayloadParts(nextState);
       saveCloudSyncMeta({
         rev: Number(serverMeta.rev) || 0,
         lastUpdatedAt: Number(serverMeta.updatedAt) || Date.now(),
@@ -4336,7 +4685,7 @@
         lastPhotoHash: parts.photoHash,
         status: 'synced',
         lastError: ''
-      });
+      }, wsId);
     }
 
     function scheduleCloudAutoSync() {
@@ -4349,18 +4698,208 @@
       }, 1500);
     }
 
+    function getManifestSyncParts(manifestOverride = null) {
+      const base = normalizeWorkspaceManifest(manifestOverride || (typeof wsManager !== 'undefined' ? wsManager : {}));
+      const photoDataUrl = String((base.globalProfile && base.globalProfile.photoDataUrl) || '');
+      const coreManifest = {
+        version: 1,
+        workspaces: base.workspaces,
+        deletedWorkspaces: base.deletedWorkspaces,
+        globalProfile: {
+          teacherName: String((base.globalProfile && base.globalProfile.teacherName) || ''),
+          photoDataUrl: '',
+          updatedAt: Number((base.globalProfile && base.globalProfile.updatedAt) || 0)
+        }
+      };
+      const mediaObj = photoDataUrl ? { photoDataUrl } : null;
+      return {
+        coreManifest,
+        coreHash: computeStateHash(coreManifest),
+        mediaObj,
+        photoHash: mediaObj ? computeStateHash(mediaObj) : ''
+      };
+    }
+
+    async function syncManifestWithCloud(licenseCode) {
+      const metaRes = await cloudSyncFetch('/sync/manifest/meta');
+      if (metaRes.status === 404) return { supported: false, deletedIds: [] };
+      const metaJson = await metaRes.json().catch(() => ({}));
+      if (!metaRes.ok || !metaJson.ok) return { supported: false, deletedIds: [] };
+
+      const curMeta = getCloudSyncMeta();
+      const localRev = curMeta.licenseCode === licenseCode ? (Number(curMeta.manifestRev) || 0) : 0;
+      const serverRev = Number(metaJson.rev) || 0;
+      const localParts = getManifestSyncParts();
+      const localDirty = !curMeta.manifestHash || localParts.coreHash !== curMeta.manifestHash || localParts.photoHash !== curMeta.manifestPhotoHash;
+      const localUpdatedAt = Number(curMeta.manifestUpdatedAt) || (wsManager.globalProfile && wsManager.globalProfile.updatedAt) || 0;
+
+      const hasExtraLocalWs = localParts.coreManifest.workspaces.length > 1 || Object.keys(localParts.coreManifest.deletedWorkspaces || {}).length > 0 || Boolean(localParts.coreManifest.globalProfile.teacherName) || Boolean(localParts.photoHash);
+      let action = 'noop';
+      if (serverRev === 0) {
+        action = hasExtraLocalWs ? 'push' : 'noop';
+      } else if (localRev === 0) {
+        action = hasExtraLocalWs ? 'merge' : 'pull';
+      } else if (serverRev > localRev) {
+        action = localDirty ? 'merge' : 'pull';
+      } else if (localDirty) {
+        action = 'push';
+      }
+
+      const applyRemoteManifestToLocal = (mergedManifest, remotePhotoUrl, srvMetaObj) => {
+        const nextM = normalizeWorkspaceManifest(mergedManifest);
+        const prevWsSig = JSON.stringify((wsManager.workspaces || []).map(w => [w.id, w.name, w.role]));
+        const prevName = String((wsManager.globalProfile && wsManager.globalProfile.teacherName) || '');
+        const prevPhoto = String((wsManager.globalProfile && wsManager.globalProfile.photoDataUrl) || '');
+        if (remotePhotoUrl !== undefined) {
+          nextM.globalProfile.photoDataUrl = String(remotePhotoUrl || '');
+        } else {
+          nextM.globalProfile.photoDataUrl = prevPhoto;
+        }
+        wsManager.workspaces = nextM.workspaces;
+        wsManager.deletedWorkspaces = nextM.deletedWorkspaces;
+        wsManager.globalProfile = nextM.globalProfile;
+        if (state.settings) {
+          if (nextM.globalProfile.teacherName) state.settings.teacherName = nextM.globalProfile.teacherName;
+          if (remotePhotoUrl !== undefined) {
+            state.settings.photoDataUrl = nextM.globalProfile.photoDataUrl;
+          } else if (nextM.globalProfile.photoDataUrl) {
+            state.settings.photoDataUrl = nextM.globalProfile.photoDataUrl;
+          }
+        }
+        Object.keys(nextM.deletedWorkspaces || {}).forEach(delId => {
+          if (typeof deleteIdbKey === 'function') deleteIdbKey('ws:' + delId);
+        });
+        if (typeof persistManifestLocal === 'function') persistManifestLocal();
+        const savedParts = getManifestSyncParts(nextM);
+        saveCloudSyncMeta({
+          manifestRev: Number(srvMetaObj.rev) || 0,
+          manifestUpdatedAt: Number(srvMetaObj.updatedAt) || Date.now(),
+          manifestHash: savedParts.coreHash,
+          manifestPhotoHash: savedParts.photoHash
+        });
+        const nextWsSig = JSON.stringify((nextM.workspaces || []).map(w => [w.id, w.name, w.role]));
+        const uiChanged = nextWsSig !== prevWsSig || nextM.globalProfile.teacherName !== prevName || nextM.globalProfile.photoDataUrl !== prevPhoto;
+        if (uiChanged && typeof render === 'function' && !Object.prototype.hasOwnProperty.call(nextM.deletedWorkspaces || {}, getActiveWorkspaceId())) {
+          render({ skipSave: true });
+        }
+      };
+
+      const pullManifest = async (srvMeta) => {
+        const needPhoto = !curMeta.manifestPhotoHash || (srvMeta.photoHash !== curMeta.manifestPhotoHash);
+        const res = await cloudSyncFetch(`/sync/manifest/pull?includePhoto=${needPhoto ? '1' : '0'}`);
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok || !json.dataBlob) return null;
+        const remoteCore = await decryptSyncJson(licenseCode, json.dataBlob);
+        let remotePhoto = undefined;
+        if (needPhoto) {
+          if (!json.photoHash || !json.photoBlob) remotePhoto = '';
+          else {
+            const pObj = await decryptSyncJson(licenseCode, json.photoBlob);
+            remotePhoto = String((pObj && pObj.photoDataUrl) || '');
+          }
+        }
+        return { remoteCore, remotePhoto, server: json };
+      };
+
+      const pushManifest = async (manifestObj, mediaObjOverride, baseRev) => {
+        const parts = getManifestSyncParts(manifestObj);
+        const effMedia = mediaObjOverride !== undefined ? mediaObjOverride : parts.mediaObj;
+        const effPhotoHash = effMedia ? computeStateHash(effMedia) : '';
+        const latestMeta = getCloudSyncMeta();
+        const photoUpdated = baseRev === 0 || effPhotoHash !== (latestMeta.manifestPhotoHash || '');
+        const dataBlob = await encryptSyncJson(licenseCode, parts.coreManifest);
+        const photoBlob = photoUpdated && effMedia ? await encryptSyncJson(licenseCode, effMedia) : '';
+        const res = await cloudSyncFetch('/sync/manifest/push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            baseRev,
+            updatedAt: Date.now(),
+            payloadHash: parts.coreHash,
+            dataBlob,
+            photoUpdated,
+            photoHash: photoUpdated ? effPhotoHash : (latestMeta.manifestPhotoHash || ''),
+            photoBlob
+          })
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.status === 409 && body && body.code === 'CONFLICT') {
+          return { conflict: true, server: body, parts };
+        }
+        if (!res.ok || !body || !body.ok) {
+          throw new Error((body && body.error) || 'Gagal menyinkronkan daftar sekolah.');
+        }
+        return { conflict: false, server: body, parts: { ...parts, photoHash: effPhotoHash } };
+      };
+
+      if (action === 'pull') {
+        const pulled = await pullManifest(metaJson);
+        if (pulled) {
+          const merged = mergeWorkspaceManifests(localParts.coreManifest, pulled.remoteCore, localUpdatedAt, Number(pulled.server.updatedAt) || 0);
+          applyRemoteManifestToLocal(merged, pulled.remotePhoto, pulled.server);
+        }
+      } else if (action === 'merge' || action === 'push') {
+        let workingManifest = normalizeWorkspaceManifest(wsManager);
+        let workingMedia = localParts.mediaObj;
+        let targetRev = serverRev;
+        if (action === 'merge') {
+          const pulled = await pullManifest(metaJson);
+          if (pulled && pulled.remoteCore) {
+            const remoteTs = Number(pulled.server.updatedAt) || 0;
+            const merged = mergeWorkspaceManifests(workingManifest, pulled.remoteCore, localUpdatedAt, remoteTs);
+            if (pulled.remotePhoto !== undefined && (remoteTs > localUpdatedAt || !workingMedia)) {
+              workingMedia = pulled.remotePhoto ? { photoDataUrl: pulled.remotePhoto } : null;
+            }
+            merged.globalProfile.photoDataUrl = workingMedia ? workingMedia.photoDataUrl : '';
+            workingManifest = merged;
+            targetRev = Number(pulled.server.rev) || serverRev;
+          }
+        }
+        let pushOut = await pushManifest(workingManifest, workingMedia, targetRev);
+        if (pushOut.conflict && pushOut.server && pushOut.server.dataBlob) {
+          const srvCore = await decryptSyncJson(licenseCode, pushOut.server.dataBlob);
+          const srvTs = Number(pushOut.server.updatedAt) || 0;
+          let srvMedia = workingMedia;
+          if (pushOut.server.photoBlob) {
+            const pObj = await decryptSyncJson(licenseCode, pushOut.server.photoBlob);
+            if (srvTs > localUpdatedAt || !srvMedia) {
+              srvMedia = pObj && pObj.photoDataUrl ? { photoDataUrl: String(pObj.photoDataUrl) } : null;
+            }
+          }
+          const merged = mergeWorkspaceManifests(workingManifest, srvCore, localUpdatedAt, srvTs);
+          merged.globalProfile.photoDataUrl = srvMedia ? srvMedia.photoDataUrl : '';
+          workingManifest = merged;
+          workingMedia = srvMedia;
+          pushOut = await pushManifest(workingManifest, workingMedia, Number(pushOut.server.rev) || 0);
+        }
+        if (!pushOut.conflict) {
+          applyRemoteManifestToLocal(workingManifest, workingMedia ? workingMedia.photoDataUrl : '', pushOut.server);
+        }
+      } else {
+        saveCloudSyncMeta({ manifestRev: serverRev });
+      }
+
+      return {
+        supported: true,
+        deletedIds: Object.keys(wsManager.deletedWorkspaces || {})
+      };
+    }
+
     async function cloudSyncNow(mode = 'auto') {
       const isUserAction = mode === 'manual' || mode === 'pull' || mode === 'push';
       const lic = getLicenseState();
       const licenseCode = String((lic && lic.licenseCode) || '').trim().toUpperCase();
       if (!lic || !lic.active || !licenseCode) return;
 
+      const reqWsId = typeof getActiveWorkspaceId === 'function' ? getActiveWorkspaceId() : DEFAULT_WORKSPACE_ID;
+      const reqEpoch = workspaceSwitchEpoch;
+
       if (!SYNC_SERVER_URL) {
         if (isUserAction) showToast('Server Cloud Sync belum dikonfigurasi.');
         return;
       }
       if (!navigator.onLine) {
-        saveCloudSyncMeta({ status: 'offline' });
+        saveCloudSyncMeta({ status: 'offline' }, reqWsId);
         if (state.view === 'pengaturan') render();
         if (isUserAction) showToast('Sedang offline. Perubahan antre dan akan sinkron otomatis saat online.');
         return;
@@ -4371,30 +4910,57 @@
       }
 
       isCloudSyncing = true;
-      saveCloudSyncMeta({ status: 'syncing', lastError: '' });
+      saveCloudSyncMeta({ status: 'syncing', lastError: '' }, reqWsId);
       if (isUserAction && state.view === 'pengaturan') render();
 
       try {
-        const metaRes = await cloudSyncFetch('/sync/meta');
+        try {
+          const mfRes = await syncManifestWithCloud(licenseCode);
+          if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
+          if (mfRes && Array.isArray(mfRes.deletedIds) && mfRes.deletedIds.includes(reqWsId)) {
+            isCloudSyncing = false;
+            await switchWorkspace(DEFAULT_WORKSPACE_ID, { silent: true });
+            showToast('Sekolah aktif dihapus dari perangkat lain. Dialihkan ke sekolah utama.');
+            return;
+          }
+        } catch (mfErr) {
+          // Do not block active workspace sync if manifest endpoint is unavailable on older server
+        }
+
+        const wsQuery = `?workspaceId=${encodeURIComponent(reqWsId)}`;
+        const metaRes = await cloudSyncFetch(`/sync/meta${wsQuery}`);
         const metaJson = await metaRes.json().catch(() => ({}));
         if (!metaRes.ok || !metaJson.ok) {
           throw new Error((metaJson && metaJson.error) || 'Gagal memeriksa status Cloud Sync.');
         }
+        if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
 
-        const meta = getCloudSyncMeta();
+        const meta = getCloudSyncMeta(reqWsId);
         if (meta.licenseCode && meta.licenseCode !== licenseCode) {
-          saveCloudSyncMeta({ rev: 0, lastHash: '', lastPhotoHash: '' });
+          saveCloudSyncMeta({ rev: 0, lastHash: '', lastPhotoHash: '' }, reqWsId);
         }
         const localRev = meta.licenseCode === licenseCode ? (Number(meta.rev) || 0) : 0;
         const serverRev = Number(metaJson.rev) || 0;
         const localParts = getSyncPayloadParts();
         const localDirty = !meta.lastHash || localParts.coreHash !== meta.lastHash || localParts.photoHash !== meta.lastPhotoHash;
         const localUpdatedAt = Number(meta.lastUpdatedAt) || 0;
+        const hasRecordsOnly = (core) => Boolean(
+          core && (
+            (Array.isArray(core.students) && core.students.length > 0) ||
+            (Array.isArray(core.rekapAbsensi) && core.rekapAbsensi.length > 0) ||
+            (Array.isArray(core.rekapNilai) && core.rekapNilai.length > 0) ||
+            (Array.isArray(core.jurnalLogs) && core.jurnalLogs.length > 0) ||
+            (Array.isArray(core.studentNotes) && core.studentNotes.length > 0) ||
+            (Array.isArray(core.riwayatUtsUas) && core.riwayatUtsUas.length > 0) ||
+            (Array.isArray(core.kasExpenses) && core.kasExpenses.length > 0) ||
+            (Array.isArray(core.customRecords) && core.customRecords.length > 0)
+          )
+        );
 
         let action = 'noop';
         if (mode === 'pull') {
           if (serverRev === 0) {
-            saveCloudSyncMeta({ rev: 0, status: 'synced', lastError: '' });
+            saveCloudSyncMeta({ rev: 0, status: 'synced', lastError: '' }, reqWsId);
             if (state.view === 'pengaturan') render();
             showToast('Belum ada data cadangan di Cloud.');
             return;
@@ -4406,7 +4972,11 @@
           if (serverRev === 0) {
             action = (localUpdatedAt > 0 || hasMeaningfulLocalData(localParts.coreState) || isUserAction) ? 'push' : 'noop';
           } else if (localRev === 0) {
-            action = (localUpdatedAt > 0 || hasMeaningfulLocalData(localParts.coreState)) ? 'merge' : 'pull';
+            if (reqWsId !== DEFAULT_WORKSPACE_ID && localUpdatedAt === 0 && !hasRecordsOnly(localParts.coreState)) {
+              action = 'pull';
+            } else {
+              action = (localUpdatedAt > 0 || hasMeaningfulLocalData(localParts.coreState)) ? 'merge' : 'pull';
+            }
           } else if (serverRev > localRev) {
             action = localDirty ? 'merge' : 'pull';
           } else if (localDirty) {
@@ -4420,7 +4990,7 @@
           const parts = getSyncPayloadParts(coreObj);
           const effectiveMedia = mediaObjOverride !== undefined ? mediaObjOverride : parts.mediaObj;
           const effPhotoHash = effectiveMedia ? computeStateHash(effectiveMedia) : '';
-          const curMeta = getCloudSyncMeta();
+          const curMeta = getCloudSyncMeta(reqWsId);
           const photoUpdated = forcePhoto || baseRev === 0 || effPhotoHash !== (curMeta.lastPhotoHash || '');
           const updatedAt = Math.max(Number(curMeta.lastUpdatedAt) || 0, Date.now());
           const dataBlob = await encryptSyncJson(licenseCode, parts.coreState);
@@ -4432,6 +5002,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+              workspaceId: reqWsId,
               baseRev,
               updatedAt,
               payloadHash: parts.coreHash,
@@ -4452,9 +5023,9 @@
         };
 
         const pullFromServer = async (srvMeta) => {
-          const curMeta = getCloudSyncMeta();
+          const curMeta = getCloudSyncMeta(reqWsId);
           const needPhoto = mode === 'pull' || !curMeta.lastPhotoHash || (srvMeta.photoHash !== curMeta.lastPhotoHash);
-          const pullRes = await cloudSyncFetch(`/sync/pull?includePhoto=${needPhoto ? '1' : '0'}`);
+          const pullRes = await cloudSyncFetch(`/sync/pull?workspaceId=${encodeURIComponent(reqWsId)}&includePhoto=${needPhoto ? '1' : '0'}`);
           const pullJson = await pullRes.json().catch(() => ({}));
           if (!pullRes.ok || !pullJson.ok) {
             throw new Error((pullJson && pullJson.error) || 'Gagal mengambil data dari Cloud.');
@@ -4480,21 +5051,22 @@
 
         if (action === 'pull') {
           const pulled = await pullFromServer(metaJson);
+          if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
           if (pulled) {
             const latestLocal = getSyncPayloadParts();
             if (mode !== 'pull' && (latestLocal.coreHash !== localParts.coreHash || latestLocal.photoHash !== localParts.photoHash)) {
               const mergedLate = mergeAppStates(latestLocal.coreState, pulled.remoteCore, Date.now(), Number(pulled.server.updatedAt) || 0);
               const lateMedia = pulled.remoteMedia || latestLocal.mediaObj;
-              applyPulledCloudState(mergedLate, lateMedia, pulled.server);
+              applyPulledCloudState(mergedLate, lateMedia, pulled.server, reqWsId);
               scheduleCloudAutoSync();
             } else {
-              applyPulledCloudState(pulled.remoteCore, pulled.remoteMedia, pulled.server);
+              applyPulledCloudState(pulled.remoteCore, pulled.remoteMedia, pulled.server, reqWsId);
             }
             render();
             if (isUserAction) showToast(mode === 'pull' ? 'Data berhasil dipulihkan dari Cloud!' : 'Data diperbarui dari Cloud!');
             else showToast('Data diperbarui otomatis dari perangkat lain');
           } else {
-            saveCloudSyncMeta({ rev: serverRev, lastSyncedAt: Date.now(), status: 'synced', lastError: '' });
+            saveCloudSyncMeta({ rev: serverRev, lastSyncedAt: Date.now(), status: 'synced', lastError: '' }, reqWsId);
             if (state.view === 'pengaturan') render();
           }
         } else if (action === 'merge' || action === 'push') {
@@ -4505,6 +5077,7 @@
 
           if (action === 'merge') {
             const pulled = await pullFromServer(metaJson);
+            if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
             if (pulled && pulled.remoteCore) {
               const remoteTs = Number(pulled.server.updatedAt) || 0;
               const remoteWins = remoteTs > localUpdatedAt;
@@ -4517,7 +5090,7 @@
                   kopBannerDataUrl: workingMedia.kopBannerDataUrl || pulled.remoteMedia.kopBannerDataUrl || ''
                 };
               }
-              applyPulledCloudState(merged, workingMedia, { rev: serverRev, updatedAt: Math.max(localUpdatedAt, remoteTs, Date.now()) });
+              applyPulledCloudState(merged, workingMedia, { rev: serverRev, updatedAt: Math.max(localUpdatedAt, remoteTs, Date.now()) }, reqWsId);
               workingCore = getSyncPayloadParts(merged).coreState;
               targetBaseRev = Number(pulled.server.rev) || serverRev;
               mergedHappened = true;
@@ -4525,8 +5098,10 @@
           }
 
           let pushOut = await pushStateToServer(workingCore, workingMedia, targetBaseRev, mode === 'push');
+          if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
           if (pushOut.conflict && pushOut.server && pushOut.server.dataBlob) {
             const srvCore = await decryptSyncJson(licenseCode, pushOut.server.dataBlob);
+            if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
             const srvTs = Number(pushOut.server.updatedAt) || 0;
             let srvMedia = { ...workingMedia };
             if (pushOut.server.photoBlob) {
@@ -4540,9 +5115,10 @@
               if (srvTs > localUpdatedAt) srvMedia = remoteM;
             }
             const merged = mergeAppStates(workingCore, srvCore, localUpdatedAt, srvTs);
-            applyPulledCloudState(merged, srvMedia, { rev: Number(pushOut.server.rev) || 0, updatedAt: Math.max(localUpdatedAt, srvTs, Date.now()) });
+            applyPulledCloudState(merged, srvMedia, { rev: Number(pushOut.server.rev) || 0, updatedAt: Math.max(localUpdatedAt, srvTs, Date.now()) }, reqWsId);
             mergedHappened = true;
             pushOut = await pushStateToServer(getSyncPayloadParts(merged).coreState, srvMedia, Number(pushOut.server.rev) || 0, false);
+            if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
             if (pushOut.conflict) {
               throw new Error('Konflik sinkronisasi dengan perangkat lain. Coba tekan Sinkronkan lagi.');
             }
@@ -4556,7 +5132,7 @@
             lastPhotoHash: pushOut.parts.photoHash,
             status: 'synced',
             lastError: ''
-          });
+          }, reqWsId);
           if (mergedHappened) render();
           else if (state.view === 'pengaturan') render();
           if (isUserAction || mergedHappened) {
@@ -4567,16 +5143,17 @@
             );
           }
         } else {
-          saveCloudSyncMeta({ rev: serverRev, lastSyncedAt: Date.now(), status: 'synced', lastError: '' });
+          saveCloudSyncMeta({ rev: serverRev, lastSyncedAt: Date.now(), status: 'synced', lastError: '' }, reqWsId);
           if (state.view === 'pengaturan') render();
           if (isUserAction) showToast('Data sudah sinkron dengan Cloud.');
         }
       } catch (err) {
+        if (getActiveWorkspaceId() !== reqWsId || workspaceSwitchEpoch !== reqEpoch) return;
         const rawErr = (err && err.message) || '';
         const errMsg = /failed to fetch|networkerror|load failed/i.test(rawErr)
           ? 'Tidak dapat terhubung ke server Cloud (periksa koneksi internet).'
           : (rawErr || 'Sinkronisasi Cloud gagal.');
-        saveCloudSyncMeta({ status: navigator.onLine ? 'error' : 'offline', lastError: errMsg });
+        saveCloudSyncMeta({ status: navigator.onLine ? 'error' : 'offline', lastError: errMsg }, reqWsId);
         if (state.view === 'pengaturan') render();
         if (isUserAction) showToast(errMsg);
       } finally {
@@ -4599,14 +5176,27 @@
 
       isCheckingCloudMeta = true;
       try {
-        const res = await cloudSyncFetch('/sync/meta');
-        if (!res.ok) return;
-        const json = await res.json().catch(() => ({}));
+        const wsId = typeof getActiveWorkspaceId === 'function' ? getActiveWorkspaceId() : DEFAULT_WORKSPACE_ID;
+        const [wsRes, mfRes] = await Promise.all([
+          cloudSyncFetch(`/sync/meta?workspaceId=${encodeURIComponent(wsId)}`),
+          cloudSyncFetch('/sync/manifest/meta').catch(() => null)
+        ]);
+        if (!wsRes.ok) return;
+        const json = await wsRes.json().catch(() => ({}));
         if (!json || !json.ok) return;
-        const meta = getCloudSyncMeta();
+        const meta = getCloudSyncMeta(wsId);
         const localParts = getSyncPayloadParts();
         const localDirty = !meta.lastHash || localParts.coreHash !== meta.lastHash || localParts.photoHash !== meta.lastPhotoHash;
-        if (Number(json.rev) !== Number(meta.rev) || localDirty) {
+        let mfChanged = false;
+        if (mfRes && mfRes.ok) {
+          const mfJson = await mfRes.json().catch(() => ({}));
+          if (mfJson && mfJson.ok) {
+            const mfParts = getManifestSyncParts();
+            const mfDirty = !meta.manifestHash || mfParts.coreHash !== meta.manifestHash || mfParts.photoHash !== meta.manifestPhotoHash;
+            mfChanged = Number(mfJson.rev) !== Number(meta.manifestRev || 0) || mfDirty;
+          }
+        }
+        if (Number(json.rev) !== Number(meta.rev) || localDirty || mfChanged) {
           await cloudSyncNow('auto');
         }
       } catch (e) {
@@ -4845,6 +5435,7 @@
             buyerName: data.buyerName || lic.buyerName || '',
             status: data.status || 'AKTIF',
             maxDevice: data.maxDevice || lic.maxDevice || 1,
+            maxSchools: data.maxSchools || lic.maxSchools || DEFAULT_MAX_SCHOOLS,
             activeCount: data.activeCount || lic.activeCount || 1,
             latestVersion: data.latestVersion || APP_VERSION,
             apkUrl: data.apkUrl || '',
@@ -5929,114 +6520,663 @@
       return BULAN_NAMES[Number(m[2]) - 1] || todayBulan();
     }
     let lastQuotaWarnAt = 0;
-    function saveLocalState() {
-      try {
-        const snap = getSerializableAppState();
-        const serialized = JSON.stringify(snap);
-        const prevSerialized = localStorage.getItem(STORAGE_KEY);
-        localStorage.setItem(STORAGE_KEY, serialized);
-        if (!isApplyingCloudData && serialized !== prevSerialized) {
-          saveCloudSyncMeta({ lastUpdatedAt: Date.now() });
-          scheduleCloudAutoSync();
+    const wsManager = {
+      activeId: DEFAULT_WORKSPACE_ID,
+      workspaces: [{ id: DEFAULT_WORKSPACE_ID, name: 'Sekolah Utama', role: 'sd', createdAt: Date.now(), updatedAt: 0 }],
+      deletedWorkspaces: {},
+      globalProfile: { teacherName: '', photoDataUrl: '', updatedAt: 0 }
+    };
+
+    function getActiveWorkspaceId() {
+      return wsManager.activeId || DEFAULT_WORKSPACE_ID;
+    }
+    function getMaxSchoolsLimit() {
+      const lic = typeof getLicenseState === 'function' ? getLicenseState() : null;
+      const n = Number((lic && lic.maxSchools) || DEFAULT_MAX_SCHOOLS);
+      return Number.isFinite(n) && n >= 1 ? Math.min(20, Math.floor(n)) : DEFAULT_MAX_SCHOOLS;
+    }
+    function getWorkspaceList() {
+      return Array.isArray(wsManager.workspaces) && wsManager.workspaces.length
+        ? wsManager.workspaces
+        : [{ id: DEFAULT_WORKSPACE_ID, name: state.settings.schoolName || 'Sekolah Utama', role: state.settings.role || 'sd', createdAt: Date.now(), updatedAt: 0 }];
+    }
+
+    let agIdbPromise = null;
+    function openAgIdb() {
+      if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+      if (agIdbPromise) return agIdbPromise;
+      agIdbPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(IDB_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+              db.createObjectStore(IDB_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => { agIdbPromise = null; resolve(null); };
+        } catch (e) {
+          agIdbPromise = null;
+          resolve(null);
         }
-      } catch (e) {
-        if (!isApplyingCloudData) {
-          saveCloudSyncMeta({ lastUpdatedAt: Date.now() });
-          scheduleCloudAutoSync();
+      });
+      return agIdbPromise;
+    }
+    async function idbGet(key) {
+      const db = await openAgIdb();
+      if (!db) return undefined;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+          const req = tx.objectStore(IDB_STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(undefined);
+        } catch (e) { resolve(undefined); }
+      });
+    }
+    async function idbPut(key, value) {
+      const db = await openAgIdb();
+      if (!db) return false;
+      return new Promise((resolve, reject) => {
+        try {
+          const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+          tx.objectStore(IDB_STORE_NAME).put(value, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+        } catch (e) { reject(e); }
+      });
+    }
+    async function idbDelete(key) {
+      const db = await openAgIdb();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+          tx.objectStore(IDB_STORE_NAME).delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (e) { resolve(false); }
+      });
+    }
+    function queueIdbWrite(key, value) {
+      const snapshot = deepClone(value);
+      idbWriteQueue = idbWriteQueue
+        .then(() => idbPut(key, snapshot))
+        .catch(() => {
           const now = Date.now();
-          if (now - lastQuotaWarnAt > 8000) {
+          if (!isApplyingCloudData && now - lastQuotaWarnAt > 8000) {
             lastQuotaWarnAt = now;
-            showToast('Memori browser penuh! Hapus gambar kop/foto besar atau ekspor cadangan JSON.');
+            showToast('Penyimpanan perangkat penuh! Ekspor cadangan JSON sebelum menutup aplikasi.');
           }
+          return false;
+        });
+      return idbWriteQueue;
+    }
+    function deleteIdbKey(key) {
+      idbWriteQueue = idbWriteQueue.then(() => idbDelete(key)).catch(() => false);
+      return idbWriteQueue;
+    }
+    function persistManifestLocal() {
+      const manifestData = normalizeWorkspaceManifest(wsManager);
+      const cacheManifest = {
+        ...manifestData,
+        globalProfile: { ...manifestData.globalProfile, photoDataUrl: '' }
+      };
+      try { localStorage.setItem(WORKSPACE_MANIFEST_CACHE_KEY, JSON.stringify(cacheManifest)); } catch (e) {}
+      try { localStorage.setItem(ACTIVE_WORKSPACE_KEY, getActiveWorkspaceId()); } catch (e) {}
+      queueIdbWrite('manifest', manifestData);
+    }
+    function syncActiveWorkspaceToManifest() {
+      const activeId = getActiveWorkspaceId();
+      if (wsManager.deletedWorkspaces && wsManager.deletedWorkspaces[activeId]) {
+        return { manifestChanged: false, photoChanged: false };
+      }
+      const now = Date.now();
+      const schoolLabel = String((state.settings && state.settings.schoolName) || '').trim() || (activeId === DEFAULT_WORKSPACE_ID ? 'Sekolah Utama' : 'Sekolah');
+      const roleVal = String((state.settings && state.settings.role) || 'sd');
+      let manifestChanged = false;
+      const list = Array.isArray(wsManager.workspaces) ? [...wsManager.workspaces] : [];
+      const idx = list.findIndex(w => w && w.id === activeId);
+      if (idx >= 0) {
+        if (list[idx].name !== schoolLabel || list[idx].role !== roleVal) {
+          list[idx] = { ...list[idx], name: schoolLabel, role: roleVal, updatedAt: now };
+          manifestChanged = true;
         }
+      } else {
+        list.push({ id: activeId, name: schoolLabel, role: roleVal, createdAt: now, updatedAt: now });
+        manifestChanged = true;
+      }
+      wsManager.workspaces = list;
+      const tName = String((state.settings && state.settings.teacherName) || '').trim();
+      const tPhoto = String((state.settings && state.settings.photoDataUrl) || '');
+      let photoChanged = false;
+      if (tName !== wsManager.globalProfile.teacherName) {
+        wsManager.globalProfile.teacherName = tName;
+        wsManager.globalProfile.updatedAt = now;
+        manifestChanged = true;
+      }
+      if (tPhoto !== wsManager.globalProfile.photoDataUrl) {
+        wsManager.globalProfile.photoDataUrl = tPhoto;
+        wsManager.globalProfile.updatedAt = now;
+        manifestChanged = true;
+        photoChanged = true;
+      }
+      if (manifestChanged) persistManifestLocal();
+      return { manifestChanged, photoChanged };
+    }
+    function createEmptyWorkspaceState(overrides = {}) {
+      const role = ROLE_PRESETS[overrides.role] ? overrides.role : 'sd';
+      const rp = ROLE_PRESETS[role];
+      const ta = getDefaultTahunAjaran();
+      const gp = wsManager.globalProfile || {};
+      return {
+        darkMode: state.darkMode,
+        cloud: { routerUrl: '', apiUrl: '', licenseCode: '', geminiKey: '', connected: false, lastSync: '' },
+        settings: {
+          role,
+          schoolName: overrides.schoolName !== undefined ? overrides.schoolName : rp.school,
+          npsn: '',
+          schoolAddress: '',
+          schoolCity: '',
+          teacherName: overrides.teacherName !== undefined ? overrides.teacherName : (gp.teacherName || state.settings.teacherName || ''),
+          teacherNip: overrides.teacherNip || '',
+          principalName: '',
+          principalNip: '',
+          kopMode: 'text',
+          kopPreset: rp.kopPreset || 'sederhana',
+          kopHeader1: '',
+          kopHeader2: '',
+          kopContact: '',
+          kopLogoLeft: '',
+          kopLogoRight: '',
+          kopBannerDataUrl: '',
+          principalTitle: '',
+          principalIdLabel: 'NIP.',
+          teacherTitle: '',
+          teacherIdLabel: 'NIP.',
+          showPrincipalSig: rp.showPrincipalSig !== false,
+          studentLabel: rp.studentLabel || 'Siswa',
+          idLabel: rp.idLabel || 'NISN',
+          className: overrides.className !== undefined ? overrides.className : rp.kelas,
+          semester: 'Ganjil',
+          tahunAjaran: ta,
+          photoDataUrl: gp.photoDataUrl || state.settings.photoDataUrl || '',
+          kktp: 75,
+          enableRaporDesc: false,
+          hadirPolicy: 'murni',
+          weights: { tugas: 30, sikap: 15, keterampilan: 15, uts: 20, uas: 20 },
+          weightComponents: DEFAULT_WEIGHT_COMPONENTS.map(c => ({ ...c })),
+          mapel: [...rp.mapel],
+          teachingAssignments: [],
+          quickSetupDone: overrides.quickSetupDone !== undefined ? Boolean(overrides.quickSetupDone) : true
+        },
+        students: [],
+        todayAttendanceDate: todayIso(),
+        todayAttendance: [],
+        rubrics: {
+          sikap: { label: 'Sikap', mode: rp.rubricMode === 'kualitatif' ? 'kualitatif' : 'likert', indicators: ['Disiplin & Tepat Waktu', 'Kerja Sama Tim', 'Tanggung Jawab'] },
+          keterampilan: { label: 'Keterampilan', mode: rp.rubricMode === 'kualitatif' ? 'kualitatif' : 'likert', indicators: ['Ketepatan Langkah Praktik', 'Kreativitas & Presentasi'] },
+          tugas: { label: 'Tugas', mode: rp.rubricMode === 'kualitatif' ? 'kualitatif' : 'angka', indicators: ['Ketepatan Jawaban', 'Kerapian & Kelengkapan'] }
+        },
+        dailyScores: {},
+        rekapAbsensi: [],
+        rekapNilai: [],
+        raporRows: {},
+        mapelRaporData: {},
+        raporMeta: { tpByKey: {}, mapelDesc: {}, waliNotes: {} },
+        smpFinalScores: {},
+        berkasCategories: [],
+        customRecords: [],
+        utsUasCalc: {
+          jenis: 'UAS',
+          kelas: 'Semua Kelas',
+          mapel: rp.mapel[0] || 'Umum',
+          semester: 'Ganjil',
+          tahunAjaran: ta,
+          preset: '25_10',
+          pgCount: 25,
+          pgWeight: 70,
+          esaiCount: 10,
+          esaiWeight: 30,
+          halfScore: 0.5,
+          entries: {},
+          entriesByKey: {},
+          bucketMeta: {}
+        },
+        riwayatUtsUas: [],
+        jurnalLogs: [],
+        studentNotes: [],
+        kasExpenses: [],
+        deletedKeys: {}
+      };
+    }
+    function resetTransientViewState() {
+      const defMapel = (state.settings && state.settings.mapel && state.settings.mapel[0]) || 'Umum';
+      const ta = (state.settings && state.settings.tahunAjaran) || getDefaultTahunAjaran();
+      const sem = (state.settings && state.settings.semester) || 'Ganjil';
+      state.absenFilter = { search: '', kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', tanggal: '' };
+      state.manualDraft = {};
+      state.nilaiFilter = { kelas: 'Semua Kelas', mapel: defMapel, metode: '' };
+      state.rekapFilter = { kelas: 'Semua Kelas', mapel: 'Seluruh Mapel', jenis: 'Semua', bulan: 'Semua Bulan', semester: sem, mode: 'nilai', search: '', absRange: 'semester', dateFrom: '', dateTo: '', absView: 'summary' };
+      state.jurnalTab = 'mengajar';
+      state.jurnalFilter = { kelas: 'Semua Kelas', kategori: 'Semua', search: '' };
+      state.raporTab = 'mapel';
+      state.raporView = 'uts_uas';
+      state.raporFilter = { kelas: '', mapel: 'Seluruh Mapel', legerKelas: '', search: '', semester: sem, tahunAjaran: ta };
+      state.calc = { studentId: '', mapel: defMapel, uh1: '', w1: 30, uh2: '', w2: 30, uts: '', w3: 20, uas: '', w4: 20 };
+      state.dataSiswaSearch = '';
+      state.dataSiswaKelas = 'Semua Kelas';
+      state.tabunganSub = 'tabungan';
+      state.tabunganQuickFilter = 'semua';
+      state.tabunganKelas = 'Semua Kelas';
+      state.tabunganSearch = '';
+      state.activeBerkasId = '';
+      state.settingsSection = null;
+    }
+
+    let lastSavedCoreHash = '';
+    function saveLocalState() {
+      const wsId = getActiveWorkspaceId();
+      const snap = getSerializableAppState();
+      const prevHash = lastSavedCoreHash;
+      const curHash = computeStateHash(snap);
+      lastSavedCoreHash = curHash;
+      syncActiveWorkspaceToManifest();
+      queueIdbWrite('ws:' + wsId, snap);
+      try { localStorage.setItem(DARK_MODE_KEY, state.darkMode ? '1' : '0'); } catch (e) {}
+      if (wsId === DEFAULT_WORKSPACE_ID) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+        } catch (e) {}
+      }
+      if (!isApplyingCloudData && prevHash && curHash !== prevHash) {
+        saveCloudSyncMeta({ lastUpdatedAt: Date.now() }, wsId);
+        scheduleCloudAutoSync();
       }
     }
+
+    function applyWorkspaceStateObject(saved) {
+      if (!saved || typeof saved !== 'object') return;
+      state.settings = deepClone(createEmptyWorkspaceState({
+        role: (saved.settings && saved.settings.role) || 'sd',
+        schoolName: (saved.settings && saved.settings.schoolName) || '',
+        className: (saved.settings && saved.settings.className) || '',
+        teacherName: (saved.settings && saved.settings.teacherName) || '',
+        quickSetupDone: Boolean(saved.settings && saved.settings.quickSetupDone)
+      }).settings);
+      state.students = [];
+      state.todayAttendance = [];
+      state.dailyScores = {};
+      state.rekapAbsensi = [];
+      state.rekapNilai = [];
+      state.raporRows = {};
+      state.mapelRaporData = {};
+      state.raporMeta = { tpByKey: {}, mapelDesc: {}, waliNotes: {} };
+      state.smpFinalScores = {};
+      state.berkasCategories = [];
+      state.customRecords = [];
+      state.riwayatUtsUas = [];
+      state.jurnalLogs = [];
+      state.studentNotes = [];
+      state.kasExpenses = [];
+      state.deletedKeys = {};
+
+      let storedDm = null;
+      try { storedDm = localStorage.getItem(DARK_MODE_KEY); } catch (e) {}
+      if (storedDm === '1' || storedDm === '0') state.darkMode = storedDm === '1';
+      else if (typeof saved.darkMode === 'boolean') state.darkMode = saved.darkMode;
+
+      if (saved.cloud) Object.assign(state.cloud, saved.cloud);
+      if (saved.settings && typeof saved.settings === 'object') Object.assign(state.settings, saved.settings);
+      if (!state.settings.tahunAjaran) state.settings.tahunAjaran = getDefaultTahunAjaran();
+      if (wsManager.globalProfile.updatedAt > 0) {
+        state.settings.teacherName = wsManager.globalProfile.teacherName || state.settings.teacherName || '';
+        state.settings.photoDataUrl = wsManager.globalProfile.photoDataUrl || '';
+      } else {
+        if (wsManager.globalProfile.teacherName && !state.settings.teacherName) {
+          state.settings.teacherName = wsManager.globalProfile.teacherName;
+        }
+        if (wsManager.globalProfile.photoDataUrl && !state.settings.photoDataUrl) {
+          state.settings.photoDataUrl = wsManager.globalProfile.photoDataUrl;
+        }
+      }
+      if (Array.isArray(saved.students)) state.students = saved.students;
+      if (Array.isArray(saved.rekapAbsensi)) state.rekapAbsensi = saved.rekapAbsensi;
+      if (Array.isArray(saved.rekapNilai)) state.rekapNilai = saved.rekapNilai;
+      if (saved.todayAttendanceDate && saved.todayAttendanceDate !== todayIso()) {
+        const rekapKeys = new Set((state.rekapAbsensi || []).map(x => `${x.tanggal || ''}|${x.kelas || ''}|${x.studentId || ''}|${x.mapel || 'Absensi Harian'}`));
+        state.todayAttendance = (Array.isArray(saved.todayAttendance) ? saved.todayAttendance : []).filter(r => {
+          const k = `${r.tanggal || saved.todayAttendanceDate}|${r.kelas || ''}|${r.studentId || ''}|${r.mapel || 'Absensi Harian'}`;
+          return !rekapKeys.has(k);
+        });
+        state.todayAttendanceDate = todayIso();
+      } else {
+        state.todayAttendanceDate = saved.todayAttendanceDate || todayIso();
+        if (Array.isArray(saved.todayAttendance)) state.todayAttendance = saved.todayAttendance;
+      }
+      if (saved.rubrics && typeof saved.rubrics === 'object') state.rubrics = saved.rubrics;
+      ensureRubricsNormalized();
+      if (saved.dailyScores) state.dailyScores = saved.dailyScores;
+      if (saved.raporRows) state.raporRows = saved.raporRows;
+      if (saved.mapelRaporData && typeof saved.mapelRaporData === 'object') state.mapelRaporData = saved.mapelRaporData;
+      if (saved.raporMeta && typeof saved.raporMeta === 'object') {
+        state.raporMeta = {
+          tpByKey: (saved.raporMeta.tpByKey && typeof saved.raporMeta.tpByKey === 'object') ? saved.raporMeta.tpByKey : {},
+          mapelDesc: (saved.raporMeta.mapelDesc && typeof saved.raporMeta.mapelDesc === 'object') ? saved.raporMeta.mapelDesc : {},
+          waliNotes: (saved.raporMeta.waliNotes && typeof saved.raporMeta.waliNotes === 'object') ? saved.raporMeta.waliNotes : {}
+        };
+      }
+      if (typeof state.settings.enableRaporDesc !== 'boolean') state.settings.enableRaporDesc = false;
+      if (!['murni', 'toleransi_50', 'alpa_only'].includes(state.settings.hadirPolicy)) state.settings.hadirPolicy = 'murni';
+      getWeightComponents();
+      if (Object.keys(state.mapelRaporData || {}).length === 0 && state.raporRows && Object.keys(state.raporRows).length > 0) {
+        const migKey = getMapelRaporKey(state.settings.className || 'Kelas', (state.settings.mapel && state.settings.mapel[0]) || 'Umum');
+        state.mapelRaporData[migKey] = deepClone(state.raporRows);
+      }
+      if (saved.smpFinalScores) state.smpFinalScores = saved.smpFinalScores;
+      if (Array.isArray(saved.berkasCategories)) state.berkasCategories = saved.berkasCategories;
+      if (Array.isArray(saved.customRecords)) state.customRecords = saved.customRecords;
+      if (Array.isArray(saved.riwayatUtsUas)) state.riwayatUtsUas = saved.riwayatUtsUas;
+      if (Array.isArray(saved.jurnalLogs)) state.jurnalLogs = saved.jurnalLogs;
+      if (Array.isArray(saved.studentNotes)) state.studentNotes = saved.studentNotes;
+      if (saved.utsUasCalc && typeof saved.utsUasCalc === 'object') {
+        Object.assign(state.utsUasCalc, saved.utsUasCalc);
+        if (!state.utsUasCalc.entriesByKey || typeof state.utsUasCalc.entriesByKey !== 'object') state.utsUasCalc.entriesByKey = {};
+        if (!state.utsUasCalc.bucketMeta || typeof state.utsUasCalc.bucketMeta !== 'object') state.utsUasCalc.bucketMeta = {};
+        migrateLegacyUtsUasEntries(state.utsUasCalc);
+      }
+      if (Array.isArray(saved.kasExpenses)) state.kasExpenses = saved.kasExpenses;
+      if (saved.deletedKeys && typeof saved.deletedKeys === 'object') state.deletedKeys = saved.deletedKeys;
+      resetTransientViewState();
+      lastSavedCoreHash = computeStateHash(getSerializableAppState());
+    }
+
     function restoreLocalState() {
       let raw = null;
       try {
         const savedView = localStorage.getItem(ACTIVE_VIEW_KEY);
         if (savedView && VALID_APP_VIEWS.includes(savedView)) state.view = savedView;
         state.settingsSection = null;
-        raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const saved = JSON.parse(raw);
-        if (!saved || typeof saved !== 'object') return;
-        state.students = [];
-        state.todayAttendance = [];
-        state.dailyScores = {};
-        state.rekapAbsensi = [];
-        state.rekapNilai = [];
-        state.raporRows = {};
-        state.mapelRaporData = {};
-        state.raporMeta = { tpByKey: {}, mapelDesc: {}, waliNotes: {} };
-        state.smpFinalScores = {};
-        state.berkasCategories = [];
-        state.customRecords = [];
-        state.riwayatUtsUas = [];
-        state.jurnalLogs = [];
-        state.studentNotes = [];
-        state.kasExpenses = [];
-        state.deletedKeys = {};
-
-        if (typeof saved.darkMode === 'boolean') state.darkMode = saved.darkMode;
-        if (saved.cloud) Object.assign(state.cloud, saved.cloud);
-        if (saved.settings && typeof saved.settings === 'object') Object.assign(state.settings, saved.settings);
-        if (!state.settings.tahunAjaran) state.settings.tahunAjaran = getDefaultTahunAjaran();
-        if (Array.isArray(saved.students)) state.students = saved.students;
-        if (Array.isArray(saved.rekapAbsensi)) state.rekapAbsensi = saved.rekapAbsensi;
-        if (Array.isArray(saved.rekapNilai)) state.rekapNilai = saved.rekapNilai;
-        if (saved.todayAttendanceDate && saved.todayAttendanceDate !== todayIso()) {
-          const rekapKeys = new Set((state.rekapAbsensi || []).map(x => `${x.tanggal || ''}|${x.kelas || ''}|${x.studentId || ''}|${x.mapel || 'Absensi Harian'}`));
-          state.todayAttendance = (Array.isArray(saved.todayAttendance) ? saved.todayAttendance : []).filter(r => {
-            const k = `${r.tanggal || saved.todayAttendanceDate}|${r.kelas || ''}|${r.studentId || ''}|${r.mapel || 'Absensi Harian'}`;
-            return !rekapKeys.has(k);
-          });
-          state.todayAttendanceDate = todayIso();
+        const cachedManifestRaw = localStorage.getItem(WORKSPACE_MANIFEST_CACHE_KEY);
+        if (cachedManifestRaw) {
+          const normM = normalizeWorkspaceManifest(JSON.parse(cachedManifestRaw));
+          wsManager.workspaces = normM.workspaces;
+          wsManager.deletedWorkspaces = normM.deletedWorkspaces;
+          wsManager.globalProfile = normM.globalProfile;
+        }
+        const savedActiveWs = localStorage.getItem(ACTIVE_WORKSPACE_KEY);
+        if (savedActiveWs && wsManager.workspaces.some(w => w.id === savedActiveWs)) {
+          wsManager.activeId = savedActiveWs;
         } else {
-          state.todayAttendanceDate = saved.todayAttendanceDate || todayIso();
-          if (Array.isArray(saved.todayAttendance)) state.todayAttendance = saved.todayAttendance;
+          wsManager.activeId = DEFAULT_WORKSPACE_ID;
         }
-        if (saved.rubrics && typeof saved.rubrics === 'object') state.rubrics = saved.rubrics;
-        ensureRubricsNormalized();
-        if (saved.dailyScores) state.dailyScores = saved.dailyScores;
-        if (saved.raporRows) state.raporRows = saved.raporRows;
-        if (saved.mapelRaporData && typeof saved.mapelRaporData === 'object') state.mapelRaporData = saved.mapelRaporData;
-        if (saved.raporMeta && typeof saved.raporMeta === 'object') {
-          state.raporMeta = {
-            tpByKey: (saved.raporMeta.tpByKey && typeof saved.raporMeta.tpByKey === 'object') ? saved.raporMeta.tpByKey : {},
-            mapelDesc: (saved.raporMeta.mapelDesc && typeof saved.raporMeta.mapelDesc === 'object') ? saved.raporMeta.mapelDesc : {},
-            waliNotes: (saved.raporMeta.waliNotes && typeof saved.raporMeta.waliNotes === 'object') ? saved.raporMeta.waliNotes : {}
-          };
+        let storedDm = null;
+        try { storedDm = localStorage.getItem(DARK_MODE_KEY); } catch (e) {}
+        if (storedDm === '1' || storedDm === '0') state.darkMode = storedDm === '1';
+
+        if (wsManager.activeId === DEFAULT_WORKSPACE_ID) {
+          raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            applyWorkspaceStateObject(saved);
+          }
         }
-        if (typeof state.settings.enableRaporDesc !== 'boolean') state.settings.enableRaporDesc = false;
-        if (!['murni', 'toleransi_50', 'alpa_only'].includes(state.settings.hadirPolicy)) state.settings.hadirPolicy = 'murni';
-        getWeightComponents();
-        if (Object.keys(state.mapelRaporData || {}).length === 0 && state.raporRows && Object.keys(state.raporRows).length > 0) {
-          const migKey = getMapelRaporKey(state.settings.className || 'Kelas', (state.settings.mapel && state.settings.mapel[0]) || 'Umum');
-          state.mapelRaporData[migKey] = deepClone(state.raporRows);
-        }
-        if (saved.smpFinalScores) state.smpFinalScores = saved.smpFinalScores;
-        if (Array.isArray(saved.berkasCategories)) state.berkasCategories = saved.berkasCategories;
-        if (Array.isArray(saved.customRecords)) state.customRecords = saved.customRecords;
-        if (Array.isArray(saved.riwayatUtsUas)) state.riwayatUtsUas = saved.riwayatUtsUas;
-        if (Array.isArray(saved.jurnalLogs)) state.jurnalLogs = saved.jurnalLogs;
-        if (Array.isArray(saved.studentNotes)) state.studentNotes = saved.studentNotes;
-        if (saved.utsUasCalc && typeof saved.utsUasCalc === 'object') {
-          Object.assign(state.utsUasCalc, saved.utsUasCalc);
-          if (!state.utsUasCalc.entriesByKey || typeof state.utsUasCalc.entriesByKey !== 'object') state.utsUasCalc.entriesByKey = {};
-          if (!state.utsUasCalc.bucketMeta || typeof state.utsUasCalc.bucketMeta !== 'object') state.utsUasCalc.bucketMeta = {};
-          migrateLegacyUtsUasEntries(state.utsUasCalc);
-        }
-        if (Array.isArray(saved.kasExpenses)) state.kasExpenses = saved.kasExpenses;
-        if (saved.deletedKeys && typeof saved.deletedKeys === 'object') state.deletedKeys = saved.deletedKeys;
-        state.raporFilter.semester = state.settings.semester || 'Ganjil';
-        state.raporFilter.tahunAjaran = state.settings.tahunAjaran || getDefaultTahunAjaran();
-        state.rekapFilter.semester = state.settings.semester || 'Ganjil';
       } catch (e) {
         if (raw) {
           try { localStorage.setItem(STORAGE_KEY + '_corrupt_backup', raw); } catch (bErr) {}
         }
+      } finally {
+        if (!lastSavedCoreHash) {
+          lastSavedCoreHash = computeStateHash(getSerializableAppState());
+        }
       }
+    }
+
+    async function initWorkspaceStorageAsync() {
+      if (isIdbHydrated) return;
+      try {
+        const idbManifest = await idbGet('manifest');
+        if (idbManifest && typeof idbManifest === 'object') {
+          const normM = normalizeWorkspaceManifest(idbManifest);
+          wsManager.workspaces = normM.workspaces;
+          wsManager.deletedWorkspaces = normM.deletedWorkspaces;
+          wsManager.globalProfile = normM.globalProfile;
+        } else {
+          // First-time migration from single-workspace localStorage into IndexedDB
+          let legacyObj = null;
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) legacyObj = JSON.parse(raw);
+          } catch (e) {}
+          const initSnap = legacyObj && typeof legacyObj === 'object' ? legacyObj : getSerializableAppState();
+          await idbPut('ws:' + DEFAULT_WORKSPACE_ID, initSnap).catch(() => false);
+          wsManager.activeId = DEFAULT_WORKSPACE_ID;
+          const sSet = (initSnap && initSnap.settings) || {};
+          wsManager.workspaces = [{
+            id: DEFAULT_WORKSPACE_ID,
+            name: String(sSet.schoolName || '').trim() || 'Sekolah Utama',
+            role: String(sSet.role || 'sd'),
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          }];
+          wsManager.globalProfile = {
+            teacherName: String(sSet.teacherName || '').trim(),
+            photoDataUrl: String(sSet.photoDataUrl || ''),
+            updatedAt: Date.now()
+          };
+          persistManifestLocal();
+          await idbWriteQueue;
+        }
+
+        const savedActive = (() => { try { return localStorage.getItem(ACTIVE_WORKSPACE_KEY) || ''; } catch (e) { return ''; } })();
+        if (savedActive && wsManager.workspaces.some(w => w.id === savedActive)) {
+          wsManager.activeId = savedActive;
+        } else {
+          wsManager.activeId = DEFAULT_WORKSPACE_ID;
+        }
+
+        const activeId = getActiveWorkspaceId();
+        let wsObj = await idbGet('ws:' + activeId);
+        if (!wsObj && activeId === DEFAULT_WORKSPACE_ID) {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) wsObj = JSON.parse(raw);
+          } catch (e) {}
+        }
+        if (wsObj && typeof wsObj === 'object') {
+          isApplyingCloudData = true;
+          try {
+            applyWorkspaceStateObject(wsObj);
+          } finally {
+            isApplyingCloudData = false;
+          }
+          render({ skipSave: true });
+        }
+      } catch (e) {
+      } finally {
+        isIdbHydrated = true;
+      }
+    }
+
+    async function switchWorkspace(targetWsId, opts = {}) {
+      const targetId = String(targetWsId || '').trim() || DEFAULT_WORKSPACE_ID;
+      const wsEntry = wsManager.workspaces.find(w => w.id === targetId);
+      if (!wsEntry) {
+        showToast('Sekolah tidak ditemukan.');
+        return false;
+      }
+      if (!opts.skipSaveCurrent) {
+        if (state.view === 'pengaturan' && state.settingsSection) {
+          capturePengaturanDraft();
+        }
+        saveLocalState();
+      }
+      await idbWriteQueue;
+
+      stopQrScanner();
+      clearTimeout(cloudAutoSyncTimer);
+      workspaceSwitchEpoch += 1;
+
+      let targetObj = await idbGet('ws:' + targetId);
+      if (!targetObj && targetId === DEFAULT_WORKSPACE_ID) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) targetObj = JSON.parse(raw);
+        } catch (e) {}
+      }
+      if (!targetObj || typeof targetObj !== 'object') {
+        targetObj = createEmptyWorkspaceState({
+          role: wsEntry.role || 'sd',
+          schoolName: wsEntry.name || 'Sekolah',
+          className: (ROLE_PRESETS[wsEntry.role] || ROLE_PRESETS.sd).kelas,
+          quickSetupDone: true
+        });
+      }
+
+      wsManager.activeId = targetId;
+      try { localStorage.setItem(ACTIVE_WORKSPACE_KEY, targetId); } catch (e) {}
+      isApplyingCloudData = true;
+      try {
+        applyWorkspaceStateObject(targetObj);
+        if (wsManager.globalProfile.teacherName) state.settings.teacherName = wsManager.globalProfile.teacherName;
+        if (wsManager.globalProfile.photoDataUrl) state.settings.photoDataUrl = wsManager.globalProfile.photoDataUrl;
+      } finally {
+        isApplyingCloudData = false;
+      }
+      lastSavedCoreHash = computeStateHash(getSerializableAppState());
+      closeModal();
+      render({ skipSave: true });
+      if (!opts.silent) {
+        showToast(`Beralih ke ${state.settings.schoolName || wsEntry.name}`);
+      }
+      cloudSyncNow('auto');
+      return true;
+    }
+
+    async function createNewWorkspace({ schoolName, role, className, teacherNip }) {
+      const limit = getMaxSchoolsLimit();
+      if (wsManager.workspaces.length >= limit) {
+        showToast(`Kuota maksimal ${limit} sekolah telah tercapai.`);
+        return false;
+      }
+      const cleanName = String(schoolName || '').trim();
+      if (!cleanName) {
+        showToast('Nama sekolah atau lembaga wajib diisi.');
+        return false;
+      }
+      if (state.view === 'pengaturan' && state.settingsSection) {
+        capturePengaturanDraft();
+      }
+      saveLocalState();
+      await idbWriteQueue;
+
+      const cleanRole = ROLE_PRESETS[role] ? role : 'sd';
+      const newId = 'ws_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      const now = Date.now();
+      const newObj = createEmptyWorkspaceState({
+        role: cleanRole,
+        schoolName: cleanName,
+        className: String(className || '').trim() || ROLE_PRESETS[cleanRole].kelas,
+        teacherNip: String(teacherNip || '').trim(),
+        quickSetupDone: true
+      });
+      await idbPut('ws:' + newId, newObj).catch(() => false);
+      wsManager.workspaces = [...wsManager.workspaces, {
+        id: newId,
+        name: cleanName,
+        role: cleanRole,
+        createdAt: now,
+        updatedAt: now
+      }];
+      persistManifestLocal();
+      saveCloudSyncMeta({ lastUpdatedAt: now }, newId);
+      await switchWorkspace(newId, { silent: true });
+      showToast(`Sekolah "${cleanName}" ditambahkan dan diaktifkan.`);
+      return true;
+    }
+
+    async function deleteWorkspaceById(wsId) {
+      if (!wsId || wsId === DEFAULT_WORKSPACE_ID) {
+        showToast('Sekolah utama tidak dapat dihapus.');
+        return false;
+      }
+      if (wsManager.workspaces.length <= 1) {
+        showToast('Minimal harus ada 1 sekolah aktif.');
+        return false;
+      }
+      const target = wsManager.workspaces.find(w => w.id === wsId);
+      if (!target) return false;
+
+      const wasActive = getActiveWorkspaceId() === wsId;
+      wsManager.workspaces = wsManager.workspaces.filter(w => w.id !== wsId);
+      wsManager.deletedWorkspaces[wsId] = Date.now();
+      persistManifestLocal();
+      deleteIdbKey('ws:' + wsId);
+
+      const curMeta = getCloudSyncMeta(DEFAULT_WORKSPACE_ID);
+      if (curMeta && curMeta.byWorkspace && curMeta.byWorkspace[wsId]) {
+        delete curMeta.byWorkspace[wsId];
+        try {
+          const raw = JSON.parse(localStorage.getItem(CLOUD_SYNC_META_KEY) || '{}');
+          if (raw && raw.byWorkspace) {
+            delete raw.byWorkspace[wsId];
+            localStorage.setItem(CLOUD_SYNC_META_KEY, JSON.stringify(raw));
+          }
+        } catch (e) {}
+      }
+
+      if (wasActive) {
+        await switchWorkspace(DEFAULT_WORKSPACE_ID, { silent: true, skipSaveCurrent: true });
+      } else {
+        closeModal();
+        render({ skipSave: true });
+      }
+      showToast(`Sekolah "${target.name}" dihapus.`);
+
+      const lic = getLicenseState();
+      if (lic && lic.active && SYNC_SERVER_URL && navigator.onLine) {
+        cloudSyncFetch('/sync/workspace/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workspaceId: wsId })
+        }).catch(() => {});
+        if (!wasActive) cloudSyncNow('auto');
+      }
+      return true;
+    }
+
+    async function exportAllWorkspacesBackup() {
+      saveLocalState();
+      await idbWriteQueue;
+      const manifest = normalizeWorkspaceManifest(wsManager);
+      const workspaceStates = {};
+      for (const w of manifest.workspaces) {
+        if (w.id === getActiveWorkspaceId()) {
+          workspaceStates[w.id] = getSerializableAppState();
+        } else {
+          const stored = await idbGet('ws:' + w.id);
+          if (stored && typeof stored === 'object') workspaceStates[w.id] = stored;
+          else if (w.id === DEFAULT_WORKSPACE_ID) {
+            try {
+              const raw = localStorage.getItem(STORAGE_KEY);
+              if (raw) workspaceStates[w.id] = JSON.parse(raw);
+            } catch (e) {}
+          }
+        }
+      }
+      const payload = {
+        app: 'Asisten Guru',
+        format: 'asisten-guru-multi-v1',
+        version: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        activeWorkspaceId: getActiveWorkspaceId(),
+        manifest,
+        workspaces: workspaceStates
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      saveOrShareBlob(blob, `Backup_SemuaSekolah_AsistenGuru_${todayIso()}.json`, 'application/json', 'File cadangan semua sekolah (.json) siap!');
     }
     function rowsToCsvString(rows) {
       return '\uFEFF' + rows.map(r => r.map(v => {
@@ -6705,7 +7845,9 @@
         }
       } else {
         if (_gName) _gName.textContent = VIEW_TITLES[state.view] || 'Asisten Guru';
-        if (_gDate) _gDate.textContent = `${state.settings.className || 'Semua Kelas'} · ${state.settings.semester} ${state.settings.tahunAjaran}`;
+        const wsCount = typeof getWorkspaceList === 'function' ? getWorkspaceList().length : 1;
+        const schoolPrefix = wsCount >= 2 && state.settings.schoolName ? `${state.settings.schoolName} · ` : '';
+        if (_gDate) _gDate.textContent = `${schoolPrefix}${state.settings.className || 'Semua Kelas'} · ${state.settings.semester} ${state.settings.tahunAjaran}`;
       }
       const _dtLbl = document.getElementById('drawerThemeLabel');
       if (_dtLbl) _dtLbl.textContent = state.darkMode ? 'Mode Terang' : 'Mode Gelap';
@@ -6734,19 +7876,28 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    let lastModalTriggerEl = null;
     function openModal(html) {
       stopQrScanner();
       hideToastImmediate();
+      const bd = document.getElementById('modalBackdrop');
+      if (bd && bd.classList.contains('hidden')) {
+        lastModalTriggerEl = document.activeElement;
+      }
       const box = document.getElementById('modalBox');
       box.classList.remove('modal-box-lg');
       box.innerHTML = html;
-      document.getElementById('modalBackdrop').classList.remove('hidden');
+      bd.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        const focusEl = box.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])');
+        if (focusEl && typeof focusEl.focus === 'function') focusEl.focus();
+      });
     }
     function openConfirmModal({ title = 'Konfirmasi', message = '', confirmText = 'Ya, Lanjutkan', danger = false, onConfirm, onCancel }) {
       openModal(`
         <div class="sec-head" style="margin-bottom:10px;">
           <div style="font-size:15px;font-weight:800;">${escapeHtml(title)}</div>
-          <button type="button" id="btnConfirmCloseX" class="icon-circle" style="width:32px;height:32px;font-size:18px;">&times;</button>
+          <button type="button" id="btnConfirmCloseX" class="icon-circle" aria-label="Tutup" style="width:32px;height:32px;font-size:18px;">&times;</button>
         </div>
         <div style="font-size:13px;color:var(--text-sub);line-height:1.45;margin-bottom:16px;">${escapeHtml(message)}</div>
         <div class="g2">
@@ -6778,8 +7929,148 @@
       const box = document.getElementById('modalBox');
       box.classList.remove('modal-box-lg');
       box.replaceChildren();
+      if (lastModalTriggerEl && document.contains(lastModalTriggerEl) && typeof lastModalTriggerEl.focus === 'function') {
+        try { lastModalTriggerEl.focus(); } catch (e) {}
+      }
+      lastModalTriggerEl = null;
     }
     document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
+
+    function openSchoolSwitcherModal(startInCreateMode = false) {
+      const renderSwitcherList = () => {
+        const list = getWorkspaceList();
+        const activeId = getActiveWorkspaceId();
+        const maxSchools = getMaxSchoolsLimit();
+        const canAdd = list.length < maxSchools;
+        openModal(`
+          <div class="sec-head" style="margin-bottom:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:15.5px;font-weight:800;">Daftar Sekolah</div>
+              <div style="font-size:11.5px;color:var(--text-sub);margin-top:2px;">${list.length} dari ${maxSchools} sekolah aktif terpakai</div>
+            </div>
+            <button type="button" id="btnCloseWsModal" class="icon-circle" aria-label="Tutup daftar sekolah" style="width:36px;height:36px;font-size:18px;">&times;</button>
+          </div>
+          <div class="ws-list">
+            ${list.map(w => {
+              const isAct = w.id === activeId;
+              const rp = ROLE_PRESETS[w.role] || ROLE_PRESETS.sd;
+              const isDef = w.id === DEFAULT_WORKSPACE_ID;
+              const wsLabel = w.id === activeId ? (state.settings.schoolName || w.name || 'Sekolah Utama') : (w.name || 'Sekolah');
+              return `
+                <div class="ws-item-row">
+                  <button type="button" class="ws-row-btn ${isAct ? 'is-active' : ''}" data-ws-switch="${escapeHtml(w.id)}">
+                    <div class="ws-row-text">
+                      <div class="ws-row-name">${escapeHtml(wsLabel)}</div>
+                      <div class="ws-row-meta">${escapeHtml(rp.label)}${isDef ? ' · Utama' : ''}</div>
+                    </div>
+                    ${isAct ? '<span class="pred-badge pred-A" style="flex-shrink:0;">Aktif</span>' : '<span style="font-size:11.5px;font-weight:700;color:var(--text-sub);flex-shrink:0;">Buka</span>'}
+                  </button>
+                  ${!isDef ? `
+                    <button type="button" class="ws-del-btn" data-ws-del="${escapeHtml(w.id)}" aria-label="Hapus sekolah ${escapeHtml(wsLabel)}" title="Hapus sekolah">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </button>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${canAdd
+            ? `<button id="btnOpenNewWsForm" type="button" class="dark-pill" style="width:100%;">+ Tambah Sekolah Baru</button>`
+            : `<div class="panel-soft" style="font-size:12px;color:var(--text-sub);line-height:1.45;">Kuota maksimal ${maxSchools} sekolah telah tercapai. Hubungi admin jika memerlukan kuota sekolah tambahan.</div>`
+          }
+        `);
+        document.getElementById('btnCloseWsModal').addEventListener('click', closeModal);
+        document.querySelectorAll('[data-ws-switch]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wid = btn.dataset.wsSwitch;
+            if (wid === activeId) { closeModal(); return; }
+            switchWorkspace(wid);
+          });
+        });
+        document.querySelectorAll('[data-ws-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wid = btn.dataset.wsDel;
+            const target = list.find(w => w.id === wid);
+            openConfirmModal({
+              title: `Hapus "${(target && target.name) || 'Sekolah'}"?`,
+              message: 'Seluruh data siswa, absensi, nilai, jurnal, dan kas di sekolah ini akan dihapus dari perangkat dan Cloud.',
+              confirmText: 'Ya, Hapus Sekolah',
+              danger: true,
+              onConfirm: () => deleteWorkspaceById(wid),
+              onCancel: () => renderSwitcherList()
+            });
+          });
+        });
+        const btnAdd = document.getElementById('btnOpenNewWsForm');
+        if (btnAdd) btnAdd.addEventListener('click', renderCreateForm);
+      };
+
+      const renderCreateForm = () => {
+        openModal(`
+          <div class="sec-head" style="margin-bottom:10px;">
+            <div style="font-size:15.5px;font-weight:800;">Tambah Sekolah Baru</div>
+            <button type="button" id="btnCloseNewWsModal" class="icon-circle" aria-label="Tutup form tambah sekolah" style="width:36px;height:36px;font-size:18px;">&times;</button>
+          </div>
+          <form id="formNewWorkspace" style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <label for="newWsRole" class="field-label">Jenis Lembaga / Jenjang</label>
+              <select id="newWsRole" class="ed-select">
+                ${Object.entries(ROLE_PRESETS).map(([k, p]) => `<option value="${escapeHtml(k)}">${escapeHtml(p.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="newWsName" class="field-label">Nama Sekolah / Lembaga</label>
+              <input id="newWsName" type="text" class="ed-input" placeholder="Contoh: MDTA Al-Hidayah / SMPN 2" required/>
+            </div>
+            <div>
+              <label for="newWsClass" class="field-label">Kelas / Kelompok Utama</label>
+              <input id="newWsClass" type="text" class="ed-input" placeholder="Contoh: Kelas 7A / Jilid 2"/>
+            </div>
+            <div>
+              <label for="newWsNip" class="field-label">NIP / NIY di Lembaga Ini (Opsional)</label>
+              <input id="newWsNip" type="text" class="ed-input" placeholder="Kosongkan jika belum ada"/>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-sub);line-height:1.4;">Data siswa, nilai, absensi, kop surat, dan kas akan terpisah otomatis dari sekolah lain.</div>
+            <div class="g2">
+              <button id="btnCancelNewWs" type="button" class="pill-btn">Kembali</button>
+              <button id="btnSubmitNewWs" type="submit" class="dark-pill">Buat Sekolah</button>
+            </div>
+          </form>
+        `);
+        document.getElementById('btnCloseNewWsModal').addEventListener('click', closeModal);
+        document.getElementById('btnCancelNewWs').addEventListener('click', renderSwitcherList);
+        const roleSel = document.getElementById('newWsRole');
+        const clsInp = document.getElementById('newWsClass');
+        if (roleSel && clsInp) {
+          clsInp.placeholder = `Contoh: ${(ROLE_PRESETS[roleSel.value] || ROLE_PRESETS.sd).kelas}`;
+          roleSel.addEventListener('change', () => {
+            const rp = ROLE_PRESETS[roleSel.value] || ROLE_PRESETS.sd;
+            clsInp.placeholder = `Contoh: ${rp.kelas}`;
+          });
+        }
+        document.getElementById('formNewWorkspace').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const schoolName = document.getElementById('newWsName').value.trim();
+          if (!schoolName) {
+            showToast('Nama sekolah wajib diisi.');
+            document.getElementById('newWsName').focus();
+            return;
+          }
+          createNewWorkspace({
+            role: document.getElementById('newWsRole').value,
+            schoolName,
+            className: document.getElementById('newWsClass').value.trim(),
+            teacherNip: document.getElementById('newWsNip').value.trim()
+          });
+        });
+      };
+
+      if (startInCreateMode && getWorkspaceList().length < getMaxSchoolsLimit()) {
+        renderCreateForm();
+      } else {
+        renderSwitcherList();
+      }
+    }
 
     // ==================== TAB 1: BERANDA (ALL-FEATURES HUB GRID) ====================
     function renderBeranda() {
@@ -6890,6 +8181,7 @@
       const teacherInitials = teacherDisplay.replace(/^(Ibu|Bpk\.?|Bapak)\s+/i, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'GR';
       const showQuickSetup = !state.settings.quickSetupDone && (!String(state.settings.schoolName || '').trim() || state.students.length === 0);
       const roleKey = ROLE_PRESETS[state.settings.role] ? state.settings.role : 'sd';
+      const wsCount = typeof getWorkspaceList === 'function' ? getWorkspaceList().length : 1;
 
       return `
         <div class="aether-bento">
@@ -6899,7 +8191,13 @@
                 <div style="min-width:0;flex:1;">
                   <div class="home-hero-greet">${greetText}</div>
                   <div class="home-hero-name">${escapeHtml(teacherDisplay)}</div>
-                  <div class="home-hero-school">${escapeHtml(schoolDisplay)}</div>
+                  <div class="home-hero-school-row">
+                    <button id="btnOpenSchoolSwitcher" type="button" class="home-school-trigger" aria-label="Pindah atau kelola sekolah">
+                      <span class="home-school-trigger-text">${escapeHtml(schoolDisplay)}</span>
+                      ${wsCount >= 2 ? `<span class="home-school-badge">${wsCount} Sekolah</span>` : ''}
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;opacity:0.75;"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                  </div>
                 </div>
                 <button type="button" class="home-avatar-box" onclick="navigate('pengaturan')" title="Profil & Pengaturan" aria-label="Profil & Pengaturan">
                   ${teacherPhotoSrc ? `<img src="${escapeHtml(teacherPhotoSrc)}" alt="Foto Guru"/>` : escapeHtml(teacherInitials)}
@@ -12177,6 +13475,9 @@
         const kelasMapelSummary = `${managedClasses.length} kelas · ${(st.mapel || []).length} mapel aktif`;
         const syncStatusTxt = { synced: 'Cloud Tersinkron', syncing: 'Menyinkronkan...', offline: 'Antre Lokal', error: 'Perlu Sinkron Ulang', idle: lic.active ? 'Siap Sinkron' : 'Lokal Saja' }[cm.status] || 'Lokal Saja';
         const dataSummary = `${lic.active ? 'Lisensi Aktif' : 'Offline Lokal'} · ${syncStatusTxt} · v${APP_VERSION}`;
+        const wsCount = typeof getWorkspaceList === 'function' ? getWorkspaceList().length : 1;
+        const maxSchools = typeof getMaxSchoolsLimit === 'function' ? getMaxSchoolsLimit() : 3;
+        const sekolahSummary = `${wsCount} dari ${maxSchools} sekolah · Aktif: ${st.schoolName || 'Sekolah Utama'}`;
 
         const teachingItems = [
           {
@@ -12210,6 +13511,16 @@
           <div class="set-shell">
             <div class="set-group-lbl">Lembaga &amp; Pengajaran</div>
             <div class="set-menu-tray">
+              <button id="btnOpenSchoolSwitcherSettings" type="button" class="set-menu-item">
+                <span class="set-menu-ic" style="background:var(--mint-card);color:var(--mint-text);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="8" width="7" height="12" rx="1"/></svg>
+                </span>
+                <div class="set-menu-text">
+                  <strong>Kelola Sekolah / Lembaga</strong>
+                  <span>${escapeHtml(sekolahSummary)}</span>
+                </div>
+                ${chevSvg}
+              </button>
               ${teachingItems.map(it => `
                 <button type="button" data-set-section="${it.id}" class="set-menu-item">
                   <span class="set-menu-ic" style="background:${it.bg};color:${it.fg};">${it.icon}</span>
@@ -12312,6 +13623,7 @@
                   <div><label class="field-label">Nama Pimpinan / Kepala</label><input id="setPrincipal" type="text" value="${escapeHtml(st.principalName || '')}" class="ed-input"/></div>
                   <div><label class="field-label">NIP / NUPTK / NIY Pimpinan</label><input id="setPrincipalNip" type="text" value="${escapeHtml(st.principalNip || '')}" class="ed-input"/></div>
                 </div>
+                <div style="font-size:11.5px;color:var(--text-sub);line-height:1.4;">Nama dan foto guru berlaku di semua sekolah pada lisensi ini; NIP/NIY dapat berbeda tiap sekolah.</div>
               </div>
 
               <div class="set-inner-card">
@@ -12554,6 +13866,8 @@
       };
       const stInfo = stMap[cm.status] || stMap.idle;
       const revLabel = cm.rev ? `v${cm.rev}` : 'Belum ada cadangan';
+      const wsCount = typeof getWorkspaceList === 'function' ? getWorkspaceList().length : 1;
+      const maxSchools = typeof getMaxSchoolsLimit === 'function' ? getMaxSchoolsLimit() : 3;
 
       return `
         <div class="set-shell">
@@ -12570,6 +13884,7 @@
                 <div class="sec-head" style="margin-bottom:0;"><span>Perangkat</span><strong>${escapeHtml(getDeviceLabel())}</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:11px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
                 ${lic.active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(lic.activeCount || 1))} / ${escapeHtml(String(lic.maxDevice || 1))} aktif</strong></div>` : ''}
+                <div class="sec-head" style="margin-bottom:0;"><span>Kuota Sekolah</span><strong>${escapeHtml(String(wsCount))} / ${escapeHtml(String(maxSchools))} sekolah</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
               </div>
               <div class="g2">
@@ -12584,9 +13899,10 @@
                 <span class="sec-title">Sinkronisasi Cloud (E2EE)</span>
                 <span class="pred-badge ${stInfo.cls}">${stInfo.txt}</span>
               </div>
-              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Data terenkripsi End-to-End dengan kode lisensi Anda dan tersinkron otomatis antar perangkat tanpa login tambahan.</div>
+              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Data tiap sekolah terenkripsi End-to-End dengan kode lisensi Anda dan tersinkron otomatis antar perangkat.</div>
               <div class="panel-soft" style="gap:6px;font-size:12px;">
-                <div class="sec-head" style="margin-bottom:0;"><span>Enkripsi</span><strong>AES-GCM End-to-End</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Sekolah Aktif</span><strong>${escapeHtml(st.schoolName || 'Sekolah Utama')}</strong></div>
+                <div class="sec-head" style="margin-bottom:0;"><span>Enkripsi</span><strong>AES-GCM + Gzip E2EE</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>Revisi Cloud</span><strong>${escapeHtml(revLabel)}</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>Sinkronisasi Terakhir</span><strong>${escapeHtml(formatSyncTime(cm.lastSyncedAt))}</strong></div>
                 ${cm.lastError ? `<div style="font-size:11.5px;color:var(--danger-text);font-weight:700;">${escapeHtml(cm.lastError)}</div>` : ''}
@@ -12603,14 +13919,15 @@
                 <span class="sec-title">Cadangkan &amp; Pulihkan (.json)</span>
                 <span class="sec-meta">Lokal</span>
               </div>
-              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Simpan seluruh data siswa, absensi, nilai, rapor, jurnal, dan tabungan menjadi 1 file cadangan sebelum ganti perangkat.</div>
+              <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Simpan data sekolah aktif atau seluruh sekolah menjadi file cadangan JSON sebelum ganti perangkat.</div>
               <div class="g2">
-                <button id="btnBackupJson" type="button" class="dark-pill">Cadangkan (.json)</button>
-                <label class="pill-btn" style="cursor:pointer;">
-                  <input id="restoreJsonInp" type="file" accept=".json,application/json" class="hidden"/>
-                  Pulihkan (.json)
-                </label>
+                <button id="btnBackupJson" type="button" class="dark-pill">Cadangkan Sekolah Ini</button>
+                <button id="btnBackupAllJson" type="button" class="sky-btn">Cadangkan Semua Sekolah</button>
               </div>
+              <label class="pill-btn" style="cursor:pointer;width:100%;">
+                <input id="restoreJsonInp" type="file" accept=".json,application/json" class="hidden"/>
+                Pulihkan dari File (.json)
+              </label>
             </div>
 
             <div style="text-align:center;padding:4px 0 6px;font-size:12px;color:var(--text-sub);">
@@ -12796,6 +14113,8 @@
     }
 
     function bindViewEvents() {
+      const btnOpenWs = document.getElementById('btnOpenSchoolSwitcher');
+      if (btnOpenWs) btnOpenWs.addEventListener('click', () => openSchoolSwitcherModal(false));
       const btnQsSave = document.getElementById('btnQuickSetupSave');
       if (btnQsSave) btnQsSave.addEventListener('click', () => {
         const role = document.getElementById('qsRoleSel')?.value || 'sd';
@@ -14368,7 +15687,9 @@
       if (copyKas) copyKas.addEventListener('click', () => copyText(copyKas.dataset.waMsg, 'Rekap Pencatatan disalin untuk Grup WA!'));
 
       if (state.view === 'pengaturan') {
-        document.querySelectorAll('.set-menu-item').forEach(btn => btn.addEventListener('click', () => {
+        const btnOpenWsSet = document.getElementById('btnOpenSchoolSwitcherSettings');
+        if (btnOpenWsSet) btnOpenWsSet.addEventListener('click', () => openSchoolSwitcherModal(false));
+        document.querySelectorAll('.set-menu-item[data-set-section]').forEach(btn => btn.addEventListener('click', () => {
           state.settingsSection = btn.dataset.setSection || null;
           render({ skipSave: true });
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -14616,15 +15937,23 @@
         const btnBackup = document.getElementById('btnBackupJson');
         if (btnBackup) btnBackup.addEventListener('click', () => {
           saveLocalState();
+          const wsId = getActiveWorkspaceId();
+          const snap = getSerializableAppState();
           const payload = {
             app: 'Asisten Guru',
             version: APP_VERSION,
             exportedAt: new Date().toISOString(),
+            workspaceId: wsId,
             storageKey: STORAGE_KEY,
-            data: JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+            data: snap
           };
+          const slug = sanitizeFileSlug(state.settings.schoolName || wsId, 'Sekolah');
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
-          saveOrShareBlob(blob, `Backup_AsistenGuru_${todayIso()}.json`, 'application/json', 'File cadangan (.json) siap!');
+          saveOrShareBlob(blob, `Backup_${slug}_${todayIso()}.json`, 'application/json', 'File cadangan sekolah (.json) siap!');
+        });
+        const btnBackupAll = document.getElementById('btnBackupAllJson');
+        if (btnBackupAll) btnBackupAll.addEventListener('click', () => {
+          exportAllWorkspacesBackup();
         });
         const restoreInp = document.getElementById('restoreJsonInp');
         if (restoreInp) restoreInp.addEventListener('change', async () => {
@@ -14632,33 +15961,73 @@
           if (!f) return;
           try {
             const parsed = JSON.parse(await f.text());
+            const hasCloud = Boolean(getLicenseState().active && SYNC_SERVER_URL);
+            if (parsed && parsed.format === 'asisten-guru-multi-v1' && parsed.manifest && parsed.workspaces && typeof parsed.workspaces === 'object') {
+              const normM = normalizeWorkspaceManifest(parsed.manifest);
+              const maxSch = getMaxSchoolsLimit();
+              if (getLicenseState().active && normM.workspaces.length > maxSch) {
+                showToast(`Cadangan berisi ${normM.workspaces.length} sekolah, melebihi kuota lisensi (${maxSch} sekolah).`);
+                return;
+              }
+              const totalStu = normM.workspaces.reduce((acc, w) => {
+                const wsData = parsed.workspaces[w.id];
+                return acc + (wsData && Array.isArray(wsData.students) ? wsData.students.length : 0);
+              }, 0);
+              openConfirmModal({
+                title: 'Pulihkan Semua Sekolah?',
+                message: `File "${f.name}" berisi ${normM.workspaces.length} sekolah dan ${totalStu} peserta didik. Data lokal seluruh sekolah akan digantikan.`,
+                confirmText: 'Pulihkan Semua',
+                onConfirm: async () => {
+                  wsManager.workspaces = normM.workspaces;
+                  wsManager.deletedWorkspaces = normM.deletedWorkspaces;
+                  wsManager.globalProfile = normM.globalProfile;
+                  const targetActive = normM.workspaces.some(w => w.id === parsed.activeWorkspaceId) ? parsed.activeWorkspaceId : DEFAULT_WORKSPACE_ID;
+                  wsManager.activeId = targetActive;
+                  for (const w of normM.workspaces) {
+                    const wObj = parsed.workspaces[w.id] && typeof parsed.workspaces[w.id] === 'object'
+                      ? parsed.workspaces[w.id]
+                      : createEmptyWorkspaceState({ role: w.role, schoolName: w.name, quickSetupDone: true });
+                    await idbPut('ws:' + w.id, wObj).catch(() => false);
+                    if (w.id === DEFAULT_WORKSPACE_ID) {
+                      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(wObj)); } catch (e) {}
+                    }
+                    saveCloudSyncMeta({ lastUpdatedAt: Date.now(), lastHash: '', lastPhotoHash: '' }, w.id);
+                  }
+                  persistManifestLocal();
+                  await idbWriteQueue;
+                  const activeObj = parsed.workspaces[targetActive] || await idbGet('ws:' + targetActive);
+                  if (activeObj) applyWorkspaceStateObject(activeObj);
+                  saveCloudSyncMeta({ manifestHash: '', manifestPhotoHash: '' });
+                  render();
+                  showToast(`${normM.workspaces.length} sekolah berhasil dipulihkan!`);
+                  if (hasCloud) cloudSyncNow('push');
+                }
+              });
+              return;
+            }
+
             const restored = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
             if (!restored || !Array.isArray(restored.students) || !restored.settings || typeof restored.settings !== 'object' || Array.isArray(restored.settings)) {
               showToast('Format file cadangan .json tidak valid.');
               return;
             }
-            const hasCloud = Boolean(getLicenseState().active && SYNC_SERVER_URL);
+            const activeWsId = getActiveWorkspaceId();
+            const activeSchoolName = state.settings.schoolName || 'Sekolah Aktif';
             openConfirmModal({
-              title: 'Pulihkan Data Cadangan?',
-              message: `File "${f.name}" berisi ${restored.students.length} data peserta didik. Data lokal saat ini${hasCloud ? ' dan salinan Cloud aktif' : ''} akan ditimpa dengan data dari cadangan.`,
+              title: 'Pulihkan Data Sekolah Ini?',
+              message: `File "${f.name}" berisi ${restored.students.length} data peserta didik. Data sekolah "${activeSchoolName}"${hasCloud ? ' dan salinan Cloud-nya' : ''} akan ditimpa.`,
               confirmText: 'Pulihkan Sekarang',
-              onConfirm: () => {
-                let prevRaw = null;
-                try { prevRaw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
-                try {
-                  localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
-                } catch (err) {
-                  if (prevRaw !== null) {
-                    try { localStorage.setItem(STORAGE_KEY, prevRaw); } catch (e) {}
-                  }
-                  showToast('Gagal memulihkan: memori penyimpanan penuh.');
-                  return;
+              onConfirm: async () => {
+                if (activeWsId === DEFAULT_WORKSPACE_ID) {
+                  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(restored)); } catch (err) {}
                 }
-                restoreLocalState();
-                saveCloudSyncMeta({ lastUpdatedAt: Date.now(), lastHash: '', lastPhotoHash: '' });
+                await idbPut('ws:' + activeWsId, restored).catch(() => false);
+                applyWorkspaceStateObject(restored);
+                syncActiveWorkspaceToManifest();
+                saveCloudSyncMeta({ lastUpdatedAt: Date.now(), lastHash: '', lastPhotoHash: '' }, activeWsId);
                 render();
-                showToast('Data berhasil dipulihkan!');
-                cloudSyncNow('push');
+                showToast('Data sekolah berhasil dipulihkan!');
+                if (hasCloud) cloudSyncNow('push');
               }
             });
           } catch (e) {
@@ -15041,6 +16410,7 @@
               buyerName: data.buyerName || '',
               status: data.status || 'AKTIF',
               maxDevice: data.maxDevice || 1,
+              maxSchools: data.maxSchools || DEFAULT_MAX_SCHOOLS,
               activeCount: data.activeCount || 1,
               latestVersion: data.latestVersion || APP_VERSION,
               apkUrl: data.apkUrl || '',
@@ -15113,6 +16483,7 @@
               buyerName: data.buyerName || '',
               status: data.status || 'AKTIF',
               maxDevice: data.maxDevice || 1,
+              maxSchools: data.maxSchools || DEFAULT_MAX_SCHOOLS,
               activeCount: data.activeCount || 1,
               latestVersion: data.latestVersion || APP_VERSION,
               apkUrl: data.apkUrl || '',
@@ -15156,8 +16527,9 @@
 
     restoreLocalState();
     renderLicenseGate();
-    render();
+    render({ skipSave: true });
     (async () => {
+      await initWorkspaceStorageAsync();
       await initNativeDeviceIdentity();
       renderLicenseGate();
       await verifyLicense(false);

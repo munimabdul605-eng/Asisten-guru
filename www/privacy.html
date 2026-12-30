@@ -158,10 +158,10 @@
 
       <h3>1. Data yang Disimpan</h3>
       <p>
-        Seluruh data administrasi kelas yang Anda masukkan—termasuk daftar siswa, catatan absensi, nilai harian, nilai UTS/UAS, rekap rapor, jurnal mengajar, serta catatan keuangan/berkas kelas—disimpan secara lokal di perangkat Anda menggunakan penyimpanan peramban/aplikasi (<code>localStorage</code>).
+        Seluruh data administrasi kelas yang Anda masukkan, termasuk daftar siswa, catatan absensi, nilai harian, nilai UTS/UAS, rekap rapor, jurnal mengajar, serta catatan keuangan atau berkas kelas per sekolah, disimpan secara lokal di perangkat Anda menggunakan penyimpanan peramban/aplikasi (<code>IndexedDB</code> dan <code>localStorage</code>).
       </p>
       <p>
-        Apabila Anda mengaktifkan lisensi resmi, salinan data tersebut dapat dicadangkan secara otomatis melalui <strong>Sinkronisasi Cloud Terenkripsi (E2EE)</strong> di infrastruktur Cloudflare agar dapat disinkronkan antar perangkat Anda yang terdaftar.
+        Apabila Anda mengaktifkan lisensi resmi, salinan data tersebut dicadangkan secara otomatis per ruang sekolah melalui <strong>Sinkronisasi Cloud Terenkripsi (E2EE)</strong> di infrastruktur Cloudflare agar dapat disinkronkan antar perangkat Anda yang terdaftar.
       </p>
 
       <h3>2. Keamanan Sinkronisasi Cloud &amp; Verifikasi Lisensi</h3>
@@ -194,7 +194,7 @@
       <span class="badge">English Summary</span>
       <h2>Privacy Policy Summary — Asisten Guru</h2>
       <p>
-        <strong>Asisten Guru</strong> is an offline-first classroom administration app for teachers. All classroom records (student rosters, attendance, grades, report cards, teaching journals, and class notes) are stored locally on the user's device (<code>localStorage</code>).
+        <strong>Asisten Guru</strong> is an offline-first classroom administration app for teachers. All classroom records (student rosters, attendance, grades, report cards, teaching journals, and class notes per school workspace) are stored locally on the user's device (<code>IndexedDB</code> and <code>localStorage</code>).
       </p>
       <ul>
         <li><strong>End-to-End Encrypted Cloud Sync:</strong> For licensed users, optional Cloud Sync encrypts classroom data client-side using <strong>AES-GCM</strong> derived from the user's license code before uploading to Cloudflare storage. The server stores only ciphertext and cannot read student or grade records.</li>

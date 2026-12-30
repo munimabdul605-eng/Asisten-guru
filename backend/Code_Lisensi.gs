@@ -17,6 +17,7 @@ const LIC_CONFIG = {
   TIMEZONE: 'Asia/Jakarta',
   DEFAULT_AI_QUOTA: 20,
   DEFAULT_MAX_DEVICE: 1,
+  DEFAULT_MAX_SCHOOLS: 3,
   GEMINI_MODEL: 'gemini-2.5-flash'
 };
 
@@ -37,7 +38,7 @@ function setupLicenseSheets() {
   const licHeaders = [
     'Kode_Lisensi', 'Nama_Pembeli', 'No_WA', 'Status', 'Device_ID',
     'Expired', 'AI_Quota_Harian', 'AI_Used_Today', 'AI_Last_Date',
-    'Activated_At', 'Max_Device', 'Swap_Log'
+    'Activated_At', 'Max_Device', 'Swap_Log', 'Max_Sekolah'
   ];
   if (shLic.getLastRow() === 0) {
     shLic.getRange(1, 1, 1, licHeaders.length).setValues([licHeaders]).setFontWeight('bold');
@@ -65,8 +66,10 @@ function ensureLicenseColumns_(sh) {
   if (!sh || sh.getLastRow() === 0) return;
   const h11 = String(sh.getRange(1, 11).getValue() || '').trim();
   const h12 = String(sh.getRange(1, 12).getValue() || '').trim();
+  const h13 = String(sh.getRange(1, 13).getValue() || '').trim();
   if (!h11) sh.getRange(1, 11).setValue('Max_Device').setFontWeight('bold');
   if (!h12) sh.getRange(1, 12).setValue('Swap_Log').setFontWeight('bold');
+  if (!h13) sh.getRange(1, 13).setValue('Max_Sekolah').setFontWeight('bold');
 }
 
 function generateBatchCodes() {
@@ -87,9 +90,9 @@ function generateBatchCodes() {
   const rows = [];
   for (let i = 0; i < 10; i++) {
     const code = 'AG26-' + randBlock() + '-' + randBlock();
-    rows.push([code, '', '', 'AKTIF', '', 'SEUMUR_HIDUP', LIC_CONFIG.DEFAULT_AI_QUOTA, 0, '', '', LIC_CONFIG.DEFAULT_MAX_DEVICE, '']);
+    rows.push([code, '', '', 'AKTIF', '', 'SEUMUR_HIDUP', LIC_CONFIG.DEFAULT_AI_QUOTA, 0, '', '', LIC_CONFIG.DEFAULT_MAX_DEVICE, '', LIC_CONFIG.DEFAULT_MAX_SCHOOLS]);
   }
-  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 12).setValues(rows);
+  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 13).setValues(rows);
   SpreadsheetApp.getUi().alert('10 kode lisensi baru berhasil dibuat!');
 }
 
@@ -175,6 +178,7 @@ function findLicenseRow_(sh, codeInput) {
     const rowCode = String(vals[i][0] || '').trim().toUpperCase();
     if (rowCode === target) {
       const maxDevRaw = Number(vals[i][10]);
+      const maxSchRaw = Number(vals[i][12]);
       return {
         rowNum: i + 1,
         code: rowCode,
@@ -188,7 +192,8 @@ function findLicenseRow_(sh, codeInput) {
         aiLastDate: String(vals[i][8] || '').trim(),
         activatedAt: String(vals[i][9] || '').trim(),
         maxDevice: (!isNaN(maxDevRaw) && maxDevRaw >= 1) ? Math.floor(maxDevRaw) : LIC_CONFIG.DEFAULT_MAX_DEVICE,
-        swapLogRaw: String(vals[i][11] || '').trim()
+        swapLogRaw: String(vals[i][11] || '').trim(),
+        maxSchools: (!isNaN(maxSchRaw) && maxSchRaw >= 1) ? Math.min(20, Math.floor(maxSchRaw)) : LIC_CONFIG.DEFAULT_MAX_SCHOOLS
       };
     }
   }
@@ -379,6 +384,7 @@ function handleActivateLicense_(req) {
     buyerName: lic.buyerName,
     status: lic.status,
     maxDevice: lic.maxDevice,
+    maxSchools: lic.maxSchools,
     activeCount: devices.length,
     latestVersion: cfg.latestVersion,
     apkUrl: cfg.apkUrl,
@@ -431,6 +437,7 @@ function handleVerifyLicense_(req) {
     buyerName: lic.buyerName,
     status: lic.status,
     maxDevice: lic.maxDevice,
+    maxSchools: lic.maxSchools,
     activeCount: devices.length,
     activeDeviceIds: devices.map(function (d) { return d.id; }),
     latestVersion: cfg.latestVersion,
@@ -504,6 +511,7 @@ function handleReplaceLicenseDevice_(req) {
     buyerName: lic.buyerName,
     status: lic.status,
     maxDevice: lic.maxDevice,
+    maxSchools: lic.maxSchools,
     activeCount: devices.length,
     swapsRemaining: getSwapsRemaining_(swapLog),
     latestVersion: cfg.latestVersion,
@@ -522,20 +530,37 @@ function handleDeactivateLicense_(req) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(LIC_CONFIG.SHEET_LISENSI);
   if (!sh) return jsonResp(false, { error: 'Tab Lisensi belum disiapkan.' });
+  ensureLicenseColumns_(sh);
 
   const lic = findLicenseRow_(sh, code);
   if (!lic) return jsonResp(false, { error: 'Kode lisensi tidak ditemukan.' });
 
   const nowMs = Date.now();
-  const devices = parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, nowMs).filter(function (d) {
+  const parsedDevices = parseActiveDevices_(lic.deviceIdRaw, lic.activatedAt, nowMs);
+  const wasActive = parsedDevices.some(function (d) { return d.id === deviceId; });
+  const swapLog = parseSwapLog_(lic.swapLogRaw, nowMs);
+  if (wasActive && swapLog.length >= MAX_DEVICE_SWAPS_PER_30D) {
+    return jsonResp(false, {
+      code: 'SWAP_LIMIT_REACHED',
+      error: 'Batas pindah atau lepas perangkat mandiri (' + MAX_DEVICE_SWAPS_PER_30D + 'x dalam 30 hari) telah tercapai. Hubungi admin untuk bantuan.',
+      swapsRemaining: 0
+    });
+  }
+
+  const devices = parsedDevices.filter(function (d) {
     return d.id !== deviceId;
   });
   writeActiveDevicesCell_(sh, lic.rowNum, devices);
+  if (wasActive) {
+    swapLog.push(nowMs);
+    sh.getRange(lic.rowNum, 12).setValue(JSON.stringify(swapLog));
+  }
 
   return jsonResp(true, {
     licenseCode: lic.code,
     activeCount: devices.length,
-    maxDevice: lic.maxDevice
+    maxDevice: lic.maxDevice,
+    swapsRemaining: getSwapsRemaining_(swapLog)
   });
 }
 

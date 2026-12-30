@@ -1202,10 +1202,98 @@ function testLicenseServer() {
   console.log('[PASS] License server (Max_Sekolah & deactivateLicense Swap_Log) tests');
 }
 
+function testInAppUpdater() {
+  const os = require('os');
+  const { execFileSync } = require('child_process');
+  const rootDir = path.resolve(__dirname, '..');
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+
+  // Verify no em dash (—) in new in-app updater HTML/JS section
+  const sIdx = html.indexOf('const APP_UPDATE_RELEASES_API =');
+  const eIdx = html.indexOf('function formatDeviceLastSeen(', sIdx);
+  assert.ok(sIdx !== -1 && eIdx > sIdx, 'In-app updater block missing from index.html');
+  const updaterJsBlock = html.slice(sIdx, eIdx);
+  assert.ok(!updaterJsBlock.includes('\u2014'), 'In-app updater JS must not contain em dash');
+
+  // Verify pure URL allowlist + GitHub release JSON parser
+  const compareIdx = html.indexOf('function compareVersions(');
+  const compareEnd = html.indexOf('const APP_UPDATE_RELEASES_API =', compareIdx);
+  const compareFnCode = html.slice(compareIdx, compareEnd);
+  const pureStart = updaterJsBlock.indexOf('const APP_UPDATE_RELEASES_API =');
+  const pureEnd = updaterJsBlock.indexOf('function getNativeUpdaterPlugin(', pureStart);
+  const sandbox = {
+    URL,
+    APP_VERSION: '1.0.39'
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(compareFnCode + '\n' + updaterJsBlock.slice(pureStart, pureEnd), sandbox);
+
+  assert.strictEqual(sandbox.isAllowedGithubUpdateUrl('https://github.com/munimabdul605-eng/Asisten-guru/releases/download/v1.0.40/AsistenGuru.apk'), true);
+  assert.strictEqual(sandbox.isAllowedGithubUpdateUrl('https://objects.githubusercontent.com/github-production-release-asset-2e65be/AsistenGuru.apk'), true);
+  assert.strictEqual(sandbox.isAllowedGithubUpdateUrl('http://github.com/evil.apk'), false);
+  assert.strictEqual(sandbox.isAllowedGithubUpdateUrl('https://evil-github.com/fake.apk'), false);
+  assert.strictEqual(sandbox.isAllowedGithubUpdateUrl('javascript:alert(1)'), false);
+
+  const parsed = sandbox.parseGithubReleasePayload({
+    tag_name: 'v1.0.40',
+    html_url: 'https://github.com/munimabdul605-eng/Asisten-guru/releases/tag/v1.0.40',
+    body: 'Update langsung dalam aplikasi.\n\nSHA256: `0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`',
+    assets: [
+      { name: 'notes.txt', browser_download_url: 'https://github.com/a/b/notes.txt', size: 120 },
+      { name: 'AsistenGuru.apk', browser_download_url: 'https://github.com/munimabdul605-eng/Asisten-guru/releases/download/v1.0.40/AsistenGuru.apk', size: 5242880 }
+    ]
+  }, '1.0.39');
+  assert.strictEqual(parsed.latestVersion, '1.0.40');
+  assert.strictEqual(parsed.updateAvailable, true);
+  assert.strictEqual(parsed.apkSize, 5242880);
+  assert.strictEqual(parsed.expectedSha256, '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef');
+  assert.strictEqual(sandbox.formatBytesLabel(5242880), '5.0 MB');
+
+  // Verify patch-android.js in temporary mock android workspace (including idempotency)
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-updater-patch-'));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'scripts'), { recursive: true });
+    fs.copyFileSync(path.join(rootDir, 'scripts', 'patch-android.js'), path.join(tmpRoot, 'scripts', 'patch-android.js'));
+    fs.writeFileSync(path.join(tmpRoot, 'index.html'), "const APP_VERSION = '1.0.40';\n", 'utf8');
+    const mockMain = path.join(tmpRoot, 'android', 'app', 'src', 'main');
+    const mockJavaDir = path.join(mockMain, 'java', 'id', 'asistenguru', 'app');
+    fs.mkdirSync(mockJavaDir, { recursive: true });
+    fs.writeFileSync(path.join(mockMain, 'AndroidManifest.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<manifest>\n    <application>\n    </application>\n</manifest>\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'android', 'app', 'build.gradle'), 'android {\n  defaultConfig {\n    versionCode 1\n    versionName "1.0"\n  }\n}\n', 'utf8');
+    fs.writeFileSync(path.join(mockJavaDir, 'MainActivity.java'), 'package id.asistenguru.app;\n\nimport com.getcapacitor.BridgeActivity;\n\npublic class MainActivity extends BridgeActivity {}\n', 'utf8');
+
+    execFileSync(process.execPath, [path.join(tmpRoot, 'scripts', 'patch-android.js')], { cwd: tmpRoot, stdio: 'pipe' });
+    // Second run must be idempotent
+    execFileSync(process.execPath, [path.join(tmpRoot, 'scripts', 'patch-android.js')], { cwd: tmpRoot, stdio: 'pipe' });
+
+    const manifestOut = fs.readFileSync(path.join(mockMain, 'AndroidManifest.xml'), 'utf8');
+    assert.ok(manifestOut.includes('android.permission.REQUEST_INSTALL_PACKAGES'));
+    assert.ok(manifestOut.includes('androidx.core.content.FileProvider'));
+    const filePathsOut = fs.readFileSync(path.join(mockMain, 'res', 'xml', 'file_paths.xml'), 'utf8');
+    assert.ok(filePathsOut.includes('path="updates/"'));
+    const pluginOut = fs.readFileSync(path.join(mockJavaDir, 'AppUpdaterPlugin.java'), 'utf8');
+    assert.ok(pluginOut.includes('@CapacitorPlugin(name = "AppUpdater")'));
+    assert.ok(pluginOut.includes('ACTION_MANAGE_UNKNOWN_APP_SOURCES'));
+    assert.ok(pluginOut.includes('SHA256_BODY_PATTERN'));
+    const mainActOut = fs.readFileSync(path.join(mockJavaDir, 'MainActivity.java'), 'utf8');
+    const regIdx = mainActOut.indexOf('registerPlugin(AppUpdaterPlugin.class);');
+    const supIdx = mainActOut.indexOf('super.onCreate(savedInstanceState);');
+    assert.ok(regIdx !== -1 && supIdx !== -1 && regIdx < supIdx, 'registerPlugin must precede super.onCreate');
+    assert.strictEqual(mainActOut.match(/registerPlugin\(AppUpdaterPlugin\.class\)/g).length, 1);
+    const gradleOut = fs.readFileSync(path.join(tmpRoot, 'android', 'app', 'build.gradle'), 'utf8');
+    assert.ok(gradleOut.includes('versionCode 100040') && gradleOut.includes('versionName "1.0.40"'));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+
+  console.log('[PASS] In-app updater logic & Android patch generator tests');
+}
+
 (async () => {
   await testWorker();
   await testClient();
   testLicenseServer();
+  testInAppUpdater();
 })().catch((err) => {
   console.error('[TEST FAIL]', err);
   process.exit(1);

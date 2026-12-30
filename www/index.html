@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.pages.dev https://*.workers.dev;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.pages.dev https://*.workers.dev https://api.github.com;" />
   <meta name="google-site-verification" content="V3JxXaGZI8Mjg0MkqNzM5sVKF5hp-gh5wvCGy8AM2Q4" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -2369,6 +2369,65 @@
       color: var(--text-main);
     }
     .update-banner.hidden { display: none !important; }
+    .update-modal-close {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--sheet-bg);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .update-modal-close:hover { background: var(--muted-bg); }
+    .update-progress {
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      background: var(--muted-bg);
+      overflow: clip;
+      container-type: inline-size;
+      --progress-bar-indeterminate-size: 32%;
+      --progress-bar-indeterminate-duration: 1.5s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .update-progress { --progress-bar-indeterminate-duration: 10s; }
+    }
+    .update-progress::-webkit-progress-bar {
+      background: transparent;
+    }
+    .update-progress::-webkit-progress-value {
+      background: var(--sky-text);
+      border-radius: 9999px;
+      transition: inline-size 0.25s ease;
+    }
+    .update-progress::-moz-progress-bar {
+      background: var(--sky-text);
+      border-radius: 9999px;
+      transition: inline-size 0.25s ease;
+    }
+    .update-progress:indeterminate::-webkit-progress-value {
+      animation: ag-progress-indeterminate var(--progress-bar-indeterminate-duration) infinite linear;
+    }
+    .update-progress:indeterminate::-moz-progress-bar {
+      animation: ag-progress-indeterminate var(--progress-bar-indeterminate-duration) infinite linear;
+    }
+    @keyframes ag-progress-indeterminate {
+      from, to {
+        inline-size: var(--progress-bar-indeterminate-size);
+        margin-right: auto;
+      }
+      from { translate: -100%; }
+      to { translate: 100cqi; }
+    }
     .license-overlay {
       position: fixed;
       inset: 0;
@@ -3783,11 +3842,11 @@
           <button id="btnHeaderBack" type="button" class="pill-btn">&larr; Beranda</button>
         </div>
         <div id="updateBanner" class="update-banner hidden">
-          <div style="min-width:0;">
+          <div style="min-width:0;overflow-wrap:anywhere;">
             <div id="updateBannerTitle" style="font-weight:800;">Update Aplikasi Tersedia</div>
-            <div id="updateBannerNote" style="font-size:11px;color:var(--text-sub);margin-top:2px;"></div>
+            <div id="updateBannerNote" style="font-size:11.5px;color:var(--text-sub);margin-top:2px;"></div>
           </div>
-          <a id="updateBannerLink" href="#" target="_blank" rel="noopener" class="sky-btn" style="padding:7px 12px;min-height:34px;font-size:11.5px;text-decoration:none;flex-shrink:0;">Unduh Update</a>
+          <button id="updateBannerActionBtn" type="button" class="sky-btn" style="padding:8px 14px;min-height:44px;font-size:12px;flex-shrink:0;">Update Sekarang</button>
         </div>
         <main id="mainContent" style="display:flex;flex-direction:column;gap:20px;"></main>
       </div>
@@ -3841,7 +3900,7 @@
           <div class="aether-logo-mark" style="width:40px;height:40px;"><img src="./logo.png" alt="Logo Asisten Guru" /></div>
           <div>
             <div id="licTitle" style="font-size:16px;font-weight:800;">Aktivasi Lisensi Asisten Guru</div>
-            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.38</span> &middot; Offline-First</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.40</span> &middot; Offline-First</div>
           </div>
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:var(--muted-bg);font-size:11px;color:var(--text-sub);display:flex;flex-direction:column;gap:4px;">
@@ -3884,7 +3943,7 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.39';
+    const APP_VERSION = '1.0.40';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
@@ -5302,6 +5361,102 @@
       if (lic && lic.active && lic.deviceId === getOrCreateDeviceId()) return false;
       return Boolean((REQUIRE_LICENSE_ON_APK && isNativeAppEnv()) || LICENSE_SERVER_URL);
     }
+    const APP_UPDATE_RELEASES_API = 'https://api.github.com/repos/munimabdul605-eng/Asisten-guru/releases/latest';
+    const ALLOWED_GITHUB_UPDATE_HOSTS = [
+      'github.com',
+      'api.github.com',
+      'objects.githubusercontent.com',
+      'github-releases.githubusercontent.com',
+      'release-assets.githubusercontent.com'
+    ];
+    let appUpdateState = {
+      status: 'idle',
+      latestVersion: '',
+      apkUrl: '',
+      htmlUrl: '',
+      apkSize: 0,
+      expectedSha256: '',
+      releaseNotes: '',
+      downloadedPath: '',
+      percent: 0,
+      downloadedBytes: 0,
+      totalBytes: 0,
+      errorMessage: '',
+      checkedAt: 0,
+      listenersAttached: false
+    };
+
+    function isAllowedGithubUpdateUrl(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return false;
+      try {
+        const u = new URL(rawUrl.trim());
+        if (u.protocol !== 'https:') return false;
+        const host = (u.hostname || '').toLowerCase();
+        return ALLOWED_GITHUB_UPDATE_HOSTS.some((h) => host === h || host.endsWith('.' + h));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function parseGithubReleasePayload(json, currentVersion = APP_VERSION) {
+      if (!json || typeof json !== 'object') return null;
+      const tagName = String(json.tag_name || '').trim();
+      const latestVersion = tagName.replace(/^v/i, '');
+      if (!latestVersion) return null;
+      const releaseNotes = String(json.body || '').trim();
+      const htmlUrl = isAllowedGithubUpdateUrl(json.html_url) ? String(json.html_url).trim() : '';
+      let apkUrl = '';
+      let apkSize = 0;
+      let expectedSha256 = '';
+      const assets = Array.isArray(json.assets) ? json.assets : [];
+      for (let i = 0; i < assets.length; i++) {
+        const a = assets[i];
+        if (!a || typeof a !== 'object') continue;
+        const name = String(a.name || '').toLowerCase();
+        if (name.endsWith('.apk') && isAllowedGithubUpdateUrl(a.browser_download_url)) {
+          apkUrl = String(a.browser_download_url).trim();
+          apkSize = Number(a.size || 0);
+          const digest = String(a.digest || '').trim();
+          if (/^sha256:[a-f0-9]{64}$/i.test(digest)) {
+            expectedSha256 = digest.slice(7).toLowerCase();
+          }
+          break;
+        }
+      }
+      if (!expectedSha256 && releaseNotes) {
+        const m = releaseNotes.match(/^\s*SHA256\s*:\s*`?([a-fA-F0-9]{64})`?/im);
+        if (m && m[1]) expectedSha256 = m[1].toLowerCase();
+      }
+      return {
+        tagName,
+        latestVersion,
+        updateAvailable: compareVersions(latestVersion, currentVersion) > 0,
+        apkUrl,
+        apkSize,
+        expectedSha256,
+        releaseNotes,
+        htmlUrl
+      };
+    }
+
+    function formatBytesLabel(bytes) {
+      const n = Number(bytes || 0);
+      if (!Number.isFinite(n) || n <= 0) return '0 B';
+      if (n < 1024) return Math.round(n) + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function getNativeUpdaterPlugin() {
+      const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+      if (!cap || !isNativeAppEnv()) return null;
+      const plugins = cap.Plugins || {};
+      if (plugins.AppUpdater && typeof plugins.AppUpdater.downloadApk === 'function') {
+        return plugins.AppUpdater;
+      }
+      return null;
+    }
+
     function showUpdateBanner(info) {
       const banner = document.getElementById('updateBanner');
       if (!banner || !info || !info.latestVersion) return;
@@ -5311,14 +5466,357 @@
       }
       const t = document.getElementById('updateBannerTitle');
       const n = document.getElementById('updateBannerNote');
-      const a = document.getElementById('updateBannerLink');
+      const btn = document.getElementById('updateBannerActionBtn');
       if (t) t.textContent = 'Update v' + info.latestVersion + ' Tersedia';
-      if (n) n.textContent = info.releaseNote || 'Versi terbaru membawa perbaikan & peningkatan performa.';
-      if (a) {
-        if (info.apkUrl) { a.href = info.apkUrl; a.classList.remove('hidden'); }
-        else a.classList.add('hidden');
+      if (n) n.textContent = info.releaseNote || 'Versi terbaru membawa perbaikan dan peningkatan performa.';
+      if (btn) {
+        if (appUpdateState.status === 'ready_to_install') btn.textContent = 'Pasang Update';
+        else if (appUpdateState.status === 'downloading') btn.textContent = `Mengunduh ${appUpdateState.percent}%`;
+        else btn.textContent = getNativeUpdaterPlugin() ? 'Update Sekarang' : 'Lihat Update';
+        btn.classList.remove('hidden');
       }
       banner.classList.remove('hidden');
+    }
+
+    function isAppUpdateModalOpen() {
+      const bd = document.getElementById('modalBackdrop');
+      return Boolean(bd && !bd.classList.contains('hidden') && document.getElementById('appUpdateModalRoot'));
+    }
+
+    function refreshUpdateBannerFromState() {
+      if (appUpdateState.latestVersion && compareVersions(appUpdateState.latestVersion, APP_VERSION) > 0) {
+        showUpdateBanner({
+          latestVersion: appUpdateState.latestVersion,
+          apkUrl: appUpdateState.apkUrl || appUpdateState.htmlUrl,
+          releaseNote: appUpdateState.status === 'downloading'
+            ? `Mengunduh pembaruan (${appUpdateState.percent}%).`
+            : appUpdateState.status === 'ready_to_install'
+              ? 'File APK terverifikasi dan siap dipasang di perangkat ini.'
+              : 'Pembaruan v' + appUpdateState.latestVersion + ' siap dipasang langsung dari aplikasi.'
+        });
+      }
+    }
+
+    function cleanUpdateReleaseNotesText(raw) {
+      const txt = String(raw || '').replace(/^\s*SHA256\s*:\s*`?[a-fA-F0-9]{64}`?\s*$/gim, '').trim();
+      return txt || 'Perbaikan stabilitas dan pembaruan fitur Asisten Guru.';
+    }
+
+    function attachNativeUpdateListeners() {
+      const plugin = getNativeUpdaterPlugin();
+      if (!plugin || typeof plugin.addListener !== 'function' || appUpdateState.listenersAttached) return;
+      appUpdateState.listenersAttached = true;
+      plugin.addListener('updateProgress', (ev) => {
+        if (!ev) return;
+        appUpdateState.downloadedBytes = Number(ev.downloadedBytes || 0);
+        appUpdateState.totalBytes = Number(ev.totalBytes || 0);
+        appUpdateState.percent = Number.isFinite(Number(ev.percent)) ? Math.max(0, Math.min(100, Number(ev.percent))) : 0;
+        appUpdateState.status = ev.stage === 'ready' ? 'ready_to_install' : 'downloading';
+        refreshUpdateBannerFromState();
+        if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+      });
+      plugin.addListener('updateInstallLaunched', (ev) => {
+        if (ev && ev.started) {
+          appUpdateState.status = 'ready_to_install';
+          showToast('Installer APK dibuka. Ikuti konfirmasi pemasangan Android.');
+        } else if (ev && ev.permissionDenied) {
+          appUpdateState.status = 'permission_required';
+          appUpdateState.errorMessage = 'Izin Pasang aplikasi tidak dikenal belum diaktifkan.';
+        } else if (ev && ev.error) {
+          appUpdateState.status = 'error';
+          appUpdateState.errorMessage = String(ev.error);
+        }
+        if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+      });
+    }
+
+    function renderAppUpdateModalBody() {
+      const root = document.getElementById('appUpdateModalRoot');
+      if (!root) return;
+      const st = appUpdateState;
+      const isNative = Boolean(getNativeUpdaterPlugin());
+      const verTag = st.latestVersion ? ('v' + st.latestVersion) : ('v' + APP_VERSION);
+      const sizeTxt = st.apkSize > 0 ? formatBytesLabel(st.apkSize) : '';
+      const safeNotes = escapeHtml(cleanUpdateReleaseNotesText(st.releaseNotes));
+      const hasProgress = st.status === 'downloading' || st.status === 'ready_to_install';
+
+      let statusText = '';
+      if (st.status === 'checking') statusText = 'Memeriksa rilis terbaru...';
+      else if (st.status === 'downloading') statusText = `Mengunduh APK (${st.percent}%)${st.totalBytes > 0 ? ' · ' + formatBytesLabel(st.downloadedBytes) + ' / ' + formatBytesLabel(st.totalBytes) : ''}`;
+      else if (st.status === 'ready_to_install') statusText = 'Unduhan selesai dan terverifikasi. Siap dipasang.';
+      else if (st.status === 'permission_required') statusText = 'Perlu izin Android untuk memasang update APK langsung.';
+      else if (st.status === 'error') statusText = st.errorMessage || 'Terjadi kendala saat memeriksa atau mengunduh update.';
+      else if (st.latestVersion && compareVersions(st.latestVersion, APP_VERSION) > 0) statusText = 'Pembaruan ' + verTag + ' tersedia' + (sizeTxt ? ' (' + sizeTxt + ')' : '') + '.';
+      else statusText = 'Aplikasi sudah memakai versi terbaru (v' + APP_VERSION + ').';
+
+      let actionsHtml = '';
+      if (st.status === 'checking') {
+        actionsHtml = `<button type="button" id="btnCloseUpdateModal" class="pill-btn" style="width:100%;min-height:44px;">Tutup</button>`;
+      } else if (st.status === 'downloading') {
+        actionsHtml = `<button type="button" id="btnCancelAppUpdate" class="danger-btn" style="width:100%;min-height:44px;">Batalkan Unduhan</button>`;
+      } else if (st.status === 'ready_to_install' || st.status === 'permission_required') {
+        const installLabel = st.status === 'permission_required' ? 'Buka Izin Instalasi' : 'Pasang Sekarang';
+        actionsHtml = `
+          <div class="g2">
+            <button type="button" id="btnCloseUpdateModal" class="pill-btn" style="min-height:44px;">Nanti</button>
+            <button type="button" id="btnInstallAppUpdate" class="dark-pill" style="min-height:44px;">${installLabel}</button>
+          </div>`;
+      } else if (st.latestVersion && compareVersions(st.latestVersion, APP_VERSION) > 0) {
+        if (isNative && st.apkUrl) {
+          actionsHtml = `
+            <div class="g2">
+              <button type="button" id="btnCloseUpdateModal" class="pill-btn" style="min-height:44px;">Nanti</button>
+              <button type="button" id="btnStartAppUpdate" class="dark-pill" style="min-height:44px;">Unduh &amp; Pasang</button>
+            </div>`;
+        } else {
+          const fallbackUrl = isAllowedGithubUpdateUrl(st.apkUrl)
+            ? st.apkUrl
+            : (isAllowedGithubUpdateUrl(st.htmlUrl) ? st.htmlUrl : 'https://github.com/munimabdul605-eng/Asisten-guru/releases/latest');
+          actionsHtml = `
+            <div class="g2">
+              <button type="button" id="btnCloseUpdateModal" class="pill-btn" style="min-height:44px;">Tutup</button>
+              <a href="${escapeHtml(fallbackUrl)}" target="_blank" rel="noopener noreferrer" class="dark-pill" style="min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">Unduh APK</a>
+            </div>`;
+        }
+      } else {
+        actionsHtml = `
+          <div class="g2">
+            <button type="button" id="btnCloseUpdateModal" class="pill-btn" style="min-height:44px;">Tutup</button>
+            <button type="button" id="btnRecheckAppUpdate" class="sky-btn" style="min-height:44px;">Cek Ulang</button>
+          </div>`;
+      }
+
+      root.innerHTML = `
+        <div class="sec-head" style="margin-bottom:8px;">
+          <div style="min-width:0;">
+            <h2 id="updateModalTitle" style="margin:0;font-size:16px;font-weight:800;">Pembaruan Aplikasi</h2>
+            <div style="font-size:12px;color:var(--text-sub);margin-top:2px;">Versi terpasang v${escapeHtml(APP_VERSION)}</div>
+          </div>
+          <button type="button" id="btnXUpdateModal" class="update-modal-close" aria-label="Tutup dialog pembaruan">&times;</button>
+        </div>
+        <div class="panel-soft" style="gap:8px;margin-bottom:12px;">
+          <div role="status" aria-live="polite" style="font-size:13px;font-weight:700;color:var(--text-main);overflow-wrap:anywhere;">${escapeHtml(statusText)}</div>
+          ${hasProgress ? `
+            <label for="appUpdateProgress" style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Progres unduhan paket APK</label>
+            <progress id="appUpdateProgress" class="update-progress" max="100" ${st.percent > 0 ? `value="${st.percent}"` : ''}></progress>
+          ` : ''}
+          ${st.status === 'permission_required' ? `<div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Aktifkan izin Pasang aplikasi tidak dikenal di Setelan Android, lalu kembali ke Asisten Guru untuk melanjutkan pemasangan otomatis.</div>` : ''}
+          ${st.latestVersion && compareVersions(st.latestVersion, APP_VERSION) > 0 ? `<div style="font-size:12px;color:var(--text-sub);line-height:1.45;white-space:pre-line;max-height:140px;overflow:auto;">${safeNotes}</div>` : ''}
+        </div>
+        ${actionsHtml}
+      `;
+
+      const closeFn = () => closeModal();
+      const bx = document.getElementById('btnXUpdateModal');
+      if (bx) bx.addEventListener('click', closeFn);
+      const bc = document.getElementById('btnCloseUpdateModal');
+      if (bc) bc.addEventListener('click', closeFn);
+      const bs = document.getElementById('btnStartAppUpdate');
+      if (bs) bs.addEventListener('click', () => startInAppUpdateDownload());
+      const bi = document.getElementById('btnInstallAppUpdate');
+      if (bi) bi.addEventListener('click', () => installDownloadedAppUpdate());
+      const bcan = document.getElementById('btnCancelAppUpdate');
+      if (bcan) bcan.addEventListener('click', () => cancelInAppUpdateDownload());
+      const bre = document.getElementById('btnRecheckAppUpdate');
+      if (bre) bre.addEventListener('click', () => checkAppUpdate(true, { openModalIfNeeded: true }));
+    }
+
+    function openAppUpdateModal(triggerEl = null) {
+      if (triggerEl && typeof triggerEl.focus === 'function') {
+        lastModalTriggerEl = triggerEl;
+      }
+      openModal('<div id="appUpdateModalRoot"></div>');
+      if (triggerEl && typeof triggerEl.focus === 'function') {
+        lastModalTriggerEl = triggerEl;
+      }
+      renderAppUpdateModalBody();
+    }
+
+    async function checkAppUpdate(force = false, opts = {}) {
+      const openDialog = Boolean(opts && opts.openModalIfNeeded);
+      const silent = !force;
+      attachNativeUpdateListeners();
+      if (openDialog) {
+        appUpdateState.status = 'checking';
+        appUpdateState.errorMessage = '';
+        openAppUpdateModal(opts.triggerEl || null);
+      }
+
+      try {
+        const plugin = getNativeUpdaterPlugin();
+        let parsed = null;
+        if (plugin && typeof plugin.checkLatest === 'function') {
+          const res = await plugin.checkLatest();
+          if (res && res.latestVersion) {
+            parsed = {
+              latestVersion: String(res.latestVersion || '').replace(/^v/i, ''),
+              updateAvailable: Boolean(res.updateAvailable),
+              apkUrl: isAllowedGithubUpdateUrl(res.apkUrl) ? String(res.apkUrl) : '',
+              apkSize: Number(res.apkSize || 0),
+              expectedSha256: String(res.expectedSha256 || '').toLowerCase(),
+              releaseNotes: String(res.releaseNotes || ''),
+              htmlUrl: isAllowedGithubUpdateUrl(res.htmlUrl) ? String(res.htmlUrl) : ''
+            };
+          }
+        } else if (navigator.onLine) {
+          const resp = await fetch(APP_UPDATE_RELEASES_API, {
+            method: 'GET',
+            headers: { Accept: 'application/vnd.github+json' },
+            cache: 'no-store'
+          });
+          if (resp.ok) {
+            const json = await resp.json();
+            parsed = parseGithubReleasePayload(json, APP_VERSION);
+          }
+        }
+
+        if (!parsed) {
+          const licState = getLicenseState();
+          if (licState && licState.latestVersion && compareVersions(licState.latestVersion, APP_VERSION) > 0) {
+            parsed = {
+              latestVersion: licState.latestVersion,
+              updateAvailable: true,
+              apkUrl: isAllowedGithubUpdateUrl(licState.apkUrl) ? licState.apkUrl : '',
+              apkSize: 0,
+              expectedSha256: '',
+              releaseNotes: licState.releaseNote || '',
+              htmlUrl: 'https://github.com/munimabdul605-eng/Asisten-guru/releases/latest'
+            };
+          }
+        }
+
+        if (parsed && parsed.latestVersion) {
+          appUpdateState.latestVersion = parsed.latestVersion;
+          appUpdateState.apkUrl = parsed.apkUrl || '';
+          appUpdateState.htmlUrl = parsed.htmlUrl || '';
+          appUpdateState.apkSize = parsed.apkSize || 0;
+          appUpdateState.expectedSha256 = parsed.expectedSha256 || '';
+          appUpdateState.releaseNotes = parsed.releaseNotes || '';
+          appUpdateState.checkedAt = Date.now();
+
+          if (compareVersions(parsed.latestVersion, APP_VERSION) > 0) {
+            appUpdateState.status = 'available';
+            showUpdateBanner({
+              latestVersion: parsed.latestVersion,
+              apkUrl: parsed.apkUrl || parsed.htmlUrl,
+              releaseNote: cleanUpdateReleaseNotesText(parsed.releaseNotes)
+            });
+            if (force && !openDialog) showToast('Update v' + parsed.latestVersion + ' tersedia.');
+          } else {
+            appUpdateState.status = 'up_to_date';
+            const b = document.getElementById('updateBanner');
+            if (b) b.classList.add('hidden');
+            if (force && !openDialog) showToast('Aplikasi sudah versi terbaru (v' + APP_VERSION + ').');
+          }
+        } else {
+          appUpdateState.status = 'error';
+          appUpdateState.errorMessage = navigator.onLine
+            ? 'Tidak dapat mengambil informasi rilis terbaru saat ini.'
+            : 'Perangkat sedang offline. Sambungkan internet untuk memeriksa update.';
+          if (!silent && !openDialog) showToast(appUpdateState.errorMessage);
+        }
+      } catch (err) {
+        appUpdateState.status = 'error';
+        appUpdateState.errorMessage = (err && err.message) ? String(err.message) : 'Gagal memeriksa pembaruan.';
+        if (!silent && !openDialog) showToast(appUpdateState.errorMessage);
+      }
+      if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+      return appUpdateState;
+    }
+
+    async function startInAppUpdateDownload() {
+      const plugin = getNativeUpdaterPlugin();
+      if (!plugin) {
+        openAppUpdateModal();
+        return;
+      }
+      if (!isAllowedGithubUpdateUrl(appUpdateState.apkUrl)) {
+        appUpdateState.status = 'error';
+        appUpdateState.errorMessage = 'Tautan APK rilis tidak valid.';
+        if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+        return;
+      }
+      attachNativeUpdateListeners();
+      appUpdateState.status = 'downloading';
+      appUpdateState.percent = 0;
+      appUpdateState.downloadedBytes = 0;
+      appUpdateState.totalBytes = appUpdateState.apkSize || 0;
+      appUpdateState.errorMessage = '';
+      if (!isAppUpdateModalOpen()) openAppUpdateModal();
+      else renderAppUpdateModalBody();
+
+      try {
+        const res = await plugin.downloadApk({
+          apkUrl: appUpdateState.apkUrl,
+          version: appUpdateState.latestVersion || 'latest',
+          expectedSha256: appUpdateState.expectedSha256 || ''
+        });
+        if (!res || !res.apkPath) {
+          throw new Error('Lokasi file APK unduhan tidak ditemukan.');
+        }
+        appUpdateState.downloadedPath = String(res.apkPath);
+        appUpdateState.status = 'ready_to_install';
+        appUpdateState.percent = 100;
+        refreshUpdateBannerFromState();
+        if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+        await installDownloadedAppUpdate();
+      } catch (err) {
+        const msg = (err && err.message) ? String(err.message) : 'Gagal mengunduh update.';
+        if (/dibatalkan/i.test(msg)) {
+          appUpdateState.status = 'available';
+          appUpdateState.percent = 0;
+          showToast('Unduhan pembaruan dibatalkan.');
+        } else {
+          appUpdateState.status = 'error';
+          appUpdateState.errorMessage = msg;
+          showToast(msg);
+        }
+        refreshUpdateBannerFromState();
+        if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+      }
+    }
+
+    async function installDownloadedAppUpdate() {
+      const plugin = getNativeUpdaterPlugin();
+      if (!plugin || !appUpdateState.downloadedPath) return;
+      try {
+        const res = await plugin.installApk({ apkPath: appUpdateState.downloadedPath });
+        if (res && res.permissionRequired) {
+          appUpdateState.status = 'permission_required';
+          refreshUpdateBannerFromState();
+          if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+        } else if (res && res.started) {
+          appUpdateState.status = 'ready_to_install';
+          if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+          showToast('Installer APK dibuka. Ketuk Update untuk melanjutkan.');
+        }
+      } catch (err) {
+        appUpdateState.status = 'error';
+        appUpdateState.errorMessage = (err && err.message) ? String(err.message) : 'Gagal memasang APK.';
+        if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+      }
+    }
+
+    async function cancelInAppUpdateDownload() {
+      const plugin = getNativeUpdaterPlugin();
+      if (plugin && typeof plugin.cancelDownload === 'function') {
+        try { await plugin.cancelDownload(); } catch (e) {}
+      }
+      appUpdateState.status = 'available';
+      appUpdateState.percent = 0;
+      refreshUpdateBannerFromState();
+      if (isAppUpdateModalOpen()) renderAppUpdateModalBody();
+    }
+
+    const _updateBannerBtn = document.getElementById('updateBannerActionBtn');
+    if (_updateBannerBtn) {
+      _updateBannerBtn.addEventListener('click', () => {
+        if (getNativeUpdaterPlugin() && (!appUpdateState.apkUrl || appUpdateState.status === 'idle')) {
+          checkAppUpdate(true, { openModalIfNeeded: true, triggerEl: _updateBannerBtn });
+        } else {
+          openAppUpdateModal(_updateBannerBtn);
+        }
+      });
     }
     function formatDeviceLastSeen(ts) {
       if (!ts) return 'Baru saja';
@@ -15872,7 +16370,7 @@
           if (val) { state.settings.mapel.push(val); saveLocalState(); render(); }
         });
         const btnCheckUpd = document.getElementById('btnCheckUpdate');
-        if (btnCheckUpd) btnCheckUpd.addEventListener('click', () => verifyLicense(true));
+        if (btnCheckUpd) btnCheckUpd.addEventListener('click', () => checkAppUpdate(true, { openModalIfNeeded: true, triggerEl: btnCheckUpd }));
         const btnResetLic = document.getElementById('btnResetLicense');
         if (btnResetLic) btnResetLic.addEventListener('click', () => {
           openConfirmModal({
@@ -16533,6 +17031,7 @@
       await initNativeDeviceIdentity();
       renderLicenseGate();
       await verifyLicense(false);
+      await checkAppUpdate(false);
       cloudSyncNow('auto');
     })();
     window.addEventListener('load', () => {

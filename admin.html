@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const savedScheme = localStorage.getItem('ag_admin_color_scheme');
+      if (savedScheme === 'light' || savedScheme === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch (e) {}
+  </script>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Admin AG" />
+  <link rel="manifest" href="./admin-manifest.json" />
+  <link rel="icon" href="./icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-apple-180.png" />
+  <title>Panel Kontrol Lisensi Asisten Guru</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --canvas-bg: light-dark(#F6F7FB, #11131A);
+      --sheet-bg: light-dark(#FFFFFF, #181C26);
+      --muted-bg: light-dark(#F4F5F9, #202533);
+      --input-bg: light-dark(#F7F8FC, #1D212E);
+      --border: light-dark(#E2E5F0, #272C3D);
+      --text-main: light-dark(#12141A, #F4F6FA);
+      --text-sub: light-dark(#5B6170, #A3ACBE);
+      --cta-bg: light-dark(#14151A, #FFFFFF);
+      --cta-text: light-dark(#FFFFFF, #12141A);
+      --accent: light-dark(#4F46E5, #A5B4FC);
+      --mint-bg: light-dark(#E6F7EE, #132A1F);
+      --mint-text: light-dark(#15803D, #4ADE80);
+      --sky-bg: light-dark(#DBEAFE, #17253D);
+      --sky-text: light-dark(#1E40AF, #93C5FD);
+      --cream-bg: light-dark(#FBF0DC, #2B2418);
+      --cream-text: light-dark(#7A5410, #FCD34D);
+      --lav-bg: light-dark(#EAE7F8, #241F3B);
+      --lav-text: light-dark(#4C1D95, #C4B5FD);
+      --danger-bg: light-dark(#FEE2E2, #32181C);
+      --danger-text: light-dark(#B91C1C, #F87171);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      background: var(--canvas-bg);
+      color: var(--text-main);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    button, input, select, textarea, summary, label[for] { font-family: inherit; }
+    button, a[href], select, summary, input[type="checkbox"] { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Login Shell */
+    .login-wrap {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(18, 20, 26, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .brand-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-head h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 13px; font-weight: 700; color: var(--text-sub); }
+    .inp, .sel, .txt {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .txt { min-height: 88px; resize: vertical; line-height: 1.45; }
+    .inp:focus, .sel:focus, .txt:focus { border-color: var(--accent); background: var(--sheet-bg); }
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .chk-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn-primary, .btn-secondary, .btn-danger, .btn-sky, .icon-btn {
+      min-height: 44px;
+      border-radius: 9999px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      transition: opacity 150ms var(--ease-out), background-color 150ms var(--ease-out);
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--cta-bg); color: var(--cta-text); }
+    .btn-primary:hover:not(:disabled) { opacity: 0.88; }
+    .btn-secondary { background: var(--sheet-bg); color: var(--text-main); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: var(--muted-bg); }
+    .btn-sky { background: var(--sky-bg); color: var(--sky-text); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger-text); }
+    .btn-sm { min-height: 44px; padding: 8px 14px; font-size: 12.5px; border-radius: 14px; }
+    .icon-btn {
+      width: 44px;
+      min-width: 44px;
+      padding: 0;
+      background: var(--muted-bg);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .icon-btn:hover:not(:disabled) { background: var(--sheet-bg); }
+
+    /* App Shell */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--sheet-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .app-header-in {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hdr-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .hdr-brand img { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; }
+    .hdr-title { font-size: 15px; font-weight: 800; line-height: 1.2; }
+    .hdr-sub { font-size: 11.5px; color: var(--text-sub); }
+    .hdr-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .desktop-tabs {
+      display: none;
+      max-width: 980px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+    }
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .seg-tab {
+      min-height: 44px;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .seg-tab[aria-selected="true"] {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+    }
+
+    .app-main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Toolbar & Filter Chips */
+    .toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .search-wrap { flex: 1 1 240px; min-width: 0; }
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--sheet-bg);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip-btn[aria-pressed="true"] {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      border-color: transparent;
+    }
+    .chip-count { font-variant-numeric: tabular-nums; opacity: 0.85; }
+
+    /* Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .item-card {
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .code-box { min-width: 0; overflow-wrap: anywhere; }
+    .code-str {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+    .item-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .st-aktif { background: var(--mint-bg); color: var(--mint-text); }
+    .st-baru { background: var(--sky-bg); color: var(--sky-text); }
+    .st-exp { background: var(--cream-bg); color: var(--cream-text); }
+    .st-blok { background: var(--danger-bg); color: var(--danger-text); }
+    .st-conv { background: var(--lav-bg); color: var(--lav-text); }
+
+    .meta-list {
+      background: var(--muted-bg);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .meta-row span { color: var(--text-sub); flex-shrink: 0; }
+    .meta-row strong {
+      color: var(--text-main);
+      text-align: right;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .actions-row > button { flex: 1 1 auto; }
+
+    /* Config Forms */
+    .panel-card {
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-card h2 { font-size: 16px; font-weight: 800; }
+    .panel-desc { font-size: 13px; color: var(--text-sub); }
+    .g2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .preview-banner {
+      background: var(--sky-bg);
+      color: var(--sky-text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+    }
+    .preview-banner strong { display: block; font-size: 13px; margin-bottom: 2px; }
+
+    /* States */
+    .state-box {
+      background: var(--sheet-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-sub);
+    }
+    .state-box strong { color: var(--text-main); font-size: 15px; }
+    .err-banner {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    /* Mobile Bottom Bar */
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      background: var(--sheet-bg);
+      border-top: 1px solid var(--border);
+      padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .mob-btn {
+      min-height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .mob-btn[aria-selected="true"] {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+    }
+
+    /* Native Dialog */
+    dialog {
+      margin: auto;
+      width: calc(100% - 28px);
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: var(--sheet-bg);
+      color: var(--text-main);
+      padding: 22px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(18, 20, 26, 0.54);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dlg-head h2, .dlg-head h1 { font-size: 16px; font-weight: 800; }
+    .dlg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+    .created-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+    .created-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--muted-bg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 60;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+
+    @media (max-width: 768px) {
+      .inp, .sel, .txt { font-size: 16px; }
+    }
+    @media (min-width: 760px) {
+      .desktop-tabs { display: block; }
+      .mobile-nav { display: none; }
+      .app-main { padding-bottom: 36px; }
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toast { bottom: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="adminLoginView" class="login-wrap" aria-labelledby="loginTitle">
+    <form id="adminLoginForm" class="login-card">
+      <div class="brand-head">
+        <img src="./logo.png" alt="Logo Asisten Guru" width="40" height="40" fetchpriority="high" class="brand-logo" />
+        <div>
+          <h1 id="loginTitle">Kontrol Lisensi Asisten Guru</h1>
+          <div class="brand-sub">Panel Pengelola Kode &amp; Pembaruan</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="adminKeyInp" class="field-label">Kunci Admin</label>
+        <input id="adminKeyInp" type="password" class="inp" autocomplete="current-password" placeholder="Masukkan kunci admin server" required />
+      </div>
+      <label class="chk-row" for="rememberKeyChk">
+        <input id="rememberKeyChk" type="checkbox" />
+        <span>Ingat di perangkat ini</span>
+      </label>
+      <div id="loginErrBox" class="err-banner hidden" role="alert"></div>
+      <button id="btnLoginSubmit" type="submit" class="btn-primary">Masuk Panel Admin</button>
+    </form>
+  </section>
+
+  <!-- MAIN ADMIN SHELL -->
+  <div id="adminAppView" class="hidden">
+    <header class="app-header">
+      <div class="app-header-in">
+        <div class="hdr-brand">
+          <img src="./logo.png" alt="Logo Asisten Guru" width="34" height="34" />
+          <div style="min-width:0;">
+            <div class="hdr-title">Admin Asisten Guru</div>
+            <div id="hdrActiveTabLabel" class="hdr-sub">Daftar Kode Lisensi</div>
+          </div>
+        </div>
+        <div class="hdr-actions">
+          <button id="btnRefreshAll" type="button" class="icon-btn" aria-label="Muat ulang data" title="Muat ulang data">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button id="btnToggleTheme" type="button" class="icon-btn" aria-label="Ubah tema terang atau gelap" title="Ubah tema">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+          <button id="btnAdminLogout" type="button" class="btn-secondary btn-sm">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="desktop-tabs">
+      <div class="seg-tabs" role="tablist" aria-label="Menu panel admin">
+        <button type="button" class="seg-tab" data-tab="licenses" role="tab" aria-selected="true">Lisensi</button>
+        <button type="button" class="seg-tab" data-tab="trials" role="tab" aria-selected="false">Uji Coba</button>
+        <button type="button" class="seg-tab" data-tab="config" role="tab" aria-selected="false">Update &amp; Info</button>
+      </div>
+    </div>
+
+    <main class="app-main">
+      <!-- TAB 1: LICENSES -->
+      <section id="tabLicenses" aria-label="Kelola kode lisensi">
+        <div class="toolbar-top" style="margin-bottom:12px;">
+          <div class="search-wrap">
+            <label for="licSearchInp" class="sr-only">Cari kode lisensi, nama, atau WhatsApp</label>
+            <input id="licSearchInp" type="search" class="inp" placeholder="Cari kode, nama, atau WA..." />
+          </div>
+          <button id="btnOpenCreateCode" type="button" class="btn-primary">+ Buat Kode Baru</button>
+        </div>
+        <div id="licFilterChips" class="chips-row" style="margin-bottom:12px;"></div>
+        <div id="licListContainer"></div>
+      </section>
+
+      <!-- TAB 2: TRIALS -->
+      <section id="tabTrials" class="hidden" aria-label="Daftar perangkat uji coba">
+        <div class="toolbar-top" style="margin-bottom:12px;">
+          <div class="search-wrap">
+            <label for="trialSearchInp" class="sr-only">Cari perangkat atau ID perangkat uji coba</label>
+            <input id="trialSearchInp" type="search" class="inp" placeholder="Cari nama HP atau Device ID..." />
+          </div>
+        </div>
+        <div id="trialFilterChips" class="chips-row" style="margin-bottom:12px;"></div>
+        <div id="trialListContainer"></div>
+      </section>
+
+      <!-- TAB 3: CONFIG & ANNOUNCEMENT -->
+      <section id="tabConfig" class="hidden" aria-label="Pengaturan update dan pengumuman">
+        <form id="cfgUpdateForm" class="panel-card" style="margin-bottom:14px;">
+          <div>
+            <h2>Versi APK &amp; Aturan Uji Coba</h2>
+            <p class="panel-desc">Perubahan di sini langsung dibaca oleh APK guru saat memeriksa versi terbaru dan memulai uji coba.</p>
+          </div>
+          <div class="g2">
+            <div class="field">
+              <label for="cfgLatestVer" class="field-label">Versi Terbaru APK</label>
+              <input id="cfgLatestVer" type="text" class="inp" placeholder="Contoh: 1.0.41" required />
+            </div>
+            <div class="field">
+              <label for="cfgApkUrl" class="field-label">Link APK (opsional)</label>
+              <input id="cfgApkUrl" type="url" class="inp" placeholder="Kosongkan jika pakai GitHub Releases" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfgReleaseNote" class="field-label">Catatan Update</label>
+            <textarea id="cfgReleaseNote" class="txt" placeholder="Ringkasan perbaikan atau fitur pada versi terbaru"></textarea>
+          </div>
+          <div class="g2">
+            <div class="field">
+              <label for="cfgTrialDays" class="field-label">Durasi Uji Coba (hari)</label>
+              <input id="cfgTrialDays" type="number" min="1" max="365" class="inp" required />
+            </div>
+            <div class="field">
+              <label for="cfgTrialAiQuota" class="field-label">Jatah Impor AI Uji Coba</label>
+              <input id="cfgTrialAiQuota" type="number" min="0" max="50" class="inp" required />
+            </div>
+          </div>
+          <button id="btnSaveReleaseCfg" type="submit" class="btn-primary">Simpan Pengaturan Update</button>
+        </form>
+
+        <form id="cfgAnnForm" class="panel-card">
+          <div>
+            <h2>Pengumuman di Dalam APK</h2>
+            <p class="panel-desc">Menampilkan banner pemberitahuan di beranda APK guru (misal info pembaruan fitur atau jadwal pemeliharaan).</p>
+          </div>
+          <label class="chk-row" for="cfgAnnActive">
+            <input id="cfgAnnActive" type="checkbox" />
+            <span>Aktifkan Banner Pengumuman</span>
+          </label>
+          <div class="field">
+            <label for="cfgAnnTitle" class="field-label">Judul Pengumuman</label>
+            <input id="cfgAnnTitle" type="text" class="inp" placeholder="Contoh: Pembaruan Versi 1.0.41 Tersedia" />
+          </div>
+          <div class="field">
+            <label for="cfgAnnMsg" class="field-label">Isi Pesan</label>
+            <textarea id="cfgAnnMsg" class="txt" placeholder="Tulis pemberitahuan singkat untuk pengguna APK"></textarea>
+          </div>
+          <div id="cfgAnnPreview" class="preview-banner hidden">
+            <strong id="cfgAnnPrevTitle"></strong>
+            <span id="cfgAnnPrevMsg"></span>
+          </div>
+          <button id="btnSaveAnnCfg" type="submit" class="btn-primary">Simpan Pengumuman</button>
+        </form>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Navigasi bawah admin">
+      <button type="button" class="mob-btn" data-tab="licenses" aria-selected="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span>Lisensi</span>
+      </button>
+      <button type="button" class="mob-btn" data-tab="trials" aria-selected="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Uji Coba</span>
+      </button>
+      <button type="button" class="mob-btn" data-tab="config" aria-selected="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Update</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- CREATE CODE DIALOG -->
+  <dialog id="dlgCreateCode" closedby="any" aria-labelledby="dlgCreateTitle">
+    <div class="dlg-head">
+      <h1 id="dlgCreateTitle">Buat Kode Lisensi Baru</h1>
+      <button type="button" class="icon-btn" data-close-dlg="dlgCreateCode" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <form id="createCodeForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="g2">
+        <div class="field">
+          <label for="newCodeCount" class="field-label">Jumlah Kode</label>
+          <input id="newCodeCount" type="number" min="1" max="20" value="1" class="inp" required />
+        </div>
+        <div class="field">
+          <label for="newCodePrefix" class="field-label">Awalan Kode</label>
+          <input id="newCodePrefix" type="text" maxlength="6" value="AG26" class="inp" style="text-transform:uppercase;" required />
+        </div>
+      </div>
+      <div class="field">
+        <label for="newBuyerName" class="field-label">Nama Guru / Catatan (opsional)</label>
+        <input id="newBuyerName" type="text" class="inp" placeholder="Isi nama penerima jika untuk 1 kode" />
+      </div>
+      <div class="field">
+        <label for="newBuyerWa" class="field-label">No. WhatsApp (opsional)</label>
+        <input id="newBuyerWa" type="tel" class="inp" placeholder="08..." />
+      </div>
+      <div class="field">
+        <label for="newExpiredMode" class="field-label">Masa Berlaku</label>
+        <select id="newExpiredMode" class="sel">
+          <option value="SEUMUR_HIDUP">Seumur Hidup</option>
+          <option value="1Y">1 Tahun dari Sekarang</option>
+          <option value="CUSTOM">Tanggal Tertentu</option>
+        </select>
+      </div>
+      <div id="newExpiredDateWrap" class="field hidden">
+        <label for="newExpiredDate" class="field-label">Tanggal Berakhir</label>
+        <input id="newExpiredDate" type="date" class="inp" />
+      </div>
+      <div class="g2">
+        <div class="field">
+          <label for="newMaxDevice" class="field-label">Maks. Perangkat</label>
+          <input id="newMaxDevice" type="number" min="1" max="10" value="1" class="inp" required />
+        </div>
+        <div class="field">
+          <label for="newMaxSchools" class="field-label">Maks. Sekolah</label>
+          <input id="newMaxSchools" type="number" min="1" max="20" value="3" class="inp" required />
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn-secondary" data-close-dlg="dlgCreateCode">Batal</button>
+        <button id="btnSubmitCreateCode" type="submit" class="btn-primary">Buat Kode</button>
+      </div>
+    </form>
+    <div id="createdResultPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <p class="panel-desc">Kode lisensi berhasil dibuat dan tersimpan di server. Ketuk Salin untuk mengirim lewat WhatsApp.</p>
+      <div id="createdCodesList" class="created-list"></div>
+      <div class="dlg-actions">
+        <button id="btnCopyAllCreated" type="button" class="btn-sky">Salin Semua</button>
+        <button type="button" class="btn-primary" data-close-dlg="dlgCreateCode">Selesai</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- EDIT LICENSE DIALOG -->
+  <dialog id="dlgEditLicense" closedby="any" aria-labelledby="dlgEditTitle">
+    <div class="dlg-head">
+      <h1 id="dlgEditTitle">Ubah Data Lisensi</h1>
+      <button type="button" class="icon-btn" data-close-dlg="dlgEditLicense" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <form id="editLicenseForm" style="display:flex;flex-direction:column;gap:12px;">
+      <input id="editCodeHidden" type="hidden" />
+      <div class="field">
+        <label for="editCodeDisplay" class="field-label">Kode Lisensi</label>
+        <input id="editCodeDisplay" type="text" class="inp" readonly />
+      </div>
+      <div class="field">
+        <label for="editBuyerName" class="field-label">Nama Guru / Catatan</label>
+        <input id="editBuyerName" type="text" class="inp" placeholder="Nama penerima kode" />
+      </div>
+      <div class="field">
+        <label for="editBuyerWa" class="field-label">No. WhatsApp</label>
+        <input id="editBuyerWa" type="tel" class="inp" placeholder="08..." />
+      </div>
+      <div class="g2">
+        <div class="field">
+          <label for="editStatusSel" class="field-label">Status</label>
+          <select id="editStatusSel" class="sel">
+            <option value="AKTIF">AKTIF</option>
+            <option value="NONAKTIF">NONAKTIF</option>
+            <option value="BLOKIR">BLOKIR</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editExpiredInp" class="field-label">Expired (SEUMUR_HIDUP / YYYY-MM-DD)</label>
+          <input id="editExpiredInp" type="text" class="inp" placeholder="SEUMUR_HIDUP" />
+        </div>
+      </div>
+      <div class="g2">
+        <div class="field">
+          <label for="editMaxDevice" class="field-label">Maks. Perangkat</label>
+          <input id="editMaxDevice" type="number" min="1" max="10" class="inp" required />
+        </div>
+        <div class="field">
+          <label for="editMaxSchools" class="field-label">Maks. Sekolah</label>
+          <input id="editMaxSchools" type="number" min="1" max="20" class="inp" required />
+        </div>
+      </div>
+      <div class="field">
+        <label for="editAiQuota" class="field-label">Kuota AI Harian</label>
+        <input id="editAiQuota" type="number" min="0" max="100" class="inp" required />
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="btn-secondary" data-close-dlg="dlgEditLicense">Batal</button>
+        <button id="btnSubmitEditLicense" type="submit" class="btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- CONFIRM DIALOG -->
+  <dialog id="dlgConfirm" closedby="any" aria-labelledby="dlgConfirmTitle">
+    <div class="dlg-head">
+      <h1 id="dlgConfirmTitle">Konfirmasi Aksi</h1>
+      <button type="button" class="icon-btn" data-close-dlg="dlgConfirm" aria-label="Tutup dialog">&times;</button>
+    </div>
+    <p id="dlgConfirmMsg" class="panel-desc" style="color:var(--text-main);line-height:1.5;"></p>
+    <form method="dialog" class="dlg-actions">
+      <button type="submit" value="cancel" class="btn-secondary" autofocus>Batal</button>
+      <button id="btnConfirmProceed" type="submit" value="confirm" class="btn-danger">Ya, Lanjutkan</button>
+    </form>
+  </dialog>
+
+  <div id="toastEl" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
+    const ADMIN_KEY_STORAGE = 'ag_admin_panel_key';
+    const SCHEME_STORAGE_KEY = 'ag_admin_color_scheme';
+
+    let adminState = {
+      adminKey: '',
+      activeTab: 'licenses',
+      licensesLoading: false,
+      licensesError: '',
+      licenses: [],
+      licSummary: { total: 0, unused: 0, active: 0, expired: 0, blocked: 0 },
+      licFilter: 'all',
+      licQuery: '',
+      trialsLoading: false,
+      trialsError: '',
+      trials: [],
+      trialSummary: { total: 0, active: 0, expired: 0, converted: 0, blocked: 0 },
+      trialAiQuota: 3,
+      trialFilter: 'all',
+      trialQuery: '',
+      config: null
+    };
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastEl');
+      if (!el) return;
+      el.textContent = String(msg || '');
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    async function copyText(txt, okMsg = 'Berhasil disalin.') {
+      const val = String(txt || '');
+      if (!val) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(val);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast(okMsg);
+      } catch (e) {
+        showToast('Gagal menyalin teks.');
+      }
+    }
+
+    function getSavedAdminKey() {
+      try {
+        return sessionStorage.getItem(ADMIN_KEY_STORAGE) || localStorage.getItem(ADMIN_KEY_STORAGE) || '';
+      } catch (e) { return ''; }
+    }
+    function persistAdminKey(key, remember) {
+      try {
+        sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+        if (remember) localStorage.setItem(ADMIN_KEY_STORAGE, key);
+        else localStorage.removeItem(ADMIN_KEY_STORAGE);
+      } catch (e) {}
+    }
+    function clearAdminKey() {
+      try {
+        sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+        localStorage.removeItem(ADMIN_KEY_STORAGE);
+      } catch (e) {}
+    }
+
+    async function adminApi(action, payload = {}) {
+      const res = await fetch(LICENSE_SERVER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, adminKey: adminState.adminKey, ...payload })
+      });
+      const data = await res.json().catch(() => null);
+      if (!data || !data.ok) {
+        const err = new Error((data && data.error) || 'Permintaan server gagal.');
+        err.code = data && data.code;
+        throw err;
+      }
+      return data;
+    }
+
+    /* Native dialog closedby="any" fallback for older browsers */
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      document.querySelectorAll('dialog[closedby="any"]').forEach(dlg => {
+        let downOut = false;
+        dlg.addEventListener('pointerdown', (e) => { downOut = isOutside(e, dlg); });
+        dlg.addEventListener('pointerup', (e) => { if (downOut && isOutside(e, dlg)) dlg.close(''); });
+      });
+    }
+    document.querySelectorAll('[data-close-dlg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dlg = document.getElementById(btn.dataset.closeDlg);
+        if (dlg && dlg.open) dlg.close('');
+      });
+    });
+
+    function openConfirm(title, message, confirmLabel = 'Ya, Lanjutkan') {
+      return new Promise((resolve) => {
+        const dlg = document.getElementById('dlgConfirm');
+        document.getElementById('dlgConfirmTitle').textContent = title;
+        document.getElementById('dlgConfirmMsg').textContent = message;
+        document.getElementById('btnConfirmProceed').textContent = confirmLabel;
+        dlg.returnValue = '';
+        const onClose = () => {
+          const confirmed = dlg.returnValue === 'confirm';
+          dlg.returnValue = '';
+          resolve(confirmed);
+        };
+        dlg.addEventListener('close', onClose, { once: true });
+        dlg.showModal();
+      });
+    }
+
+    /* Theme Toggle (Modern Web Guidance two-state override) */
+    function getSystemScheme() {
+      return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    function applyColorSchemeMeta(val) {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.content = (val === 'light' || val === 'dark') ? val : 'light dark';
+    }
+    document.getElementById('btnToggleTheme').addEventListener('click', () => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const currentMeta = meta ? meta.content : 'light dark';
+      const sys = getSystemScheme();
+      const rendered = (currentMeta === 'light' || currentMeta === 'dark') ? currentMeta : sys;
+      const target = rendered === 'dark' ? 'light' : 'dark';
+      try {
+        if (target === sys) {
+          localStorage.removeItem(SCHEME_STORAGE_KEY);
+          applyColorSchemeMeta('light dark');
+        } else {
+          localStorage.setItem(SCHEME_STORAGE_KEY, target);
+          applyColorSchemeMeta(target);
+        }
+      } catch (e) {
+        applyColorSchemeMeta(target);
+      }
+      showToast(target === 'dark' ? 'Mode gelap aktif.' : 'Mode terang aktif.');
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === SCHEME_STORAGE_KEY) applyColorSchemeMeta(e.newValue || 'light dark');
+    });
+
+    function switchTab(tab) {
+      adminState.activeTab = tab;
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.setAttribute('aria-selected', String(btn.dataset.tab === tab));
+      });
+      document.getElementById('tabLicenses').classList.toggle('hidden', tab !== 'licenses');
+      document.getElementById('tabTrials').classList.toggle('hidden', tab !== 'trials');
+      document.getElementById('tabConfig').classList.toggle('hidden', tab !== 'config');
+      const labels = {
+        licenses: 'Daftar Kode Lisensi',
+        trials: 'Perangkat Uji Coba',
+        config: 'Update APK & Pengumuman'
+      };
+      document.getElementById('hdrActiveTabLabel').textContent = labels[tab] || '';
+    }
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function renderLicenses() {
+      const chipsEl = document.getElementById('licFilterChips');
+      const listEl = document.getElementById('licListContainer');
+      const s = adminState.licSummary || {};
+      const filters = [
+        { id: 'all', label: 'Semua', count: s.total || 0 },
+        { id: 'unused', label: 'Belum Dipakai', count: s.unused || 0 },
+        { id: 'active', label: 'Aktif', count: s.active || 0 },
+        { id: 'expired', label: 'Expired', count: s.expired || 0 },
+        { id: 'blocked', label: 'Blokir', count: s.blocked || 0 }
+      ];
+      chipsEl.innerHTML = filters.map(f => `
+        <button type="button" class="chip-btn" data-lic-filter="${f.id}" aria-pressed="${adminState.licFilter === f.id}">
+          <span>${escapeHtml(f.label)}</span>
+          <span class="chip-count">${f.count}</span>
+        </button>
+      `).join('');
+      chipsEl.querySelectorAll('[data-lic-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          adminState.licFilter = btn.dataset.licFilter;
+          renderLicenses();
+        });
+      });
+
+      if (adminState.licensesLoading) {
+        listEl.innerHTML = '<div class="state-box"><strong>Memuat daftar kode lisensi...</strong><span>Mengambil data terbaru dari server.</span></div>';
+        return;
+      }
+      if (adminState.licensesError) {
+        listEl.innerHTML = `<div class="state-box"><strong>Gagal memuat lisensi</strong><span>${escapeHtml(adminState.licensesError)}</span><button type="button" id="btnRetryLic" class="btn-secondary">Coba Lagi</button></div>`;
+        document.getElementById('btnRetryLic').addEventListener('click', () => loadAllAdminData());
+        return;
+      }
+
+      const q = adminState.licQuery.trim().toLowerCase();
+      const filtered = adminState.licenses.filter(it => {
+        const stBucket = it.status !== 'AKTIF' ? 'blocked'
+          : it.isExpired ? 'expired'
+          : (it.activeCount > 0 ? 'active' : 'unused');
+        if (adminState.licFilter !== 'all' && stBucket !== adminState.licFilter) return false;
+        if (!q) return true;
+        return it.code.toLowerCase().includes(q) ||
+          it.buyerName.toLowerCase().includes(q) ||
+          it.wa.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        const msg = adminState.licenses.length === 0
+          ? 'Belum ada kode lisensi. Ketuk "+ Buat Kode Baru" untuk membuat stok kode.'
+          : 'Tidak ada kode lisensi yang cocok dengan filter atau pencarian saat ini.';
+        listEl.innerHTML = `<div class="state-box"><strong>Data kosong</strong><span>${escapeHtml(msg)}</span></div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div class="cards-grid">${filtered.map(it => {
+        let badgeCls = 'st-baru';
+        let badgeTxt = 'Belum Dipakai';
+        if (it.status !== 'AKTIF') { badgeCls = 'st-blok'; badgeTxt = it.status; }
+        else if (it.isExpired) { badgeCls = 'st-exp'; badgeTxt = 'Expired'; }
+        else if (it.activeCount > 0) { badgeCls = 'st-aktif'; badgeTxt = 'Aktif'; }
+        const devNames = (it.devices || []).map(d => d.label).join(', ') || 'Belum ada perangkat';
+        return `
+          <article class="item-card">
+            <div class="item-head">
+              <div class="code-box">
+                <div class="code-str">${escapeHtml(it.code)}</div>
+                <div class="item-name">${escapeHtml(it.buyerName || 'Tanpa nama penerima')}${it.wa ? ' &middot; ' + escapeHtml(it.wa) : ''}</div>
+              </div>
+              <span class="status-pill ${badgeCls}">${escapeHtml(badgeTxt)}</span>
+            </div>
+            <div class="meta-list">
+              <div class="meta-row"><span>Perangkat</span><strong>${it.activeCount} / ${it.maxDevice} (${escapeHtml(devNames)})</strong></div>
+              <div class="meta-row"><span>Masa Berlaku</span><strong>${escapeHtml(it.expired === 'SEUMUR_HIDUP' ? 'Seumur Hidup' : it.expired)}</strong></div>
+              <div class="meta-row"><span>Kuota Sekolah</span><strong>Maks. ${it.maxSchools} sekolah</strong></div>
+              <div class="meta-row"><span>AI Hari Ini</span><strong>${it.aiUsed} / ${it.aiQuota}</strong></div>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn-sky btn-sm" data-lic-act="copy" data-code="${escapeHtml(it.code)}">Salin</button>
+              <button type="button" class="btn-secondary btn-sm" data-lic-act="edit" data-code="${escapeHtml(it.code)}">Edit</button>
+              ${it.activeCount > 0 ? `<button type="button" class="btn-secondary btn-sm" data-lic-act="reset" data-code="${escapeHtml(it.code)}">Reset HP</button>` : ''}
+              <button type="button" class="${it.status === 'AKTIF' ? 'btn-secondary' : 'btn-sky'} btn-sm" data-lic-act="toggle" data-code="${escapeHtml(it.code)}">${it.status === 'AKTIF' ? 'Blokir' : 'Aktifkan'}</button>
+              <button type="button" class="btn-danger btn-sm" data-lic-act="delete" data-code="${escapeHtml(it.code)}">Hapus</button>
+            </div>
+          </article>
+        `;
+      }).join('')}</div>`;
+
+      listEl.querySelectorAll('[data-lic-act]').forEach(btn => {
+        btn.addEventListener('click', () => handleLicenseCardAction(btn.dataset.licAct, btn.dataset.code));
+      });
+    }
+
+    async function handleLicenseCardAction(act, code) {
+      const item = adminState.licenses.find(x => x.code === code);
+      if (!item) return;
+      if (act === 'copy') {
+        await copyText(code, `Kode ${code} disalin.`);
+        return;
+      }
+      if (act === 'edit') {
+        openEditLicenseDialog(item);
+        return;
+      }
+      if (act === 'reset') {
+        const ok = await openConfirm('Reset Perangkat?', `Slot perangkat pada kode ${code} akan dikosongkan agar bisa dipakai di HP baru.`, 'Reset HP');
+        if (!ok) return;
+        try {
+          await adminApi('adminUpdateLicense', { licenseCode: code, resetDevices: true });
+          showToast(`Perangkat pada ${code} direset.`);
+          await loadLicensesOnly();
+        } catch (err) { showToast(err.message); }
+        return;
+      }
+      if (act === 'toggle') {
+        const nextStatus = item.status === 'AKTIF' ? 'BLOKIR' : 'AKTIF';
+        try {
+          await adminApi('adminUpdateLicense', { licenseCode: code, status: nextStatus });
+          showToast(`Status ${code} diubah menjadi ${nextStatus}.`);
+          await loadLicensesOnly();
+        } catch (err) { showToast(err.message); }
+        return;
+      }
+      if (act === 'delete') {
+        const ok = await openConfirm('Hapus Kode Lisensi?', `Kode ${code} akan dihapus permanen dari Google Sheet.`, 'Hapus Kode');
+        if (!ok) return;
+        try {
+          await adminApi('adminDeleteLicense', { licenseCode: code });
+          showToast(`Kode ${code} dihapus.`);
+          await loadLicensesOnly();
+        } catch (err) { showToast(err.message); }
+      }
+    }
+
+    function renderTrials() {
+      const chipsEl = document.getElementById('trialFilterChips');
+      const listEl = document.getElementById('trialListContainer');
+      const s = adminState.trialSummary || {};
+      const filters = [
+        { id: 'all', label: 'Semua', count: s.total || 0 },
+        { id: 'active', label: 'Aktif', count: s.active || 0 },
+        { id: 'expired', label: 'Berakhir', count: s.expired || 0 },
+        { id: 'converted', label: 'Konversi', count: s.converted || 0 },
+        { id: 'blocked', label: 'Blokir', count: s.blocked || 0 }
+      ];
+      chipsEl.innerHTML = filters.map(f => `
+        <button type="button" class="chip-btn" data-tr-filter="${f.id}" aria-pressed="${adminState.trialFilter === f.id}">
+          <span>${escapeHtml(f.label)}</span>
+          <span class="chip-count">${f.count}</span>
+        </button>
+      `).join('');
+      chipsEl.querySelectorAll('[data-tr-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          adminState.trialFilter = btn.dataset.trFilter;
+          renderTrials();
+        });
+      });
+
+      if (adminState.trialsLoading) {
+        listEl.innerHTML = '<div class="state-box"><strong>Memuat data uji coba...</strong><span>Mengambil daftar perangkat dari server.</span></div>';
+        return;
+      }
+      if (adminState.trialsError) {
+        listEl.innerHTML = `<div class="state-box"><strong>Gagal memuat uji coba</strong><span>${escapeHtml(adminState.trialsError)}</span><button type="button" id="btnRetryTrials" class="btn-secondary">Coba Lagi</button></div>`;
+        document.getElementById('btnRetryTrials').addEventListener('click', () => loadAllAdminData());
+        return;
+      }
+
+      const q = adminState.trialQuery.trim().toLowerCase();
+      const filtered = adminState.trials.filter(it => {
+        const bucket = it.status === 'BLOKIR' ? 'blocked'
+          : it.status === 'CONVERTED' ? 'converted'
+          : (it.isExpired ? 'expired' : 'active');
+        if (adminState.trialFilter !== 'all' && bucket !== adminState.trialFilter) return false;
+        if (!q) return true;
+        return it.deviceId.toLowerCase().includes(q) || it.deviceLabel.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        const msg = adminState.trials.length === 0
+          ? 'Belum ada perangkat yang memulai uji coba gratis.'
+          : 'Tidak ada data uji coba yang cocok dengan filter saat ini.';
+        listEl.innerHTML = `<div class="state-box"><strong>Data kosong</strong><span>${escapeHtml(msg)}</span></div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div class="cards-grid">${filtered.map(it => {
+        let cls = 'st-aktif';
+        let txt = `Aktif (${it.daysLeft} hr)`;
+        if (it.status === 'BLOKIR') { cls = 'st-blok'; txt = 'Blokir'; }
+        else if (it.status === 'CONVERTED') { cls = 'st-conv'; txt = 'Konversi'; }
+        else if (it.isExpired) { cls = 'st-exp'; txt = 'Berakhir'; }
+        return `
+          <article class="item-card">
+            <div class="item-head">
+              <div class="code-box">
+                <div class="code-str" style="font-size:14px;">${escapeHtml(it.deviceLabel)}</div>
+                <div class="item-name" style="font-family:monospace;font-size:11.5px;">${escapeHtml(it.deviceId)}</div>
+              </div>
+              <span class="status-pill ${cls}">${escapeHtml(txt)}</span>
+            </div>
+            <div class="meta-list">
+              <div class="meta-row"><span>Mulai</span><strong>${escapeHtml(it.startedAt || '-')}</strong></div>
+              <div class="meta-row"><span>Berakhir</span><strong>${escapeHtml(it.expiresAt || '-')}</strong></div>
+              <div class="meta-row"><span>Impor AI</span><strong>${it.aiUsed} / ${adminState.trialAiQuota}</strong></div>
+              ${it.convertedCode ? `<div class="meta-row"><span>Kode Aktif</span><strong>${escapeHtml(it.convertedCode)}</strong></div>` : ''}
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn-sky btn-sm" data-tr-act="extend7" data-dev="${escapeHtml(it.deviceId)}">+7 Hari</button>
+              <button type="button" class="btn-secondary btn-sm" data-tr-act="extend14" data-dev="${escapeHtml(it.deviceId)}">+14 Hari</button>
+              <button type="button" class="btn-secondary btn-sm" data-tr-act="resetAi" data-dev="${escapeHtml(it.deviceId)}">Reset AI</button>
+              <button type="button" class="btn-secondary btn-sm" data-tr-act="toggle" data-dev="${escapeHtml(it.deviceId)}">${it.status === 'BLOKIR' ? 'Buka Blokir' : 'Blokir'}</button>
+              <button type="button" class="btn-danger btn-sm" data-tr-act="delete" data-dev="${escapeHtml(it.deviceId)}">Hapus</button>
+            </div>
+          </article>
+        `;
+      }).join('')}</div>`;
+
+      listEl.querySelectorAll('[data-tr-act]').forEach(btn => {
+        btn.addEventListener('click', () => handleTrialCardAction(btn.dataset.trAct, btn.dataset.dev));
+      });
+    }
+
+    async function handleTrialCardAction(act, deviceId) {
+      const item = adminState.trials.find(x => x.deviceId === deviceId);
+      if (!item) return;
+      try {
+        if (act === 'extend7' || act === 'extend14') {
+          const days = act === 'extend14' ? 14 : 7;
+          await adminApi('adminUpdateTrial', { deviceId, op: 'extend', days });
+          showToast(`Masa uji coba diperpanjang +${days} hari.`);
+        } else if (act === 'resetAi') {
+          await adminApi('adminUpdateTrial', { deviceId, op: 'resetAi' });
+          showToast('Jatah AI perangkat direset ke 0.');
+        } else if (act === 'toggle') {
+          const op = item.status === 'BLOKIR' ? 'unblock' : 'block';
+          await adminApi('adminUpdateTrial', { deviceId, op });
+          showToast(op === 'block' ? 'Uji coba perangkat diblokir.' : 'Blokir uji coba dibuka.');
+        } else if (act === 'delete') {
+          const ok = await openConfirm('Hapus Catatan Uji Coba?', `Catatan perangkat ${item.deviceLabel} akan dihapus sehingga perangkat bisa memulai uji coba lagi.`, 'Hapus');
+          if (!ok) return;
+          await adminApi('adminUpdateTrial', { deviceId, op: 'delete' });
+          showToast('Data uji coba dihapus.');
+        }
+        await loadTrialsOnly();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function renderConfigForm() {
+      const cfg = adminState.config;
+      if (!cfg) return;
+      document.getElementById('cfgLatestVer').value = cfg.latestVersion || '';
+      document.getElementById('cfgApkUrl').value = cfg.apkUrl || '';
+      document.getElementById('cfgReleaseNote').value = cfg.releaseNote || '';
+      document.getElementById('cfgTrialDays').value = cfg.trialDays ?? 14;
+      document.getElementById('cfgTrialAiQuota').value = cfg.trialAiQuota ?? 3;
+      document.getElementById('cfgAnnActive').checked = Boolean(cfg.announcementActive);
+      document.getElementById('cfgAnnTitle').value = cfg.announcementTitle || '';
+      document.getElementById('cfgAnnMsg').value = cfg.announcementMessage || '';
+      updateAnnouncementPreview();
+    }
+
+    function updateAnnouncementPreview() {
+      const active = document.getElementById('cfgAnnActive').checked;
+      const title = document.getElementById('cfgAnnTitle').value.trim();
+      const msg = document.getElementById('cfgAnnMsg').value.trim();
+      const box = document.getElementById('cfgAnnPreview');
+      const show = active && Boolean(title || msg);
+      box.classList.toggle('hidden', !show);
+      document.getElementById('cfgAnnPrevTitle').textContent = title || 'Pemberitahuan';
+      document.getElementById('cfgAnnPrevMsg').textContent = msg;
+    }
+    ['cfgAnnActive', 'cfgAnnTitle', 'cfgAnnMsg'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAnnouncementPreview);
+      document.getElementById(id).addEventListener('change', updateAnnouncementPreview);
+    });
+
+    async function loadLicensesOnly() {
+      adminState.licensesLoading = true;
+      adminState.licensesError = '';
+      renderLicenses();
+      try {
+        const res = await adminApi('adminListLicenses');
+        adminState.licenses = res.items || [];
+        adminState.licSummary = res.summary || { total: 0, unused: 0, active: 0, expired: 0, blocked: 0 };
+      } catch (err) {
+        adminState.licensesError = err.message;
+      } finally {
+        adminState.licensesLoading = false;
+        renderLicenses();
+      }
+    }
+
+    async function loadTrialsOnly() {
+      adminState.trialsLoading = true;
+      adminState.trialsError = '';
+      renderTrials();
+      try {
+        const res = await adminApi('adminListTrials');
+        adminState.trials = res.items || [];
+        adminState.trialSummary = res.summary || { total: 0, active: 0, expired: 0, converted: 0, blocked: 0 };
+        adminState.trialAiQuota = Number(res.aiQuota ?? 3);
+      } catch (err) {
+        adminState.trialsError = err.message;
+      } finally {
+        adminState.trialsLoading = false;
+        renderTrials();
+      }
+    }
+
+    async function loadAllAdminData() {
+      const [pingRes] = await Promise.all([
+        adminApi('adminPing').catch(e => ({ error: e })),
+        loadLicensesOnly(),
+        loadTrialsOnly()
+      ]);
+      if (pingRes && pingRes.config) {
+        adminState.config = pingRes.config;
+        renderConfigForm();
+      }
+    }
+
+    /* Create Code Modal */
+    document.getElementById('newExpiredMode').addEventListener('change', (e) => {
+      document.getElementById('newExpiredDateWrap').classList.toggle('hidden', e.target.value !== 'CUSTOM');
+    });
+    document.getElementById('btnOpenCreateCode').addEventListener('click', () => {
+      const dlg = document.getElementById('dlgCreateCode');
+      document.getElementById('createCodeForm').classList.remove('hidden');
+      document.getElementById('createdResultPanel').classList.add('hidden');
+      document.getElementById('createCodeForm').reset();
+      document.getElementById('newCodeCount').value = '1';
+      document.getElementById('newCodePrefix').value = 'AG26';
+      document.getElementById('newMaxDevice').value = '1';
+      document.getElementById('newMaxSchools').value = '3';
+      document.getElementById('newExpiredDateWrap').classList.add('hidden');
+      dlg.showModal();
+    });
+    document.getElementById('createCodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitCreateCode');
+      btn.disabled = true;
+      btn.textContent = 'Membuat...';
+      try {
+        const mode = document.getElementById('newExpiredMode').value;
+        let expired = 'SEUMUR_HIDUP';
+        if (mode === '1Y') {
+          const d = new Date();
+          d.setFullYear(d.getFullYear() + 1);
+          expired = d.toISOString().slice(0, 10);
+        } else if (mode === 'CUSTOM') {
+          expired = document.getElementById('newExpiredDate').value || 'SEUMUR_HIDUP';
+        }
+        const res = await adminApi('adminCreateLicenses', {
+          count: Number(document.getElementById('newCodeCount').value) || 1,
+          prefix: document.getElementById('newCodePrefix').value.trim() || 'AG26',
+          buyerName: document.getElementById('newBuyerName').value.trim(),
+          wa: document.getElementById('newBuyerWa').value.trim(),
+          expired,
+          maxDevice: Number(document.getElementById('newMaxDevice').value) || 1,
+          maxSchools: Number(document.getElementById('newMaxSchools').value) || 3
+        });
+        const created = res.created || [];
+        document.getElementById('createCodeForm').classList.add('hidden');
+        document.getElementById('createdResultPanel').classList.remove('hidden');
+        const listEl = document.getElementById('createdCodesList');
+        listEl.innerHTML = created.map(c => `
+          <div class="created-row">
+            <span>${escapeHtml(c.code)}</span>
+            <button type="button" class="btn-sky btn-sm" data-copy-created="${escapeHtml(c.code)}">Salin</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('[data-copy-created]').forEach(b => {
+          b.addEventListener('click', () => copyText(b.dataset.copyCreated, `Kode ${b.dataset.copyCreated} disalin.`));
+        });
+        document.getElementById('btnCopyAllCreated').onclick = () => copyText(created.map(c => c.code).join('\n'), `${created.length} kode disalin.`);
+        await loadLicensesOnly();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Buat Kode';
+      }
+    });
+
+    /* Edit License Modal */
+    function openEditLicenseDialog(item) {
+      document.getElementById('editCodeHidden').value = item.code;
+      document.getElementById('editCodeDisplay').value = item.code;
+      document.getElementById('editBuyerName').value = item.buyerName || '';
+      document.getElementById('editBuyerWa').value = item.wa || '';
+      document.getElementById('editStatusSel').value = item.status || 'AKTIF';
+      document.getElementById('editExpiredInp').value = item.expired || 'SEUMUR_HIDUP';
+      document.getElementById('editMaxDevice').value = item.maxDevice || 1;
+      document.getElementById('editMaxSchools').value = item.maxSchools || 3;
+      document.getElementById('editAiQuota').value = item.aiQuota ?? 20;
+      document.getElementById('dlgEditLicense').showModal();
+    }
+    document.getElementById('editLicenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitEditLicense');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      try {
+        await adminApi('adminUpdateLicense', {
+          licenseCode: document.getElementById('editCodeHidden').value,
+          buyerName: document.getElementById('editBuyerName').value.trim(),
+          wa: document.getElementById('editBuyerWa').value.trim(),
+          status: document.getElementById('editStatusSel').value,
+          expired: document.getElementById('editExpiredInp').value.trim() || 'SEUMUR_HIDUP',
+          maxDevice: Number(document.getElementById('editMaxDevice').value) || 1,
+          maxSchools: Number(document.getElementById('editMaxSchools').value) || 3,
+          aiQuota: Number(document.getElementById('editAiQuota').value)
+        });
+        document.getElementById('dlgEditLicense').close('');
+        showToast('Perubahan lisensi disimpan.');
+        await loadLicensesOnly();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan';
+      }
+    });
+
+    /* Config Forms */
+    document.getElementById('cfgUpdateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveReleaseCfg');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      try {
+        const res = await adminApi('adminUpdateConfig', {
+          latestVersion: document.getElementById('cfgLatestVer').value.trim(),
+          apkUrl: document.getElementById('cfgApkUrl').value.trim(),
+          releaseNote: document.getElementById('cfgReleaseNote').value.trim(),
+          trialDays: Number(document.getElementById('cfgTrialDays').value) || 14,
+          trialAiQuota: Number(document.getElementById('cfgTrialAiQuota').value)
+        });
+        adminState.config = res.config;
+        renderConfigForm();
+        showToast('Pengaturan update & uji coba disimpan.');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Pengaturan Update';
+      }
+    });
+
+    document.getElementById('cfgAnnForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveAnnCfg');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      try {
+        const res = await adminApi('adminUpdateConfig', {
+          announcementActive: document.getElementById('cfgAnnActive').checked,
+          announcementTitle: document.getElementById('cfgAnnTitle').value.trim(),
+          announcementMessage: document.getElementById('cfgAnnMsg').value.trim()
+        });
+        adminState.config = res.config;
+        renderConfigForm();
+        showToast('Pengumuman dalam APK diperbarui.');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Pengumuman';
+      }
+    });
+
+    /* Search & Header Actions */
+    document.getElementById('licSearchInp').addEventListener('input', (e) => {
+      adminState.licQuery = e.target.value;
+      renderLicenses();
+    });
+    document.getElementById('trialSearchInp').addEventListener('input', (e) => {
+      adminState.trialQuery = e.target.value;
+      renderTrials();
+    });
+    document.getElementById('btnRefreshAll').addEventListener('click', async () => {
+      await loadAllAdminData();
+      showToast('Data diperbarui.');
+    });
+    document.getElementById('btnAdminLogout').addEventListener('click', () => {
+      clearAdminKey();
+      adminState.adminKey = '';
+      document.getElementById('adminAppView').classList.add('hidden');
+      document.getElementById('adminLoginView').classList.remove('hidden');
+      document.getElementById('adminKeyInp').value = '';
+    });
+
+    /* Login & Auto-Restore */
+    async function tryEnterPanel(key, remember) {
+      adminState.adminKey = key;
+      const ping = await adminApi('adminPing');
+      persistAdminKey(key, remember);
+      adminState.config = ping.config || null;
+      document.getElementById('adminLoginView').classList.add('hidden');
+      document.getElementById('adminAppView').classList.remove('hidden');
+      renderConfigForm();
+      switchTab('licenses');
+      await Promise.all([loadLicensesOnly(), loadTrialsOnly()]);
+    }
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const key = document.getElementById('adminKeyInp').value.trim();
+      const remember = document.getElementById('rememberKeyChk').checked;
+      const errBox = document.getElementById('loginErrBox');
+      const btn = document.getElementById('btnLoginSubmit');
+      errBox.classList.add('hidden');
+      if (!key) return;
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+      try {
+        await tryEnterPanel(key, remember);
+      } catch (err) {
+        adminState.adminKey = '';
+        errBox.textContent = err.message || 'Gagal masuk panel admin.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk Panel Admin';
+      }
+    });
+
+    (async () => {
+      const saved = getSavedAdminKey();
+      if (!saved) return;
+      try {
+        await tryEnterPanel(saved, true);
+      } catch (e) {
+        clearAdminKey();
+        adminState.adminKey = '';
+      }
+    })();
+  </script>
+</body>
+</html>

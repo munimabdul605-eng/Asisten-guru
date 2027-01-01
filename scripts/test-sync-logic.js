@@ -1133,39 +1133,252 @@ async function testClient() {
   const switcherSnippet = extractRange('function openSchoolSwitcherModal(', 'function renderBeranda(');
   assert.strictEqual(switcherSnippet.includes('\u2014'), false, 'New switcher UI must not contain em dash');
 
+  // 4m. 14-day Trial evaluation, offline hard-lock, clock-rollback guard, 1-school limit & Option C copy
+  const memStorage = new Map();
+  let fakeNow = Date.parse('2027-01-01T12:00:00Z');
+  const trialSandbox = {
+    Date: class extends Date {
+      constructor(...args) { super(...(args.length ? args : [fakeNow])); }
+      static now() { return fakeNow; }
+    },
+    Math, Number, String, Array, Object, Boolean, JSON,
+    SYNC_SERVER_URL: 'https://asisten-guru-sync.pages.dev',
+    LICENSE_SERVER_URL: 'https://script.google.com/macros/s/demo/exec',
+    REQUIRE_LICENSE_ON_APK: true,
+    DEVICE_ID_KEY: 'ag_dev_id',
+    LICENSE_STATE_KEY: 'ag_lic_state',
+    TRIAL_MAX_SEEN_KEY: 'ag_trial_max_seen',
+    DEFAULT_TRIAL_DAYS: 14,
+    DEFAULT_TRIAL_AI_QUOTA: 3,
+    TRIAL_CLOCK_TOLERANCE_MS: 5 * 60 * 1000,
+    DEFAULT_MAX_SCHOOLS: 3,
+    APP_VERSION: '1.0.41',
+    cachedNativeDeviceId: 'DEV_TRIAL_1',
+    isNativeAppEnv: () => true,
+    localStorage: {
+      getItem: (k) => (memStorage.has(k) ? memStorage.get(k) : null),
+      setItem: (k, v) => { memStorage.set(k, String(v)); },
+      removeItem: (k) => { memStorage.delete(k); }
+    },
+    wsManager: { workspaces: [{ id: 'default', name: 'SDN 1', role: 'sd' }] },
+    state: { settings: { schoolName: 'SDN 1', role: 'sd' } }
+  };
+  vm.createContext(trialSandbox);
+  vm.runInContext(
+    extractRange('function getOrCreateDeviceId()', 'const APP_UPDATE_RELEASES_API =') + '\n' +
+    extractRange('function getMaxSchoolsLimit()', 'function getWorkspaceList('),
+    trialSandbox
+  );
+
+  // Fresh device -> locked
+  assert.strictEqual(trialSandbox.shouldLockApp(), true);
+  assert.strictEqual(trialSandbox.getMaxSchoolsLimit(), 3);
+
+  // Active 14-day trial -> unlocked offline, max 1 school
+  const exp14 = fakeNow + 14 * 86400000;
+  trialSandbox.saveLicenseState({
+    active: false,
+    isTrial: true,
+    trialExpired: false,
+    licenseCode: '',
+    deviceId: 'DEV_TRIAL_1',
+    trialStartedAt: fakeNow,
+    trialExpiresAt: exp14,
+    trialAiQuota: 3,
+    trialAiUsed: 1,
+    maxSchools: 1,
+    maxSeenTime: fakeNow
+  });
+  trialSandbox.recordTrialClockTick(fakeNow);
+  assert.strictEqual(trialSandbox.shouldLockApp(), false);
+  assert.strictEqual(trialSandbox.getMaxSchoolsLimit(), 1);
+  assert.strictEqual(trialSandbox.getTrialEvaluation().daysLeft, 14);
+
+  // Advance 5 days, then roll clock back > 5 mins -> clock_tampered hard lock!
+  fakeNow += 5 * 86400000;
+  trialSandbox.recordTrialClockTick();
+  assert.strictEqual(trialSandbox.getTrialEvaluation().daysLeft, 9);
+  fakeNow -= 2 * 86400000;
+  assert.strictEqual(trialSandbox.getTrialEvaluation().status, 'clock_tampered');
+  assert.strictEqual(trialSandbox.shouldLockApp(), true);
+
+  // Restore time via trusted server timestamp -> unlocked again
+  fakeNow += 2 * 86400000;
+  trialSandbox.recordTrialClockTick(fakeNow);
+  assert.strictEqual(trialSandbox.getTrialEvaluation().status, 'active');
+  assert.strictEqual(trialSandbox.shouldLockApp(), false);
+
+  // Advance past day 14 offline -> expired hard lock
+  fakeNow = exp14 + 1000;
+  assert.strictEqual(trialSandbox.getTrialEvaluation().status, 'expired');
+  assert.strictEqual(trialSandbox.shouldLockApp(), true);
+
+  // Activate paid license -> unlocked & 3 schools restored
+  trialSandbox.clearTrialMaxSeen();
+  trialSandbox.saveLicenseState({
+    active: true,
+    isTrial: false,
+    trialExpired: false,
+    licenseCode: 'AG26-PAID-0001',
+    deviceId: 'DEV_TRIAL_1',
+    maxSchools: 3
+  });
+  assert.strictEqual(trialSandbox.shouldLockApp(), false);
+  assert.strictEqual(trialSandbox.getMaxSchoolsLimit(), 3);
+
+  // Settings & Beranda UI under active trial (must hide Lepas Lisensi & show Masukkan Kode Lisensi + AI quota)
+  setSandbox.isTrialSession = () => true;
+  setSandbox.getTrialEvaluation = () => ({ status: 'active', daysLeft: 12, expiresAt: exp14 });
+  setSandbox.formatTrialEndDate = () => '15 Jan 2027';
+  setSandbox.getLicenseState = () => ({
+    active: false, isTrial: true, licenseCode: '', trialExpiresAt: exp14, trialAiQuota: 3, trialAiUsed: 1
+  });
+  setSandbox.getCloudSyncMeta = () => ({ status: 'idle', rev: 0, lastSyncedAt: 0, lastError: '' });
+  setSandbox.getMaxSchoolsLimit = () => 1;
+  setSandbox.state.settingsSection = 'data';
+  const trialSetHtml = setSandbox.renderPengaturan();
+  assert.strictEqual(trialSetHtml.includes('Uji Coba &middot; 12 Hari'), true);
+  assert.strictEqual(trialSetHtml.includes('2 / 3 tersisa'), true);
+  assert.strictEqual(trialSetHtml.includes('id="btnOpenLicenseFromSettings"'), true);
+  assert.strictEqual(trialSetHtml.includes('id="btnDeactivateLicense"'), false);
+  assert.strictEqual(trialSetHtml.includes('Aktif Setelah Lisensi'), true);
+
+  berandaSandbox.isTrialSession = () => true;
+  berandaSandbox.getTrialEvaluation = () => ({ status: 'active', daysLeft: 12 });
+  berandaSandbox.getLicenseState = () => ({ active: false, isTrial: true });
+  assert.strictEqual(berandaSandbox.renderBeranda().includes('Uji Coba (12 hr)'), true);
+
+  // Option C copy & no reseller/em-dash leak in license gate & trial code
+  const gateHtmlSlice = html.slice(html.indexOf('<!-- LICENSE GATE OVERLAY'), html.indexOf('<!-- TOAST -->'));
+  assert.strictEqual(gateHtmlSlice.includes('id="btnStartTrial"'), true);
+  assert.strictEqual(gateHtmlSlice.includes('Mulai Uji Coba 14 Hari'), true);
+  assert.strictEqual(gateHtmlSlice.includes('\u2014'), false, 'License gate HTML must not contain em dash');
+  const trialJsSlice = extractRange('function isPaidLicenseActive(', 'async function verifyLicense(') +
+    extractRange('const _btnStartTrial =', 'const _btnReplaceLic =');
+  assert.strictEqual(trialJsSlice.includes('Masa Uji Coba Berakhir'), true);
+  assert.strictEqual(trialJsSlice.includes('Seluruh data kelas Anda masih tersimpan utuh di perangkat ini.'), true);
+  assert.strictEqual(trialJsSlice.includes('\u2014'), false, 'Trial JS copy must not contain em dash');
+  assert.strictEqual(/reseller|dropship|agen\b/i.test(gateHtmlSlice + trialJsSlice), false, 'Trial UI must not expose reseller copy');
+
+  // 4n. Announcement banner render/dismiss & offline Pengaturan Panduan section
+  const annDom = {
+    announcementBanner: { classes: new Set(['hidden']), classList: { add: (c) => annDom.announcementBanner.classes.add(c), remove: (c) => annDom.announcementBanner.classes.delete(c) } },
+    announcementBannerTitle: { textContent: '' },
+    announcementBannerMsg: { textContent: '' }
+  };
+  const annStorage = new Map();
+  const annSandbox = {
+    document: { getElementById: (id) => annDom[id] || null },
+    localStorage: { getItem: (k) => (annStorage.has(k) ? annStorage.get(k) : null), setItem: (k, v) => annStorage.set(k, String(v)) },
+    DISMISSED_ANNOUNCEMENT_KEY: 'ag_ann_dismissed',
+    shouldLockApp: () => false,
+    getLicenseState: () => ({ active: true, announcement: { id: 'ann-41', title: 'Update Tersedia', message: 'Silakan perbarui ke v1.0.41.' } })
+  };
+  vm.createContext(annSandbox);
+  vm.runInContext(extractRange('function renderAnnouncementBanner()', 'function renderLicenseGate('), annSandbox);
+  annSandbox.renderAnnouncementBanner();
+  assert.strictEqual(annDom.announcementBanner.classes.has('hidden'), false);
+  assert.strictEqual(annDom.announcementBannerTitle.textContent, 'Update Tersedia');
+  annStorage.set('ag_ann_dismissed', 'ann-41');
+  annSandbox.renderAnnouncementBanner();
+  assert.strictEqual(annDom.announcementBanner.classes.has('hidden'), true);
+
+  setSandbox.state.settingsSection = null;
+  const hubWithGuideHtml = setSandbox.renderPengaturan();
+  assert.strictEqual(hubWithGuideHtml.includes('data-set-section="panduan"'), true);
+  setSandbox.state.settingsSection = 'panduan';
+  const panduanHtml = setSandbox.renderPengaturan();
+  assert.strictEqual(panduanHtml.includes('id="btnSetSectionBack"'), true);
+  assert.strictEqual(panduanHtml.includes('Uji Coba 14 Hari'), true);
+  assert.strictEqual(panduanHtml.includes('\u2014'), false, 'Pengaturan Panduan must not contain em dash');
+
   console.log('[PASS] Client syntax, E2EE, leftover-symbol, merge tombstone, absensi delete, modular rubrics, cicilan & multi-institution tests');
 }
 
 function testLicenseServer() {
   const gasPath = path.join(rootDir, 'backend', 'Code_Lisensi.gs');
   const gasSrc = fs.readFileSync(gasPath, 'utf8');
-  const rows = [
+  const makeMockSheet = (name, initialRows) => {
+    const data = initialRows.map(r => [...r]);
+    const sh = {
+      getName: () => name,
+      getLastRow: () => data.length,
+      setFrozenRows: () => sh,
+      deleteRow: (r) => { data.splice(r - 1, 1); },
+      getDataRange: () => ({ getValues: () => data.map(r => [...r]) }),
+      getRange: (r, c, nr = 1, nc = 1) => ({
+        getValue: () => (data[r - 1] ? data[r - 1][c - 1] : ''),
+        setValue: (v) => {
+          while (data.length < r) data.push([]);
+          data[r - 1][c - 1] = v;
+          return sh;
+        },
+        setValues: (vals) => {
+          for (let ri = 0; ri < vals.length; ri++) {
+            while (data.length < r + ri) data.push([]);
+            for (let ci = 0; ci < vals[ri].length; ci++) {
+              data[r - 1 + ri][c - 1 + ci] = vals[ri][ci];
+            }
+          }
+          return { setFontWeight: () => sh };
+        },
+        setFontWeight: () => sh,
+        setNumberFormat: () => sh
+      }),
+      _rows: data
+    };
+    return sh;
+  };
+  const mockSheet = makeMockSheet('Lisensi', [
     ['Kode_Lisensi', 'Nama_Pembeli', 'No_WA', 'Status', 'Device_ID', 'Expired', 'AI_Quota_Harian', 'AI_Used_Today', 'AI_Last_Date', 'Activated_At', 'Max_Device', 'Swap_Log', 'Max_Sekolah'],
     ['AG26-TEST-9999', 'Ibu Rina', '081234', 'AKTIF', '', 'SEUMUR_HIDUP', 20, 0, '', '', 1, '', 5],
     ['AG26-DEF3-0000', 'Pak Andi', '081235', 'AKTIF', '', 'SEUMUR_HIDUP', 20, 0, '', '', 1, '', '']
-  ];
-  const mockSheet = {
-    getName: () => 'Lisensi',
-    getLastRow: () => rows.length,
-    getDataRange: () => ({ getValues: () => rows.map(r => [...r]) }),
-    getRange: (r, c) => ({
-      getValue: () => rows[r - 1][c - 1],
-      setValue: (v) => { rows[r - 1][c - 1] = v; return mockSheet; }
-    })
-  };
-  const cfgRows = [['Key', 'Value'], ['Versi_Terbaru', '1.0.39'], ['Link_APK', ''], ['Catatan_Update', 'Multi sekolah']];
-  const mockCfgSheet = {
-    getName: () => 'Config',
-    getDataRange: () => ({ getValues: () => cfgRows })
-  };
+  ]);
+  const mockCfgSheet = makeMockSheet('Config', [
+    ['Key', 'Value'],
+    ['Versi_Terbaru', '1.0.41'],
+    ['Link_APK', ''],
+    ['Catatan_Update', 'Uji coba 14 hari'],
+    ['Trial_Days', '14'],
+    ['Trial_AI_Quota', '3']
+  ]);
+  const sheets = { Lisensi: mockSheet, Config: mockCfgSheet };
+  let gasNow = Date.parse('2027-01-01T00:00:00Z');
+  let mockGeminiFail = false;
   const gasSandbox = {
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
-        getSheetByName: (n) => (n === 'Lisensi' ? mockSheet : n === 'Config' ? mockCfgSheet : null)
+        getSheetByName: (n) => sheets[n] || null,
+        insertSheet: (n) => {
+          sheets[n] = makeMockSheet(n, []);
+          return sheets[n];
+        }
+      })
+    },
+    LockService: {
+      getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} })
+    },
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: (k) => {
+          if (k === 'GEMINI_API_KEY') return 'test-gemini-key';
+          if (k === 'ADMIN_RELEASE_KEY') return 'test-admin-key';
+          return '';
+        }
+      })
+    },
+    UrlFetchApp: {
+      fetch: () => ({
+        getResponseCode: () => (mockGeminiFail ? 500 : 200),
+        getContentText: () => JSON.stringify(
+          mockGeminiFail
+            ? { error: { message: 'Upstream fail' } }
+            : { candidates: [{ content: { parts: [{ text: '[{"nama":"Budi","nilai":90}]' }] } }] }
+        )
       })
     },
     Utilities: {
-      formatDate: () => '2026-12-30 20:00:00',
+      formatDate: (d) => new Date(d.getTime() + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' '),
       DigestAlgorithm: { SHA_256: 'SHA_256' },
       computeDigest: () => [1, 2, 3, 4, 5, 6, 7, 8]
     },
@@ -1173,7 +1386,11 @@ function testLicenseServer() {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (txt) => ({ setMimeType: () => JSON.parse(txt) })
     },
-    Date, Math, Number, String, Array, Object, JSON
+    Date: class extends Date {
+      constructor(...args) { super(...(args.length ? args : [gasNow])); }
+      static now() { return gasNow; }
+    },
+    Math, Number, String, Array, Object, JSON
   };
   vm.createContext(gasSandbox);
   vm.runInContext(gasSrc, gasSandbox);
@@ -1199,7 +1416,148 @@ function testLicenseServer() {
   assert.strictEqual(blockedDeact.ok, false);
   assert.strictEqual(blockedDeact.code, 'SWAP_LIMIT_REACHED');
 
-  console.log('[PASS] License server (Max_Sekolah & deactivateLicense Swap_Log) tests');
+  // 14-day Trial lifecycle: startTrial -> resume on reinstall -> 3x AI quota (with refund) -> expiry -> convert
+  const trStart = gasSandbox.handleStartTrial_({ deviceId: 'TRIAL_DEV_1', deviceLabel: 'Xiaomi Redmi' });
+  assert.strictEqual(trStart.ok, true);
+  assert.strictEqual(trStart.isTrial, true);
+  assert.strictEqual(trStart.resumed, false);
+  assert.strictEqual(trStart.trialDays, 14);
+  assert.strictEqual(trStart.aiQuota, 3);
+  assert.strictEqual(trStart.aiUsed, 0);
+
+  // Reinstall 3 days later keeps exact original expiry
+  gasNow += 3 * 86400000;
+  const trResume = gasSandbox.handleStartTrial_({ deviceId: 'TRIAL_DEV_1', deviceLabel: 'Xiaomi Redmi' });
+  assert.strictEqual(trResume.ok, true);
+  assert.strictEqual(trResume.resumed, true);
+  assert.strictEqual(trResume.trialExpiresAt, trStart.trialExpiresAt);
+
+  // Trial AI quota: 3 successes, 1 failed call refunded, 4th call blocked
+  for (let q = 1; q <= 2; q++) {
+    const aiOk = gasSandbox.handleGeminiParseFile_({ isTrial: true, deviceId: 'TRIAL_DEV_1', mimeType: 'image/jpeg', base64: 'YWJj' });
+    assert.strictEqual(aiOk.ok, true);
+    assert.strictEqual(aiOk.aiUsed, q);
+    assert.strictEqual(aiOk.aiQuota, 3);
+  }
+  mockGeminiFail = true;
+  const aiFail = gasSandbox.handleGeminiParseFile_({ isTrial: true, deviceId: 'TRIAL_DEV_1', mimeType: 'image/jpeg', base64: 'YWJj' });
+  assert.strictEqual(aiFail.ok, false);
+  mockGeminiFail = false;
+  const aiThird = gasSandbox.handleGeminiParseFile_({ isTrial: true, deviceId: 'TRIAL_DEV_1', mimeType: 'image/jpeg', base64: 'YWJj' });
+  assert.strictEqual(aiThird.ok, true);
+  assert.strictEqual(aiThird.aiUsed, 3);
+  const aiFourthBlocked = gasSandbox.handleGeminiParseFile_({ isTrial: true, deviceId: 'TRIAL_DEV_1', mimeType: 'image/jpeg', base64: 'YWJj' });
+  assert.strictEqual(aiFourthBlocked.ok, false);
+
+  const trVer = gasSandbox.handleVerifyTrial_({ deviceId: 'TRIAL_DEV_1' });
+  assert.strictEqual(trVer.ok, true);
+  assert.strictEqual(trVer.aiUsed, 3);
+
+  // Activate paid license converts Trial row
+  mockSheet._rows.push(['AG26-CONV-0001', 'Bu Ani', '0812', 'AKTIF', '', 'SEUMUR_HIDUP', 20, 0, '', '', 1, '', 3]);
+  const convAct = gasSandbox.handleActivateLicense_({ licenseCode: 'AG26-CONV-0001', deviceId: 'TRIAL_DEV_1', deviceLabel: 'Xiaomi Redmi' });
+  assert.strictEqual(convAct.ok, true);
+  assert.strictEqual(sheets.Trial._rows[1][5], 'CONVERTED');
+  assert.strictEqual(sheets.Trial._rows[1][6], 'AG26-CONV-0001');
+  const trAfterConv = gasSandbox.handleStartTrial_({ deviceId: 'TRIAL_DEV_1' });
+  assert.strictEqual(trAfterConv.ok, false);
+  assert.strictEqual(trAfterConv.code, 'TRIAL_EXPIRED');
+
+  // Second device expires after 14 days
+  const tr2 = gasSandbox.handleStartTrial_({ deviceId: 'TRIAL_DEV_2', deviceLabel: 'Samsung A15' });
+  assert.strictEqual(tr2.ok, true);
+  gasNow = tr2.trialExpiresAt + 1000;
+  const tr2Exp = gasSandbox.handleVerifyTrial_({ deviceId: 'TRIAL_DEV_2' });
+  assert.strictEqual(tr2Exp.ok, false);
+  assert.strictEqual(tr2Exp.code, 'TRIAL_EXPIRED');
+  assert.strictEqual(sheets.Trial._rows[2][5], 'EXPIRED');
+  const tr2Retry = gasSandbox.handleStartTrial_({ deviceId: 'TRIAL_DEV_2' });
+  assert.strictEqual(tr2Retry.ok, false);
+  assert.strictEqual(tr2Retry.code, 'TRIAL_EXPIRED');
+
+  // Admin panel API tests (auth, license CRUD, trial controls, config & announcement propagation)
+  const unauthRes = gasSandbox.handleAdminPing_({ adminKey: 'wrong-key' });
+  assert.strictEqual(unauthRes.ok, false);
+  assert.strictEqual(unauthRes.code, 'UNAUTHORIZED');
+
+  const authOk = gasSandbox.handleAdminPing_({ adminKey: 'test-admin-key' });
+  assert.strictEqual(authOk.ok, true);
+  assert.strictEqual(authOk.config.trialDays, 14);
+
+  const createdRes = gasSandbox.handleAdminCreateLicenses_({
+    adminKey: 'test-admin-key',
+    count: 2,
+    prefix: 'AG27',
+    buyerName: 'Guru Baru',
+    wa: '081111222',
+    expired: '2028-01-01',
+    maxDevice: 2,
+    maxSchools: 4
+  });
+  assert.strictEqual(createdRes.ok, true);
+  assert.strictEqual(createdRes.created.length, 2);
+  const newCode = createdRes.created[0].code;
+  assert.strictEqual(newCode.startsWith('AG27-'), true);
+
+  const listLicRes = gasSandbox.handleAdminListLicenses_({ adminKey: 'test-admin-key' });
+  assert.strictEqual(listLicRes.ok, true);
+  assert.strictEqual(listLicRes.items.some(x => x.code === newCode), true);
+
+  // Activate newCode then reset devices via adminUpdateLicense
+  const actNew = gasSandbox.handleActivateLicense_({ licenseCode: newCode, deviceId: 'HP_NEW_1', deviceLabel: 'Oppo' });
+  assert.strictEqual(actNew.ok, true);
+  const updLic = gasSandbox.handleAdminUpdateLicense_({
+    adminKey: 'test-admin-key',
+    licenseCode: newCode,
+    status: 'BLOKIR',
+    resetDevices: true
+  });
+  assert.strictEqual(updLic.ok, true);
+  const listAfterUpd = gasSandbox.handleAdminListLicenses_({ adminKey: 'test-admin-key' });
+  const updatedItem = listAfterUpd.items.find(x => x.code === newCode);
+  assert.strictEqual(updatedItem.status, 'BLOKIR');
+  assert.strictEqual(updatedItem.activeCount, 0);
+
+  const delRes = gasSandbox.handleAdminDeleteLicense_({ adminKey: 'test-admin-key', licenseCode: newCode });
+  assert.strictEqual(delRes.ok, true);
+  const listAfterDel = gasSandbox.handleAdminListLicenses_({ adminKey: 'test-admin-key' });
+  assert.strictEqual(listAfterDel.items.some(x => x.code === newCode), false);
+
+  // Admin trial list & extend/resetAi/delete
+  const listTrialRes = gasSandbox.handleAdminListTrials_({ adminKey: 'test-admin-key' });
+  assert.strictEqual(listTrialRes.ok, true);
+  assert.strictEqual(listTrialRes.items.some(x => x.deviceId === 'TRIAL_DEV_2'), true);
+  const extTrial = gasSandbox.handleAdminUpdateTrial_({ adminKey: 'test-admin-key', deviceId: 'TRIAL_DEV_2', op: 'extend', days: 7 });
+  assert.strictEqual(extTrial.ok, true);
+  assert.strictEqual(extTrial.status, 'AKTIF');
+  const tr2AfterExt = gasSandbox.handleVerifyTrial_({ deviceId: 'TRIAL_DEV_2' });
+  assert.strictEqual(tr2AfterExt.ok, true);
+  const rstAiRes = gasSandbox.handleAdminUpdateTrial_({ adminKey: 'test-admin-key', deviceId: 'TRIAL_DEV_2', op: 'resetAi' });
+  assert.strictEqual(rstAiRes.ok, true);
+  assert.strictEqual(rstAiRes.aiUsed, 0);
+
+  // Admin config & announcement propagation to verifyLicense & verifyTrial
+  const cfgUpd = gasSandbox.handleAdminUpdateConfig_({
+    adminKey: 'test-admin-key',
+    latestVersion: '1.0.42',
+    trialDays: 10,
+    trialAiQuota: 5,
+    announcementActive: true,
+    announcementTitle: 'Rilis Baru 1.0.42',
+    announcementMessage: 'Silakan perbarui aplikasi Anda.'
+  });
+  assert.strictEqual(cfgUpd.ok, true);
+  assert.strictEqual(cfgUpd.config.latestVersion, '1.0.42');
+  assert.strictEqual(cfgUpd.config.announcementActive, true);
+
+  const verPaidWithAnn = gasSandbox.handleVerifyLicense_({ licenseCode: 'AG26-CONV-0001', deviceId: 'TRIAL_DEV_1' });
+  assert.strictEqual(verPaidWithAnn.ok, true);
+  assert.strictEqual(verPaidWithAnn.announcement.title, 'Rilis Baru 1.0.42');
+  const verTrialWithAnn = gasSandbox.handleVerifyTrial_({ deviceId: 'TRIAL_DEV_2' });
+  assert.strictEqual(verTrialWithAnn.ok, true);
+  assert.strictEqual(verTrialWithAnn.announcement.message, 'Silakan perbarui aplikasi Anda.');
+
+  console.log('[PASS] License server (Max_Sekolah, Swap_Log, 14-day Trial & Admin API) tests');
 }
 
 function testInAppUpdater() {
@@ -1289,11 +1647,50 @@ function testInAppUpdater() {
   console.log('[PASS] In-app updater logic & Android patch generator tests');
 }
 
+function testAdminAndDownloadPages() {
+  const adminHtml = fs.readFileSync(path.join(rootDir, 'admin.html'), 'utf8');
+  const dlHtml = fs.readFileSync(path.join(rootDir, 'download.html'), 'utf8');
+
+  // Verify JS syntax compiles cleanly in both standalone pages
+  const extractScripts = (doc) => {
+    const scripts = [];
+    const re = /<script>([\s\S]*?)<\/script>/g;
+    let m;
+    while ((m = re.exec(doc)) !== null) scripts.push(m[1]);
+    return scripts;
+  };
+  extractScripts(adminHtml).forEach((s, idx) => new vm.Script(s, { filename: `admin-script-${idx}.js` }));
+  extractScripts(dlHtml).forEach((s, idx) => new vm.Script(s, { filename: `download-script-${idx}.js` }));
+
+  // admin.html checks
+  assert.strictEqual(adminHtml.includes('<dialog id="dlgCreateCode"'), true);
+  assert.strictEqual(adminHtml.includes('light-dark('), true);
+  assert.strictEqual(adminHtml.includes('color-scheme'), true);
+  assert.strictEqual(adminHtml.includes('test-admin-key'), false);
+  assert.strictEqual(adminHtml.includes('\u2014'), false, 'admin.html must not contain em dash');
+  assert.strictEqual(/John Doe|johndoe@example\.com/i.test(adminHtml), false);
+
+  // download.html checks (neutral, printable manual book, no reseller/em-dash leak)
+  assert.strictEqual(dlHtml.includes('releases/latest/download/AsistenGuru.apk'), true);
+  assert.strictEqual(dlHtml.includes('@media print'), true);
+  assert.strictEqual((dlHtml.match(/<details[\s>]/g) || []).length >= 9, true, 'Manual book must include 9 chapters');
+  assert.strictEqual(dlHtml.includes('light-dark('), true);
+  assert.strictEqual(dlHtml.includes('\u2014'), false, 'download.html must not contain em dash');
+  assert.strictEqual(/reseller|dropship|agen\b|Rp\s?\d/i.test(dlHtml), false, 'download.html must stay 100% neutral');
+
+  // Ensure admin.html and download.html are NOT bundled into teacher APK www/
+  assert.strictEqual(fs.existsSync(path.join(rootDir, 'www', 'admin.html')), false);
+  assert.strictEqual(fs.existsSync(path.join(rootDir, 'www', 'download.html')), false);
+
+  console.log('[PASS] Admin PWA & Download/Manual Book page tests');
+}
+
 (async () => {
   await testWorker();
   await testClient();
   testLicenseServer();
   testInAppUpdater();
+  testAdminAndDownloadPages();
 })().catch((err) => {
   console.error('[TEST FAIL]', err);
   process.exit(1);

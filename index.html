@@ -2355,8 +2355,8 @@
       gap: 6px !important;
     }
 
-    /* === UPDATE BANNER & LICENSE GATE OVERLAY === */
-    .update-banner {
+    /* === UPDATE BANNER, TRIAL BANNER & LICENSE GATE OVERLAY === */
+    .update-banner, .trial-banner, .announcement-banner {
       background: var(--sky-card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -2368,7 +2368,75 @@
       font-size: 12px;
       color: var(--text-main);
     }
-    .update-banner.hidden { display: none !important; }
+    .announcement-banner {
+      background: var(--sheet-bg);
+    }
+    .ann-dismiss-btn {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--muted-bg);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .ann-dismiss-btn:hover { background: var(--sheet-bg); }
+    .trial-banner {
+      background: var(--sheet-bg);
+    }
+    .trial-banner.is-urgent {
+      background: var(--kpi-cream);
+      color: var(--kpi-cream-text);
+    }
+    .trial-banner #trialBannerNote { color: var(--text-sub); }
+    .trial-banner.is-urgent #trialBannerNote { color: var(--kpi-cream-text); }
+    .update-banner.hidden, .trial-banner.hidden, .announcement-banner.hidden { display: none !important; }
+    .guide-acc { display: flex; flex-direction: column; gap: 10px; }
+    .guide-acc details {
+      background: var(--muted-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: clip;
+    }
+    .guide-acc summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .guide-acc summary::-webkit-details-marker { display: none; }
+    .guide-acc summary::before {
+      content: "";
+      inline-size: 14px;
+      block-size: 14px;
+      flex-shrink: 0;
+      background-color: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+    .guide-acc details[open] > summary::before { rotate: 0deg; }
+    .guide-acc-body {
+      padding: 0 14px 14px 38px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+    .guide-acc-body ul { padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .guide-acc-body strong { color: var(--text-main); }
     .update-modal-close {
       width: 44px;
       height: 44px;
@@ -2451,6 +2519,27 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+    .license-card button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    .lic-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+    .lic-divider::before, .lic-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    @media (max-width: 768px) {
+      #licInputCode { font-size: 16px; }
     }
 
     /* === 5. PROGRES SISWA PILL ROWS === */
@@ -3848,6 +3937,20 @@
           </div>
           <button id="updateBannerActionBtn" type="button" class="sky-btn" style="padding:8px 14px;min-height:44px;font-size:12px;flex-shrink:0;">Update Sekarang</button>
         </div>
+        <div id="trialBanner" class="trial-banner hidden" role="status" aria-live="polite">
+          <div style="min-width:0;overflow-wrap:anywhere;">
+            <div id="trialBannerTitle" style="font-weight:800;">Masa Uji Coba Gratis</div>
+            <div id="trialBannerNote" style="font-size:11.5px;margin-top:2px;"></div>
+          </div>
+          <button id="trialBannerActionBtn" type="button" class="dark-pill" style="padding:8px 14px;min-height:44px;font-size:12px;flex-shrink:0;">Aktifkan Lisensi</button>
+        </div>
+        <div id="announcementBanner" class="announcement-banner hidden" role="status" aria-live="polite">
+          <div style="min-width:0;overflow-wrap:anywhere;">
+            <div id="announcementBannerTitle" style="font-weight:800;color:var(--sky-text);">Pemberitahuan</div>
+            <div id="announcementBannerMsg" style="font-size:11.5px;color:var(--text-sub);margin-top:2px;"></div>
+          </div>
+          <button id="btnDismissAnnouncement" type="button" class="ann-dismiss-btn" aria-label="Tutup pengumuman" title="Tutup pengumuman">&times;</button>
+        </div>
         <main id="mainContent" style="display:flex;flex-direction:column;gap:20px;"></main>
       </div>
     </div>
@@ -3900,7 +4003,7 @@
           <div class="aether-logo-mark" style="width:40px;height:40px;"><img src="./logo.png" alt="Logo Asisten Guru" /></div>
           <div>
             <div id="licTitle" style="font-size:16px;font-weight:800;">Aktivasi Lisensi Asisten Guru</div>
-            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.40</span> &middot; Offline-First</div>
+            <div style="font-size:11.5px;color:var(--text-sub);font-weight:600;">Versi <span id="licAppVerText">1.0.41</span> &middot; Offline-First</div>
           </div>
         </div>
         <div style="padding:10px 12px;border-radius:14px;background:var(--muted-bg);font-size:11px;color:var(--text-sub);display:flex;flex-direction:column;gap:4px;">
@@ -3914,15 +4017,22 @@
           </div>
         </div>
         <div id="licFormPanel" style="display:flex;flex-direction:column;gap:12px;">
-          <div style="font-size:12.5px;color:var(--text-sub);line-height:1.45;">
-            Masukkan kode lisensi resmi Anda. Setelah aktif, seluruh fitur administrasi kelas dapat digunakan <strong>100% offline</strong> pada perangkat ini.
+          <div id="licIntroText" style="font-size:12.5px;color:var(--text-sub);line-height:1.45;">
+            Masukkan kode lisensi Anda, atau coba aplikasi ini secara gratis selama 14 hari di perangkat ini.
           </div>
           <div>
-            <label class="field-label">Kode Lisensi</label>
+            <label for="licInputCode" class="field-label">Kode Lisensi</label>
             <input id="licInputCode" type="text" placeholder="Contoh: AG26-XXXX-XXXX" class="ed-input" style="font-weight:700;letter-spacing:0.5px;text-transform:uppercase;"/>
             <div id="licErrorText" class="hidden" style="color:var(--danger-text);font-size:11.5px;font-weight:700;margin-top:6px;"></div>
           </div>
-          <button id="btnActivateLicense" type="button" class="dark-pill" style="width:100%;">Aktifkan Sekarang</button>
+          <button id="btnActivateLicense" type="button" class="dark-pill" style="width:100%;min-height:44px;">Aktifkan Lisensi</button>
+          <div id="licTrialSection" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="lic-divider">atau</div>
+            <button id="btnStartTrial" type="button" class="pill-btn" style="width:100%;min-height:44px;">Mulai Uji Coba 14 Hari</button>
+            <div id="licTrialFootNote" style="font-size:11.5px;color:var(--text-sub);text-align:center;line-height:1.4;">Data yang Anda catat selama uji coba tetap tersimpan saat lisensi diaktifkan.</div>
+          </div>
+          <button id="btnReverifyTrial" type="button" class="pill-btn hidden" style="width:100%;min-height:44px;">Periksa Ulang Status</button>
+          <button id="btnCloseLicenseGate" type="button" class="pill-btn hidden" style="width:100%;min-height:44px;">Kembali ke Aplikasi</button>
         </div>
         <div id="licLimitPanel" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
           <div style="padding:10px 12px;border-radius:14px;background:var(--butter-card);color:var(--butter-text);font-size:12px;font-weight:700;line-height:1.4;">
@@ -3943,12 +4053,17 @@
   </div>
 
   <script>
-    const APP_VERSION = '1.0.40';
+    const APP_VERSION = '1.0.41';
     const LICENSE_SERVER_URL = 'https://script.google.com/macros/s/AKfycbz7lVQrbwr99MwIDZcDBXeVKofL9vdA73lpMLYbww8MhHd-YqAyEw0QyPtrfvO-Gf0/exec';
     const SYNC_SERVER_URL = 'https://asisten-guru-sync.pages.dev';
     const REQUIRE_LICENSE_ON_APK = true;
     const DEVICE_ID_KEY = 'asisten_guru_device_id';
     const LICENSE_STATE_KEY = 'asisten_guru_license_state';
+    const TRIAL_MAX_SEEN_KEY = 'asisten_guru_trial_max_seen';
+    const DISMISSED_ANNOUNCEMENT_KEY = 'asisten_guru_dismissed_ann_id';
+    const DEFAULT_TRIAL_DAYS = 14;
+    const DEFAULT_TRIAL_AI_QUOTA = 3;
+    const TRIAL_CLOCK_TOLERANCE_MS = 5 * 60 * 1000;
     const CLOUD_SYNC_META_KEY = 'asisten_guru_cloud_sync_meta';
     const ACTIVE_VIEW_KEY = 'asisten_guru_active_view';
     const SETTINGS_TAB_KEY = 'asisten_guru_settings_tab';
@@ -5304,8 +5419,8 @@
           if (nativeId) {
             const lic = getLicenseState();
             const existingLocalId = (() => { try { return localStorage.getItem(DEVICE_ID_KEY) || ''; } catch (e) { return ''; } })();
-            // Preserve existing activated ID on smooth APK upgrade, use stable native ID on fresh/reinstall
-            if (!(lic && lic.active && lic.deviceId && existingLocalId && lic.deviceId === existingLocalId)) {
+            // Preserve existing activated/trial ID on smooth APK upgrade, use stable native ID on fresh/reinstall
+            if (!(lic && (lic.active || lic.isTrial) && lic.deviceId && existingLocalId && lic.deviceId === existingLocalId)) {
               cachedNativeDeviceId = nativeId;
               try { localStorage.setItem(DEVICE_ID_KEY, nativeId); } catch (e) {}
             } else {
@@ -5356,9 +5471,58 @@
       }
       return 0;
     }
+    function isPaidLicenseActive(lic = getLicenseState()) {
+      return Boolean(lic && lic.active && !lic.isTrial && lic.licenseCode && lic.deviceId === getOrCreateDeviceId());
+    }
+    function isTrialSession(lic = getLicenseState()) {
+      return Boolean(lic && lic.isTrial && !lic.active && lic.deviceId === getOrCreateDeviceId() && Number(lic.trialExpiresAt) > 0);
+    }
+    function getStoredTrialMaxSeen() {
+      let stored = 0;
+      try { stored = Number(localStorage.getItem(TRIAL_MAX_SEEN_KEY) || 0) || 0; } catch (e) {}
+      const lic = getLicenseState();
+      return Math.max(stored, Number((lic && lic.maxSeenTime) || 0) || 0);
+    }
+    function recordTrialClockTick(serverNowMs = 0) {
+      const lic = getLicenseState();
+      const trusted = Number(serverNowMs) > 0;
+      const candidate = trusted ? Number(serverNowMs) : Date.now();
+      const next = trusted ? Math.max(candidate, 0) : Math.max(getStoredTrialMaxSeen(), candidate);
+      try { localStorage.setItem(TRIAL_MAX_SEEN_KEY, String(next)); } catch (e) {}
+      if (lic && lic.isTrial && next > Number(lic.maxSeenTime || 0)) {
+        saveLicenseState({ ...lic, maxSeenTime: next });
+      }
+      return next;
+    }
+    function clearTrialMaxSeen() {
+      try { localStorage.removeItem(TRIAL_MAX_SEEN_KEY); } catch (e) {}
+    }
+    function formatTrialEndDate(ms) {
+      if (!ms) return '-';
+      try {
+        return new Date(Number(ms)).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      } catch (e) { return '-'; }
+    }
+    function getTrialEvaluation(lic = getLicenseState(), nowMs = Date.now()) {
+      if (!lic) return { status: 'none', daysLeft: 0, expiresAt: 0 };
+      const exp = Number(lic.trialExpiresAt) || 0;
+      if (lic.trialExpired === true) return { status: 'expired', daysLeft: 0, expiresAt: exp };
+      if (!isTrialSession(lic)) return { status: 'none', daysLeft: 0, expiresAt: 0 };
+      const maxSeen = Math.max(Number(lic.maxSeenTime) || 0, getStoredTrialMaxSeen());
+      if (maxSeen > 0 && (nowMs + TRIAL_CLOCK_TOLERANCE_MS) < maxSeen) {
+        return { status: 'clock_tampered', daysLeft: 0, expiresAt: exp };
+      }
+      if (nowMs >= exp || (maxSeen > 0 && maxSeen >= exp)) {
+        return { status: 'expired', daysLeft: 0, expiresAt: exp };
+      }
+      const refNow = Math.max(nowMs, maxSeen);
+      const daysLeft = Math.max(1, Math.ceil((exp - refNow) / 86400000));
+      return { status: 'active', daysLeft, expiresAt: exp };
+    }
     function shouldLockApp() {
       const lic = getLicenseState();
-      if (lic && lic.active && lic.deviceId === getOrCreateDeviceId()) return false;
+      if (isPaidLicenseActive(lic)) return false;
+      if (isTrialSession(lic)) return getTrialEvaluation(lic).status !== 'active';
       return Boolean((REQUIRE_LICENSE_ON_APK && isNativeAppEnv()) || LICENSE_SERVER_URL);
     }
     const APP_UPDATE_RELEASES_API = 'https://api.github.com/repos/munimabdul605-eng/Asisten-guru/releases/latest';
@@ -5475,6 +5639,27 @@
         else btn.textContent = getNativeUpdaterPlugin() ? 'Update Sekarang' : 'Lihat Update';
         btn.classList.remove('hidden');
       }
+      banner.classList.remove('hidden');
+    }
+    function renderAnnouncementBanner() {
+      const banner = document.getElementById('announcementBanner');
+      if (!banner) return;
+      const lic = getLicenseState();
+      const ann = lic && lic.announcement;
+      if (shouldLockApp() || !ann || (!ann.title && !ann.message)) {
+        banner.classList.add('hidden');
+        return;
+      }
+      let dismissedId = '';
+      try { dismissedId = localStorage.getItem(DISMISSED_ANNOUNCEMENT_KEY) || ''; } catch (e) {}
+      if (ann.id && dismissedId === String(ann.id)) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const tEl = document.getElementById('announcementBannerTitle');
+      const mEl = document.getElementById('announcementBannerMsg');
+      if (tEl) tEl.textContent = ann.title || 'Pemberitahuan';
+      if (mEl) mEl.textContent = ann.message || '';
       banner.classList.remove('hidden');
     }
 
@@ -5870,24 +6055,126 @@
       const btnReplace = document.getElementById('btnReplaceLicenseDevice');
       if (btnReplace) btnReplace.disabled = swapsRemaining <= 0 || !pendingDeviceLimitState.selectedReplaceId;
     }
+    let manualLicenseGateOpen = false;
+    let lastLicenseGateTriggerEl = null;
+
+    function openManualLicenseGate(triggerEl = null) {
+      manualLicenseGateOpen = true;
+      lastLicenseGateTriggerEl = triggerEl || document.activeElement || null;
+      pendingDeviceLimitState = null;
+      renderLicenseGate();
+      const inp = document.getElementById('licInputCode');
+      if (inp) setTimeout(() => inp.focus(), 20);
+    }
+    function closeManualLicenseGate() {
+      if (shouldLockApp()) return;
+      manualLicenseGateOpen = false;
+      pendingDeviceLimitState = null;
+      renderLicenseGate();
+      if (lastLicenseGateTriggerEl && typeof lastLicenseGateTriggerEl.focus === 'function') {
+        try { lastLicenseGateTriggerEl.focus(); } catch (e) {}
+      }
+      lastLicenseGateTriggerEl = null;
+    }
+    function renderTrialBanner() {
+      const banner = document.getElementById('trialBanner');
+      if (!banner) return;
+      const lic = getLicenseState();
+      const ev = getTrialEvaluation(lic);
+      if (shouldLockApp() || !isTrialSession(lic) || ev.status !== 'active') {
+        banner.classList.add('hidden');
+        banner.classList.remove('is-urgent');
+        return;
+      }
+      const urgent = ev.daysLeft <= 2;
+      banner.classList.toggle('is-urgent', urgent);
+      const tEl = document.getElementById('trialBannerTitle');
+      const nEl = document.getElementById('trialBannerNote');
+      if (tEl) tEl.textContent = urgent ? 'Uji Coba Hampir Berakhir' : 'Masa Uji Coba Gratis';
+      if (nEl) {
+        nEl.textContent = urgent
+          ? `Uji coba tersisa ${ev.daysLeft} hari. Masukkan kode lisensi agar penggunaan tidak terhenti.`
+          : `Uji coba tersisa ${ev.daysLeft} hari. Masukkan kode lisensi untuk akses penuh.`;
+      }
+      banner.classList.remove('hidden');
+    }
+    function renderAnnouncementBanner() {
+      const banner = document.getElementById('announcementBanner');
+      if (!banner) return;
+      const lic = getLicenseState();
+      const ann = lic && lic.announcement;
+      if (shouldLockApp() || !ann || (!ann.title && !ann.message)) {
+        banner.classList.add('hidden');
+        return;
+      }
+      let dismissedId = '';
+      try { dismissedId = localStorage.getItem(DISMISSED_ANNOUNCEMENT_KEY) || ''; } catch (e) {}
+      if (ann.id && dismissedId === String(ann.id)) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const tEl = document.getElementById('announcementBannerTitle');
+      const mEl = document.getElementById('announcementBannerMsg');
+      if (tEl) tEl.textContent = ann.title || 'Pemberitahuan';
+      if (mEl) mEl.textContent = ann.message || '';
+      banner.classList.remove('hidden');
+    }
     function renderLicenseGate(errMessage = '') {
       const overlay = document.getElementById('licenseGateOverlay');
       if (!overlay) return;
       const locked = shouldLockApp();
-      overlay.classList.toggle('hidden', !locked);
+      const showOverlay = locked || manualLicenseGateOpen;
+      overlay.classList.toggle('hidden', !showOverlay);
       const devEl = document.getElementById('licDeviceIdText');
       if (devEl) devEl.textContent = getOrCreateDeviceId();
       const lblEl = document.getElementById('licDeviceLabelText');
       if (lblEl) lblEl.textContent = getDeviceLabel();
       const verEl = document.getElementById('licAppVerText');
       if (verEl) verEl.textContent = APP_VERSION;
+
+      const lic = getLicenseState();
+      const ev = getTrialEvaluation(lic);
+      const titleEl = document.getElementById('licTitle');
+      const introEl = document.getElementById('licIntroText');
+      const trialSec = document.getElementById('licTrialSection');
+      const reverifyBtn = document.getElementById('btnReverifyTrial');
+      const closeBtn = document.getElementById('btnCloseLicenseGate');
+
+      if (ev.status === 'clock_tampered' && locked) {
+        if (titleEl) titleEl.textContent = 'Verifikasi Waktu Diperlukan';
+        if (introEl) introEl.textContent = 'Waktu perangkat terdeteksi tidak sesuai. Pastikan tanggal dan jam perangkat otomatis lalu sambungkan internet untuk memeriksa ulang status uji coba, atau masukkan kode lisensi Anda.';
+        if (trialSec) trialSec.classList.add('hidden');
+        if (reverifyBtn) reverifyBtn.classList.remove('hidden');
+        if (closeBtn) closeBtn.classList.add('hidden');
+      } else if (ev.status === 'expired' && locked) {
+        if (titleEl) titleEl.textContent = 'Masa Uji Coba Berakhir';
+        if (introEl) introEl.textContent = 'Terima kasih telah mencoba Asisten Guru. Seluruh data kelas Anda masih tersimpan utuh di perangkat ini. Untuk kembali mencatat absensi, nilai, dan laporan, silakan masukkan kode lisensi Anda.';
+        if (trialSec) trialSec.classList.add('hidden');
+        if (reverifyBtn) reverifyBtn.classList.add('hidden');
+        if (closeBtn) closeBtn.classList.add('hidden');
+      } else if (!locked && manualLicenseGateOpen) {
+        if (titleEl) titleEl.textContent = 'Aktivasi Lisensi Asisten Guru';
+        if (introEl) introEl.textContent = 'Masukkan kode lisensi Anda untuk mengaktifkan akses penuh dan sinkronisasi cloud. Seluruh data uji coba tetap tersimpan utuh.';
+        if (trialSec) trialSec.classList.add('hidden');
+        if (reverifyBtn) reverifyBtn.classList.add('hidden');
+        if (closeBtn) closeBtn.classList.remove('hidden');
+      } else {
+        if (titleEl) titleEl.textContent = 'Aktivasi Lisensi Asisten Guru';
+        if (introEl) introEl.textContent = `Masukkan kode lisensi Anda, atau coba aplikasi ini secara gratis selama ${DEFAULT_TRIAL_DAYS} hari di perangkat ini.`;
+        if (trialSec) trialSec.classList.remove('hidden');
+        if (reverifyBtn) reverifyBtn.classList.add('hidden');
+        if (closeBtn) closeBtn.classList.add('hidden');
+      }
+
       const errEl = document.getElementById('licErrorText');
       if (errEl) {
         if (errMessage) { errEl.textContent = errMessage; errEl.classList.remove('hidden'); }
-        else if (!locked) { errEl.classList.add('hidden'); }
+        else if (!showOverlay) { errEl.classList.add('hidden'); }
       }
-      if (!locked) pendingDeviceLimitState = null;
+      if (!showOverlay) pendingDeviceLimitState = null;
       renderLicenseLimitPanel();
+      renderTrialBanner();
+      renderAnnouncementBanner();
     }
     async function verifyLicense(force = false) {
       const lic = getLicenseState();
@@ -5895,6 +6182,107 @@
         if (force) showToast('Server lisensi belum dikonfigurasi.');
         return { ok: true, offline: true };
       }
+
+      if (isTrialSession(lic) || (lic && lic.trialExpired && force)) {
+        const ev = getTrialEvaluation(lic);
+        if (!navigator.onLine) {
+          if (ev.status === 'active') {
+            recordTrialClockTick();
+            renderTrialBanner();
+            if (force) showToast(`Mode offline · Uji coba tersisa ${ev.daysLeft} hari.`);
+            return { ok: true, offline: true, isTrial: true };
+          }
+          renderLicenseGate();
+          if (force) showToast('Sambungkan internet untuk memeriksa status uji coba.');
+          return { ok: false, offline: true, code: ev.status };
+        }
+        const now = Date.now();
+        const verifyIntervalMs = 6 * 60 * 60 * 1000;
+        let sessionDone = false;
+        try { sessionDone = sessionStorage.getItem('__ag_lic_verified') === '1'; } catch (e) {}
+        if (!force && ev.status === 'active' && sessionDone && lic.lastVerifiedAt && (now - Number(lic.lastVerifiedAt)) < verifyIntervalMs) {
+          recordTrialClockTick();
+          renderTrialBanner();
+          if (lic.latestVersion) showUpdateBanner(lic);
+          return { ok: true, cached: true, isTrial: true };
+        }
+        try {
+          const res = await fetch(LICENSE_SERVER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'verifyTrial',
+              deviceId: getOrCreateDeviceId(),
+              deviceLabel: getDeviceLabel(),
+              appVersion: APP_VERSION
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            const srvNow = Number(data.serverNow) || Date.now();
+            recordTrialClockTick(srvNow);
+            try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
+            const updated = {
+              active: false,
+              isTrial: true,
+              trialExpired: false,
+              licenseCode: '',
+              deviceId: getOrCreateDeviceId(),
+              trialStartedAt: Number(data.trialStartedAt) || lic.trialStartedAt || srvNow,
+              trialExpiresAt: Number(data.trialExpiresAt) || lic.trialExpiresAt,
+              trialAiQuota: Number(data.aiQuota ?? lic.trialAiQuota ?? DEFAULT_TRIAL_AI_QUOTA),
+              trialAiUsed: Number(data.aiUsed ?? lic.trialAiUsed ?? 0),
+              maxSchools: 1,
+              latestVersion: data.latestVersion || APP_VERSION,
+              apkUrl: data.apkUrl || '',
+              releaseNote: data.releaseNote || '',
+              announcement: data.announcement || null,
+              lastVerifiedAt: Date.now(),
+              maxSeenTime: srvNow
+            };
+            saveLicenseState(updated);
+            renderLicenseGate();
+            showUpdateBanner(updated);
+            render();
+            if (force) {
+              const evNew = getTrialEvaluation(updated, srvNow);
+              showToast(`Uji coba aktif · Tersisa ${evNew.daysLeft} hari.`);
+            }
+            return { ok: true, isTrial: true, data: updated };
+          } else {
+            const srvNow = Number(data && data.serverNow) || Date.now();
+            recordTrialClockTick(srvNow);
+            try { sessionStorage.removeItem('__ag_lic_verified'); } catch (e) {}
+            manualLicenseGateOpen = false;
+            saveLicenseState({
+              active: false,
+              isTrial: false,
+              trialExpired: true,
+              licenseCode: '',
+              deviceId: getOrCreateDeviceId(),
+              trialStartedAt: Number(data && data.trialStartedAt) || lic.trialStartedAt || 0,
+              trialExpiresAt: Number(data && data.trialExpiresAt) || lic.trialExpiresAt || srvNow,
+              maxSeenTime: srvNow
+            });
+            await cloudSyncLogout();
+            renderLicenseGate();
+            render();
+            const msg = (data && data.error) || 'Masa uji coba gratis telah berakhir.';
+            if (force) showToast(msg);
+            return { ok: false, code: (data && data.code) || 'TRIAL_EXPIRED' };
+          }
+        } catch (err) {
+          if (ev.status === 'active') {
+            recordTrialClockTick();
+            renderTrialBanner();
+          } else {
+            renderLicenseGate();
+          }
+          if (force) showToast('Gagal menghubungi server lisensi.');
+          return { ok: ev.status === 'active', offline: true, isTrial: true };
+        }
+      }
+
       if (!navigator.onLine) {
         if (lic && lic.lastVerifiedAt && (Date.now() - Number(lic.lastVerifiedAt)) > (30 * 24 * 60 * 60 * 1000)) {
           showToast('Aplikasi sudah >30 hari offline. Sambungkan internet sebentar untuk validasi lisensi.');
@@ -5930,6 +6318,8 @@
           const updated = {
             ...lic,
             active: true,
+            isTrial: false,
+            trialExpired: false,
             buyerName: data.buyerName || lic.buyerName || '',
             status: data.status || 'AKTIF',
             maxDevice: data.maxDevice || lic.maxDevice || 1,
@@ -5938,9 +6328,11 @@
             latestVersion: data.latestVersion || APP_VERSION,
             apkUrl: data.apkUrl || '',
             releaseNote: data.releaseNote || '',
+            announcement: data.announcement || null,
             lastVerifiedAt: now
           };
           saveLicenseState(updated);
+          renderAnnouncementBanner();
           showUpdateBanner(updated);
           if (force) {
             if (compareVersions(updated.latestVersion, APP_VERSION) > 0) showToast('Update v' + updated.latestVersion + ' tersedia!');
@@ -5962,6 +6354,18 @@
         if (force) showToast('Gagal menghubungi server lisensi.');
         return { ok: true, offline: true };
       }
+    }
+    function checkTrialClockAndLock() {
+      const lic = getLicenseState();
+      if (!isTrialSession(lic) && !(lic && lic.trialExpired)) return;
+      const ev = getTrialEvaluation(lic);
+      if (ev.status === 'active') {
+        recordTrialClockTick();
+        renderTrialBanner();
+        return;
+      }
+      renderLicenseGate();
+      if (navigator.onLine) verifyLicense(false);
     }
 
     const ROLE_PRESETS = {
@@ -7030,6 +7434,7 @@
     }
     function getMaxSchoolsLimit() {
       const lic = typeof getLicenseState === 'function' ? getLicenseState() : null;
+      if (typeof isTrialSession === 'function' && isTrialSession(lic)) return 1;
       const n = Number((lic && lic.maxSchools) || DEFAULT_MAX_SCHOOLS);
       return Number.isFinite(n) && n >= 1 ? Math.min(20, Math.floor(n)) : DEFAULT_MAX_SCHOOLS;
     }
@@ -8188,6 +8593,20 @@
         throw new Error('Sedang offline. Hubungkan internet untuk Impor Foto/PDF AI, atau gunakan file Excel (.xlsx)/CSV secara offline.');
       }
       const lic = getLicenseState();
+      const inTrial = typeof isTrialSession === 'function' && isTrialSession(lic);
+      if (!inTrial && (!lic || !lic.active || !lic.licenseCode)) {
+        throw new Error('Aktifkan lisensi atau mulai uji coba terlebih dahulu untuk memakai Impor AI.');
+      }
+      if (inTrial) {
+        const aiMax = Number(lic.trialAiQuota ?? DEFAULT_TRIAL_AI_QUOTA);
+        const aiUsed = Number(lic.trialAiUsed || 0);
+        if (aiMax <= 0) {
+          throw new Error('Fitur Impor Foto/PDF AI tersedia setelah aktivasi lisensi.');
+        }
+        if (aiUsed >= aiMax) {
+          throw new Error(`Jatah Impor AI masa uji coba (${aiMax}x) telah habis. Masukkan kode lisensi untuk kuota harian atau impor lewat Excel/CSV.`);
+        }
+      }
       let mimeType = file.type || 'image/jpeg';
       let b64 = '';
       if (mimeType.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(file.name || '')) {
@@ -8203,7 +8622,8 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'geminiParseFile',
-          licenseCode: lic.licenseCode || '',
+          licenseCode: inTrial ? '' : (lic.licenseCode || ''),
+          isTrial: inTrial,
           deviceId: getOrCreateDeviceId(),
           mode,
           mimeType,
@@ -8211,7 +8631,20 @@
         })
       });
       const res = await resp.json().catch(() => null);
-      if (resp.ok && res && res.ok && Array.isArray(res.rows)) return res.rows;
+      if (resp.ok && res && res.ok && Array.isArray(res.rows)) {
+        if (inTrial && typeof res.aiUsed === 'number') {
+          saveLicenseState({
+            ...lic,
+            trialAiUsed: res.aiUsed,
+            trialAiQuota: Number(res.aiQuota ?? lic.trialAiQuota ?? DEFAULT_TRIAL_AI_QUOTA)
+          });
+        }
+        return res.rows;
+      }
+      if (inTrial && res && typeof res.error === 'string' && res.error.includes('habis')) {
+        const aiMax = Number(lic.trialAiQuota ?? DEFAULT_TRIAL_AI_QUOTA);
+        saveLicenseState({ ...lic, trialAiUsed: aiMax });
+      }
       throw new Error((res && res.error) || `Gagal memproses file melalui AI Proxy (HTTP ${resp.status}).`);
     }
 
@@ -8663,7 +9096,15 @@
           nav: 'pengaturan',
           title: 'Pengaturan Kelas',
           desc: 'Profil, mapel, bobot & backup',
-          meta: (getLicenseState().active ? 'Lisensi Aktif · ' : '') + 'v' + APP_VERSION,
+          meta: (() => {
+            const lic = getLicenseState();
+            if (lic && lic.active) return 'Lisensi Aktif · v' + APP_VERSION;
+            if (typeof isTrialSession === 'function' && isTrialSession(lic) && typeof getTrialEvaluation === 'function') {
+              const ev = getTrialEvaluation(lic);
+              if (ev.status === 'active') return `Uji Coba (${ev.daysLeft} hr) · v${APP_VERSION}`;
+            }
+            return 'v' + APP_VERSION;
+          })(),
           bg: 'var(--butter-card)',
           fg: 'var(--butter-text)',
           icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
@@ -13946,7 +14387,7 @@
     }
 
     function renderPengaturan() {
-      const validSections = ['identitas', 'lembaga', 'kop', 'penilaian', 'kelasMapel', 'data'];
+      const validSections = ['identitas', 'lembaga', 'kop', 'penilaian', 'kelasMapel', 'data', 'panduan'];
       const activeSection = validSections.includes(state.settingsSection) ? state.settingsSection : null;
       state.settingsSection = activeSection;
       const st = state.settings;
@@ -13971,8 +14412,13 @@
         const kopSummary = `${kopMode === 'banner' ? 'Gambar Kop Jadi' : kopPresetObj.label} · ${st.showPrincipalSig !== false ? 'Dengan TTD Pimpinan' : 'Tanpa TTD Pimpinan'}`;
         const penilaianSummary = `KKTP ${numOr(st.kktp, 75)} · ${activeComps.length} komponen (${sumW}%)`;
         const kelasMapelSummary = `${managedClasses.length} kelas · ${(st.mapel || []).length} mapel aktif`;
-        const syncStatusTxt = { synced: 'Cloud Tersinkron', syncing: 'Menyinkronkan...', offline: 'Antre Lokal', error: 'Perlu Sinkron Ulang', idle: lic.active ? 'Siap Sinkron' : 'Lokal Saja' }[cm.status] || 'Lokal Saja';
-        const dataSummary = `${lic.active ? 'Lisensi Aktif' : 'Offline Lokal'} · ${syncStatusTxt} · v${APP_VERSION}`;
+        const inTrialHub = typeof isTrialSession === 'function' && isTrialSession(lic);
+        const trialEvHub = inTrialHub && typeof getTrialEvaluation === 'function' ? getTrialEvaluation(lic) : { status: 'none', daysLeft: 0 };
+        const licStatusHub = lic.active
+          ? 'Lisensi Aktif'
+          : (inTrialHub && trialEvHub.status === 'active' ? `Uji Coba (${trialEvHub.daysLeft} hr)` : 'Offline Lokal');
+        const syncStatusTxt = { synced: 'Cloud Tersinkron', syncing: 'Menyinkronkan...', offline: 'Antre Lokal', error: 'Perlu Sinkron Ulang', idle: lic.active ? 'Siap Sinkron' : (inTrialHub ? 'Aktif Setelah Lisensi' : 'Lokal Saja') }[cm.status] || 'Lokal Saja';
+        const dataSummary = `${licStatusHub} · ${syncStatusTxt} · v${APP_VERSION}`;
         const wsCount = typeof getWorkspaceList === 'function' ? getWorkspaceList().length : 1;
         const maxSchools = typeof getMaxSchoolsLimit === 'function' ? getMaxSchoolsLimit() : 3;
         const sekolahSummary = `${wsCount} dari ${maxSchools} sekolah · Aktif: ${st.schoolName || 'Sekolah Utama'}`;
@@ -14043,6 +14489,16 @@
                 </div>
                 ${chevSvg}
               </button>
+              <button type="button" data-set-section="panduan" class="set-menu-item">
+                <span class="set-menu-ic" style="background:var(--sky-card);color:var(--sky-text);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+                <div class="set-menu-text">
+                  <strong>Panduan Penggunaan</strong>
+                  <span>Langkah awal, fitur harian, backup &amp; update</span>
+                </div>
+                ${chevSvg}
+              </button>
             </div>
 
             <div style="text-align:center;padding:4px 0 8px;font-size:12px;color:var(--text-sub);">
@@ -14058,7 +14514,8 @@
         kop: 'Kop Surat & Pengesahan',
         penilaian: 'KKTP & Bobot Rapor',
         kelasMapel: 'Kelas Ajar & Mata Pelajaran',
-        data: 'Lisensi, Cloud Sync & Backup'
+        data: 'Lisensi, Cloud Sync & Backup',
+        panduan: 'Panduan Penggunaan'
       };
       const subHeadHtml = `
         <div class="set-subhead">
@@ -14353,19 +14810,104 @@
         `;
       }
 
+      if (activeSection === 'panduan') {
+        const guideChapters = [
+          {
+            title: '1. Uji Coba 14 Hari & Aktivasi Lisensi',
+            open: true,
+            items: [
+              '<strong>Mulai Uji Coba:</strong> Membutuhkan internet sekali saat awal, lalu fitur utama berjalan offline selama 14 hari dengan jatah Impor Foto/PDF AI 3 kali.',
+              '<strong>Aktivasi Kode:</strong> Masukkan kode lisensi di layar aktivasi, banner uji coba, atau menu <em>Lisensi, Cloud Sync &amp; Backup</em>. Data uji coba tetap tersimpan utuh.',
+              '<strong>Pindah Perangkat:</strong> Lepas lisensi dari menu Pengaturan di HP lama sebelum mengaktifkan di HP baru.'
+            ]
+          },
+          {
+            title: '2. Profil Lembaga, Kop Surat & Multi-Sekolah',
+            items: [
+              '<strong>Jenis Lembaga:</strong> Pilih SD/MI, Guru Mapel, Wali Kelas, Dual Peran, PAUD/TK/RA, atau TPA/MDTA agar mapel dan rubrik otomatis menyesuaikan.',
+              '<strong>Kop Surat:</strong> Atur kop teks resmi atau unggah banner kop surat jadi di menu <em>Kop Surat &amp; Pengesahan</em>.',
+              '<strong>Multi-Sekolah:</strong> Pengguna berlisensi dapat berpindah sekolah dari tombol pemilih sekolah di Beranda.'
+            ]
+          },
+          {
+            title: '3. Data Siswa, Impor Excel/CSV, AI & Kartu QR',
+            items: [
+              '<strong>Impor Massal:</strong> Masukkan daftar siswa lewat file Excel (.xlsx) atau CSV secara offline, atau pakai <em>Impor Foto/PDF AI</em> saat online.',
+              '<strong>Kartu QR:</strong> Cetak kartu QR per kelas di menu <em>Data Siswa</em> untuk absensi cepat.'
+            ]
+          },
+          {
+            title: '4. Absensi Harian, Scan QR & WhatsApp Orang Tua',
+            items: [
+              '<strong>Presensi &amp; Scan QR:</strong> Ketuk H/I/S/A atau pindai kartu QR siswa lewat kamera.',
+              '<strong>Kabar ke Orang Tua:</strong> Ketuk tombol WhatsApp pada baris siswa untuk membuka pesan siap kirim.'
+            ]
+          },
+          {
+            title: '5. Nilai Harian, KKTP, Kalkulator Ujian & Rapor',
+            items: [
+              '<strong>KKTP &amp; Remidi:</strong> Nilai di bawah KKTP otomatis ditandai agar mudah dipantau.',
+              '<strong>Kalkulator UTS/UAS &amp; Leger:</strong> Hitung skor soal PG/Esai lalu ekspor rekap dan rapor PDF/Excel lengkap dengan kop surat.'
+            ]
+          },
+          {
+            title: '6. Jurnal Mengajar, Tabungan & Kas Kelas',
+            items: [
+              '<strong>Jurnal &amp; Pembinaan:</strong> Catat materi ajar harian, kendala kelas, dan catatan perkembangan siswa (termasuk anekdot pada mode PAUD).',
+              '<strong>Pencatatan Keuangan:</strong> Kelola tabungan setor/tarik, kas kelas, dan cicilan kegiatan di menu <em>Pencatatan</em>.'
+            ]
+          },
+          {
+            title: '7. Cadangan JSON, Cloud Sync & Update APK',
+            items: [
+              '<strong>Backup Offline:</strong> Simpan file <code>.json</code> secara berkala di menu <em>Lisensi, Cloud Sync &amp; Backup</em>.',
+              '<strong>Cloud Sync E2EE:</strong> Aktif otomatis setelah kode lisensi dimasukkan.',
+              '<strong>Update di Dalam APK:</strong> Ketuk banner update atau tombol <em>Cek Update</em> untuk memasang versi terbaru tanpa menghapus data.'
+            ]
+          }
+        ];
+        return `
+          <div class="set-shell">
+            ${subHeadHtml}
+            <div class="set-card-tray">
+              <div class="set-inner-card">
+                <div style="font-size:12px;color:var(--text-sub);line-height:1.45;">Panduan ringkas ini tersedia penuh secara offline. Ketuk bab untuk membaca langkah penggunaannya.</div>
+                <div class="guide-acc">
+                  ${guideChapters.map(ch => `
+                    <details ${ch.open ? 'open' : ''}>
+                      <summary>${escapeHtml(ch.title)}</summary>
+                      <div class="guide-acc-body">
+                        <ul>${ch.items.map(li => `<li>${li}</li>`).join('')}</ul>
+                      </div>
+                    </details>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       const hasServer = Boolean(SYNC_SERVER_URL);
       const isLicActive = Boolean(lic && lic.active && lic.licenseCode);
+      const inTrial = !isLicActive && typeof isTrialSession === 'function' && isTrialSession(lic);
+      const trialEv = inTrial && typeof getTrialEvaluation === 'function' ? getTrialEvaluation(lic) : { status: 'none', daysLeft: 0 };
+      const trialAiMax = Number((lic && lic.trialAiQuota) ?? (typeof DEFAULT_TRIAL_AI_QUOTA !== 'undefined' ? DEFAULT_TRIAL_AI_QUOTA : 3));
+      const trialAiRem = Math.max(0, trialAiMax - Number((lic && lic.trialAiUsed) || 0));
+      const trialEndTxt = typeof formatTrialEndDate === 'function' ? formatTrialEndDate(lic && lic.trialExpiresAt) : '-';
       const stMap = {
         synced: { cls: 'pred-A', txt: 'Tersinkronisasi' },
         syncing: { cls: 'pred-C', txt: 'Menyinkronkan...' },
         offline: { cls: 'pred-B', txt: 'Offline (Antre Lokal)' },
         error: { cls: 'pred-C', txt: 'Perlu Sinkron Ulang' },
-        idle: { cls: 'pred-B', txt: isLicActive ? (hasServer ? 'Siap Sinkron' : 'Server Belum Diset') : 'Perlu Lisensi Aktif' }
+        idle: { cls: 'pred-B', txt: isLicActive ? (hasServer ? 'Siap Sinkron' : 'Server Belum Diset') : (inTrial ? 'Aktif Setelah Lisensi' : 'Perlu Lisensi Aktif') }
       };
       const stInfo = stMap[cm.status] || stMap.idle;
       const revLabel = cm.rev ? `v${cm.rev}` : 'Belum ada cadangan';
       const wsCount = typeof getWorkspaceList === 'function' ? getWorkspaceList().length : 1;
       const maxSchools = typeof getMaxSchoolsLimit === 'function' ? getMaxSchoolsLimit() : 3;
+      const licBadgeCls = lic.active ? 'pred-A' : (inTrial ? 'pred-B' : 'pred-C');
+      const licBadgeTxt = lic.active ? 'Lisensi Aktif' : (inTrial ? `Uji Coba &middot; ${trialEv.daysLeft} Hari` : 'Offline Lokal');
 
       return `
         <div class="set-shell">
@@ -14374,22 +14916,33 @@
             <div class="set-inner-card">
               <div class="sec-head" style="margin-bottom:0;">
                 <span class="sec-title">Status Lisensi &amp; Perangkat</span>
-                <span class="pred-badge ${lic.active ? 'pred-A' : 'pred-C'}">${lic.active ? 'Lisensi Aktif' : 'Offline Lokal'}</span>
+                <span class="pred-badge ${licBadgeCls}">${licBadgeTxt}</span>
               </div>
               <div class="panel-soft" style="gap:6px;font-size:12px;">
-                <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(lic.licenseCode))}</strong></div>
-                <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(lic.buyerName || st.teacherName || 'Guru')}</strong></div>
+                ${inTrial ? `
+                  <div class="sec-head" style="margin-bottom:0;"><span>Status</span><strong>Uji Coba Gratis</strong></div>
+                  <div class="sec-head" style="margin-bottom:0;"><span>Berakhir</span><strong>${escapeHtml(trialEndTxt)}</strong></div>
+                  <div class="sec-head" style="margin-bottom:0;"><span>Jatah Impor AI</span><strong>${escapeHtml(String(trialAiRem))} / ${escapeHtml(String(trialAiMax))} tersisa</strong></div>
+                ` : `
+                  <div class="sec-head" style="margin-bottom:0;"><span>Kode Lisensi</span><strong>${escapeHtml(maskLicenseCode(lic.licenseCode))}</strong></div>
+                  <div class="sec-head" style="margin-bottom:0;"><span>Pemegang Lisensi</span><strong>${escapeHtml(lic.buyerName || st.teacherName || 'Guru')}</strong></div>
+                `}
                 <div class="sec-head" style="margin-bottom:0;"><span>Perangkat</span><strong>${escapeHtml(getDeviceLabel())}</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>ID Perangkat</span><strong style="font-family:monospace;font-size:11px;">${escapeHtml(getOrCreateDeviceId())}</strong></div>
                 ${lic.active ? `<div class="sec-head" style="margin-bottom:0;"><span>Slot Perangkat</span><strong>${escapeHtml(String(lic.activeCount || 1))} / ${escapeHtml(String(lic.maxDevice || 1))} aktif</strong></div>` : ''}
                 <div class="sec-head" style="margin-bottom:0;"><span>Kuota Sekolah</span><strong>${escapeHtml(String(wsCount))} / ${escapeHtml(String(maxSchools))} sekolah</strong></div>
                 <div class="sec-head" style="margin-bottom:0;"><span>Versi Aplikasi</span><strong>v${APP_VERSION}</strong></div>
               </div>
-              <div class="g2">
-                <button id="btnCheckUpdate" type="button" class="sky-btn">Cek Update</button>
-                <button id="btnResetLicense" type="button" class="pill-btn">Reset Lokal</button>
-              </div>
-              ${lic.active ? `<button id="btnDeactivateLicense" type="button" class="danger-btn" style="width:100%;">Lepas Lisensi dari Perangkat Ini</button>` : ''}
+              ${inTrial ? `
+                <button id="btnOpenLicenseFromSettings" type="button" class="dark-pill" style="width:100%;min-height:44px;">Masukkan Kode Lisensi</button>
+                <button id="btnCheckUpdate" type="button" class="sky-btn" style="width:100%;min-height:44px;">Cek Update</button>
+              ` : `
+                <div class="g2">
+                  <button id="btnCheckUpdate" type="button" class="sky-btn">Cek Update</button>
+                  <button id="btnResetLicense" type="button" class="pill-btn">Reset Lokal</button>
+                </div>
+                ${lic.active ? `<button id="btnDeactivateLicense" type="button" class="danger-btn" style="width:100%;">Lepas Lisensi dari Perangkat Ini</button>` : ''}
+              `}
             </div>
 
             <div class="set-inner-card">
@@ -16369,6 +16922,8 @@
           const val = document.getElementById('newMapelInp').value.trim();
           if (val) { state.settings.mapel.push(val); saveLocalState(); render(); }
         });
+        const btnOpenLicSettings = document.getElementById('btnOpenLicenseFromSettings');
+        if (btnOpenLicSettings) btnOpenLicSettings.addEventListener('click', () => openManualLicenseGate(btnOpenLicSettings));
         const btnCheckUpd = document.getElementById('btnCheckUpdate');
         if (btnCheckUpd) btnCheckUpd.addEventListener('click', () => checkAppUpdate(true, { openModalIfNeeded: true, triggerEl: btnCheckUpd }));
         const btnResetLic = document.getElementById('btnResetLicense');
@@ -16901,8 +17456,12 @@
           const data = await res.json();
           if (data && data.ok) {
             pendingDeviceLimitState = null;
+            manualLicenseGateOpen = false;
+            clearTrialMaxSeen();
             const licObj = {
               active: true,
+              isTrial: false,
+              trialExpired: false,
               licenseCode: code,
               deviceId: devId,
               buyerName: data.buyerName || '',
@@ -16913,6 +17472,7 @@
               latestVersion: data.latestVersion || APP_VERSION,
               apkUrl: data.apkUrl || '',
               releaseNote: data.releaseNote || '',
+              announcement: data.announcement || null,
               lastVerifiedAt: Date.now()
             };
             try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
@@ -16943,10 +17503,136 @@
           if (errEl) { errEl.textContent = 'Gagal menghubungi server lisensi. Periksa koneksi internet.'; errEl.classList.remove('hidden'); }
         } finally {
           _btnActivateLic.disabled = false;
-          _btnActivateLic.textContent = 'Aktifkan Sekarang';
+          _btnActivateLic.textContent = 'Aktifkan Lisensi';
         }
       });
     }
+
+    const _btnStartTrial = document.getElementById('btnStartTrial');
+    if (_btnStartTrial) {
+      _btnStartTrial.addEventListener('click', async () => {
+        const errEl = document.getElementById('licErrorText');
+        if (!LICENSE_SERVER_URL) {
+          if (errEl) { errEl.textContent = 'URL Server Lisensi belum diatur oleh pengembang.'; errEl.classList.remove('hidden'); }
+          return;
+        }
+        if (!navigator.onLine) {
+          if (errEl) { errEl.textContent = `Hubungkan internet sebentar untuk memulai uji coba ${DEFAULT_TRIAL_DAYS} hari.`; errEl.classList.remove('hidden'); }
+          return;
+        }
+        _btnStartTrial.disabled = true;
+        _btnStartTrial.textContent = 'Memulai Uji Coba...';
+        if (errEl) errEl.classList.add('hidden');
+        try {
+          const devId = getOrCreateDeviceId();
+          const res = await fetch(LICENSE_SERVER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'startTrial',
+              deviceId: devId,
+              deviceLabel: getDeviceLabel(),
+              appVersion: APP_VERSION
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            const srvNow = Number(data.serverNow) || Date.now();
+            recordTrialClockTick(srvNow);
+            manualLicenseGateOpen = false;
+            pendingDeviceLimitState = null;
+            const trialObj = {
+              active: false,
+              isTrial: true,
+              trialExpired: false,
+              licenseCode: '',
+              deviceId: devId,
+              trialStartedAt: Number(data.trialStartedAt) || srvNow,
+              trialExpiresAt: Number(data.trialExpiresAt) || (srvNow + DEFAULT_TRIAL_DAYS * 86400000),
+              trialAiQuota: Number(data.aiQuota ?? DEFAULT_TRIAL_AI_QUOTA),
+              trialAiUsed: Number(data.aiUsed ?? 0),
+              maxSchools: 1,
+              latestVersion: data.latestVersion || APP_VERSION,
+              apkUrl: data.apkUrl || '',
+              releaseNote: data.releaseNote || '',
+              announcement: data.announcement || null,
+              lastVerifiedAt: Date.now(),
+              maxSeenTime: srvNow
+            };
+            try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
+            saveLicenseState(trialObj);
+            renderLicenseGate();
+            showUpdateBanner(trialObj);
+            render();
+            showToast(data.resumed ? 'Masa uji coba dilanjutkan.' : `Uji coba gratis ${Number(data.trialDays) || DEFAULT_TRIAL_DAYS} hari aktif!`);
+          } else if (data && data.code === 'TRIAL_EXPIRED') {
+            const srvNow = Number(data.serverNow) || Date.now();
+            recordTrialClockTick(srvNow);
+            saveLicenseState({
+              active: false,
+              isTrial: false,
+              trialExpired: true,
+              licenseCode: '',
+              deviceId: devId,
+              trialStartedAt: Number(data.trialStartedAt) || 0,
+              trialExpiresAt: Number(data.trialExpiresAt) || srvNow,
+              maxSeenTime: srvNow
+            });
+            renderLicenseGate(data.error || '');
+          } else {
+            if (errEl) { errEl.textContent = (data && data.error) || 'Uji coba tidak dapat dimulai saat ini.'; errEl.classList.remove('hidden'); }
+          }
+        } catch (err) {
+          if (errEl) { errEl.textContent = 'Gagal menghubungi server lisensi. Periksa koneksi internet.'; errEl.classList.remove('hidden'); }
+        } finally {
+          _btnStartTrial.disabled = false;
+          _btnStartTrial.textContent = `Mulai Uji Coba ${DEFAULT_TRIAL_DAYS} Hari`;
+        }
+      });
+    }
+
+    const _btnReverifyTrial = document.getElementById('btnReverifyTrial');
+    if (_btnReverifyTrial) {
+      _btnReverifyTrial.addEventListener('click', async () => {
+        _btnReverifyTrial.disabled = true;
+        _btnReverifyTrial.textContent = 'Memeriksa...';
+        try {
+          await verifyLicense(true);
+        } finally {
+          _btnReverifyTrial.disabled = false;
+          _btnReverifyTrial.textContent = 'Periksa Ulang Status';
+        }
+      });
+    }
+
+    const _btnDismissAnn = document.getElementById('btnDismissAnnouncement');
+    if (_btnDismissAnn) {
+      _btnDismissAnn.addEventListener('click', () => {
+        const lic = getLicenseState();
+        const annId = lic && lic.announcement && lic.announcement.id ? String(lic.announcement.id) : '';
+        if (annId) {
+          try { localStorage.setItem(DISMISSED_ANNOUNCEMENT_KEY, annId); } catch (e) {}
+        }
+        const b = document.getElementById('announcementBanner');
+        if (b) b.classList.add('hidden');
+      });
+    }
+
+    const _btnCloseLicGate = document.getElementById('btnCloseLicenseGate');
+    if (_btnCloseLicGate) {
+      _btnCloseLicGate.addEventListener('click', closeManualLicenseGate);
+    }
+
+    const _trialBannerBtn = document.getElementById('trialBannerActionBtn');
+    if (_trialBannerBtn) {
+      _trialBannerBtn.addEventListener('click', () => openManualLicenseGate(_trialBannerBtn));
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && manualLicenseGateOpen && !shouldLockApp()) {
+        closeManualLicenseGate();
+      }
+    });
 
     const _btnReplaceLic = document.getElementById('btnReplaceLicenseDevice');
     if (_btnReplaceLic) {
@@ -16974,8 +17660,12 @@
           if (data && data.ok) {
             const code = pendingDeviceLimitState.licenseCode;
             pendingDeviceLimitState = null;
+            manualLicenseGateOpen = false;
+            clearTrialMaxSeen();
             const licObj = {
               active: true,
+              isTrial: false,
+              trialExpired: false,
               licenseCode: code,
               deviceId: devId,
               buyerName: data.buyerName || '',
@@ -16986,6 +17676,7 @@
               latestVersion: data.latestVersion || APP_VERSION,
               apkUrl: data.apkUrl || '',
               releaseNote: data.releaseNote || '',
+              announcement: data.announcement || null,
               lastVerifiedAt: Date.now()
             };
             try { sessionStorage.setItem('__ag_lic_verified', '1'); } catch (e) {}
@@ -17037,18 +17728,25 @@
     window.addEventListener('load', () => {
       runViewEntranceAnimations();
     });
-    setInterval(checkCloudUpdatesSilent, 180000);
+    setInterval(() => {
+      checkTrialClockAndLock();
+      checkCloudUpdatesSilent();
+    }, 180000);
     window.addEventListener('focus', () => {
+      checkTrialClockAndLock();
       checkCloudUpdatesSilent();
     });
     window.addEventListener('pageshow', () => {
+      checkTrialClockAndLock();
       checkCloudUpdatesSilent();
     });
     window.addEventListener('online', () => {
+      checkTrialClockAndLock();
       checkCloudUpdatesSilent();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        checkTrialClockAndLock();
         checkCloudUpdatesSilent();
       }
     });
@@ -17058,7 +17756,7 @@
       if (!splash) return;
       const hasActiveSession = Boolean(
         (getCloudSyncMeta() && Number(getCloudSyncMeta().rev) > 0) ||
-        (getLicenseState() && getLicenseState().active) ||
+        (getLicenseState() && (getLicenseState().active || getLicenseState().isTrial)) ||
         (() => { try { return Boolean(localStorage.getItem(STORAGE_KEY)); } catch (e) { return false; } })()
       );
       if (hasActiveSession) {

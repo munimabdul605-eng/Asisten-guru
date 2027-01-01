@@ -1,0 +1,23 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/unduh", "destination": "/download.html" },
+    { "source": "/panduan", "destination": "/download.html" }
+  ],
+  "redirects": [
+    {
+      "source": "/apk",
+      "destination": "https://github.com/munimabdul605-eng/Asisten-guru/releases/latest/download/AsistenGuru.apk",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ]
+}
